@@ -61,58 +61,58 @@
     {% set es_operador = (es_admin or es_vendedor) %}
 
     <!-- HEADER COMPACTO -->
-    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b-4 border-orange-500">
-        <div class="max-w-7xl mx-auto px-3 py-2.5 flex justify-between items-center gap-2">
-            <div class="flex items-center space-x-2 cursor-pointer shrink-0" onclick="cambiarVista('inicio')">
-                <img src="/static/logo.png" alt="Logo AutoStock Mayab" class="h-9 w-9 rounded-xl object-cover shadow border border-slate-700">
-                <div>
-                    <span class="text-base font-extrabold tracking-tight block leading-none">AutoStock <span class="text-orange-400">Mayab</span></span>
-                    <span class="text-[9px] text-slate-400 font-semibold tracking-wider uppercase">
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b-4 border-orange-500 w-full">
+        <div class="max-w-7xl mx-auto px-2.5 py-2 flex justify-between items-center gap-1.5">
+            <div class="flex items-center space-x-1.5 cursor-pointer min-w-0 shrink" onclick="cambiarVista('inicio')">
+                <img src="/static/logo.png" alt="Logo AutoStock Mayab" class="h-8 w-8 rounded-xl object-cover shadow border border-slate-700 shrink-0">
+                <div class="min-w-0">
+                    <span class="text-sm sm:text-base font-extrabold tracking-tight block leading-none truncate">AutoStock <span class="text-orange-400">Mayab</span></span>
+                    <span class="text-[8px] sm:text-[9px] text-slate-400 font-semibold tracking-wider uppercase block truncate">
                         {% if es_admin %}Bodega Admin{% elif es_vendedor %}Mostrador{% elif es_mecanico %}Taller Afiliado{% else %}Cancún • Refacciones{% endif %}
                     </span>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1 shrink-0">
                 <!-- ACCESO RÁPIDO ALTA DE PIEZA (SOLO ADMIN) -->
                 {% if es_admin %}
-                <button type="button" onclick="cambiarVista('inicio'); const sec = document.getElementById('sec-alta-admin'); sec.classList.remove('hidden'); sec.scrollIntoView({behavior:'smooth'});" class="px-2.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1 shadow transition" title="Nueva Refacción">
+                <button type="button" onclick="cambiarVista('inicio'); const sec = document.getElementById('sec-alta-admin'); sec.classList.remove('hidden'); sec.scrollIntoView({behavior:'smooth'});" class="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold flex items-center gap-1 shadow transition" title="Nueva Refacción">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     <span class="hidden sm:inline text-[11px] uppercase">Alta</span>
                 </button>
                 {% endif %}
 
-                <!-- PÍLDORA MI GARAJE (VISIBLE EN MÓVIL Y DESKTOP) -->
-                <button type="button" onclick="cambiarVista('garaje')" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-orange-400 flex items-center gap-1 transition" title="Mi Garaje">
-                    <i data-lucide="car" class="w-4 h-4 shrink-0"></i>
-                    <span id="label-garaje-top" class="max-w-[85px] truncate text-[11px]">Mi Garaje</span>
+                <!-- PÍLDORA MI GARAJE -->
+                <button type="button" onclick="cambiarVista('garaje')" class="px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-orange-400 flex items-center gap-1 transition" title="Mi Garaje">
+                    <i data-lucide="car" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span id="label-garaje-top" class="max-w-[62px] sm:max-w-[95px] truncate text-[10px] sm:text-[11px]">Mi Garaje</span>
                 </button>
 
-                <!-- INTERRUPTOR VISTA TALLER / VISTA CLIENTE (MECÁNICOS) -->
+                <!-- INTERRUPTOR VISTA TALLER / VISTA CLIENTE -->
                 {% if es_mecanico or es_admin %}
-                <button type="button" id="btn-modo-cliente" onclick="toggleModoCliente()" class="px-2.5 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1 transition" title="Alternar Vista Taller / Vista Cliente">
-                    <i data-lucide="wrench" class="w-4 h-4"></i>
-                    <span id="texto-modo-cliente" class="text-[10px] uppercase">Taller</span>
+                <button type="button" id="btn-modo-cliente" onclick="toggleModoCliente()" class="px-2 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1 transition" title="Alternar Vista Taller / Vista Cliente">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span id="texto-modo-cliente" class="text-[9px] sm:text-[10px] uppercase">Taller</span>
                 </button>
                 {% endif %}
 
-                <!-- BOTÓN VISIBLE DE ENTRAR PARA VISITANTES -->
+                <!-- BOTÓN ENTRAR PARA VISITANTES -->
                 {% if not usuario %}
-                <button type="button" onclick="abrirModalPorId('modal-login')" class="px-2.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 text-[11px] font-black uppercase tracking-wide transition">
+                <button type="button" onclick="abrirModalPorId('modal-login')" class="px-2.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 text-[10px] sm:text-[11px] font-black uppercase tracking-wide transition">
                     Entrar
                 </button>
                 {% endif %}
 
                 <!-- MENÚ LATERAL -->
                 <button type="button" onclick="toggleMenuLateral()" class="relative p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white transition" aria-label="Menú">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
+                    <i data-lucide="menu" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                     {% if es_admin and (solicitudes_ids or ventas_pendientes) %}
                         <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-orange-500 rounded-full animate-pulse"></span>
                     {% endif %}
                 </button>
             </div>
         </div>
-  </header>
+    </header>
      <!-- MENÚ LATERAL DESLIZABLE -->
     <div id="menu-lateral" class="fixed inset-0 bg-slate-950/70 hidden z-50 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
         <div id="panel-lateral" class="fixed right-0 top-0 bottom-0 w-72 bg-slate-900 text-white shadow-2xl border-l border-slate-800 p-5 flex flex-col justify-between transform translate-x-full transition-transform duration-200 overflow-y-auto">
