@@ -11,8 +11,8 @@
 
     <!-- ESCUDO ANTI-PARPADEO: Oculta la pantalla hasta que Tailwind cargue y limita el tamaño del logo -->
     <style>
-      html { background-color: #0f172a; }
-      body { opacity: 0; transition: opacity 0.15s ease-in; background-color: #f1f5f9; margin: 0; }
+      html, body { background-color: #0f172a; overflow-x: hidden; max-width: 100%; }
+      body { opacity: 0; transition: opacity 0.15s ease-in; background-color: #f1f5f9; margin: 0; }   
       header img, header svg { max-width: 40px; max-height: 40px; }
       .hidden { display: none !important; }
     </style>
