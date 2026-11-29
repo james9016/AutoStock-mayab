@@ -960,9 +960,9 @@ def pujar_subasta(anuncio_id: int, monto: float = Form(...), request: Request = 
         usuario = security.obtener_usuario_actual(request, db)
         if not usuario:
             return RedirectResponse(url="/mostrador?tab=mercado&error=Inicia+sesión+para+pujar", status_code=status.HTTP_303_SEE_OTHER)
-        if db.query(models.BitacoraAuditoria).filter(models.BitacoraAuditoria.usuario_id == usuario.id, models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA").count() >= 2:
-            return RedirectResponse(url="/mostrador?tab=mercado&error=Cuenta+bloqueada+en+subastas+por+incumplimientos", status_code=status.HTTP_303_SEE_OTHER)
-        anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+        if db.query(models.BitacoraAuditoria).filter(models.BitacoraAuditoria.usuario_id == usuario.id, models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA").count() >= 3:
+            return RedirectResponse(url="/mostrador?tab=mercado&error=Cuenta+bloqueada+en+subastas+por+3+incumplimientos", status_code=status.HTTP_303_SEE_OTHER)
+        anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).with_for_update().first()
         ahora = ahora_utc()
         fin_sub = a_utc_aware(anuncio.subasta_fin) if anuncio else None
         if not anuncio or not anuncio.es_subasta or anuncio.vendido or (fin_sub and fin_sub <= ahora) or anuncio.usuario_id == usuario.id:
