@@ -1390,6 +1390,12 @@
                         Soy <strong>Taller, Mecánico o Vendedor</strong> (Solicitar verificación para descuento preferencial)
                     </span>
                 </label>
+                                <label class="flex items-start gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
+                    <input type="checkbox" required class="mt-0.5 rounded text-orange-600 focus:ring-orange-500">
+                    <span class="text-[11px] text-slate-600 leading-tight">
+                        He leído y acepto los <button type="button" onclick="abrirModalPorId('modal-politicas'); cambiarTabLegal('terminos');" class="text-orange-600 font-extrabold underline">Términos y Condiciones</button>, <button type="button" onclick="abrirModalPorId('modal-politicas'); cambiarTabLegal('garantias');" class="text-orange-600 font-extrabold underline">Garantías</button> y el <button type="button" onclick="abrirModalPorId('modal-politicas'); cambiarTabLegal('privacidad');" class="text-orange-600 font-extrabold underline">Aviso de Privacidad</button>.
+                    </span>
+                                </label>
                 <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3.5 rounded-xl text-xs shadow uppercase tracking-wider">Crear Cuenta y Entrar</button>
             </form>
         </div>
