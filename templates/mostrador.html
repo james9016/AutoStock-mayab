@@ -3711,6 +3711,10 @@
             renderizarMercadoLocal();
             actualizarCountdownsSubastas();
             setInterval(actualizarCountdownsSubastas, 1000);
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted) window.location.reload();
+            });
+            document.body.style.opacity = '1';
             document.body.style.opacity = '1';
         });
     </script>
