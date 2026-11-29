@@ -2986,8 +2986,8 @@
                             ${p.imagenes?.length ? `<img src="${p.imagenes[0]}" class="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0">` : '<div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 shrink-0">#</div>'}
                             <div class="min-w-0">
                                 <span class="text-[10px] font-black text-orange-600">#${p.id}</span>
-                                <h4 class="font-extrabold text-xs text-slate-900 truncate">${p.nombre_refaccion}</h4>
-                                <p class="text-[11px] text-slate-500">${p.marca} ${p.modelo}</p>
+                                <h4 class="font-extrabold text-xs text-slate-900 truncate">${escaparHTML(p.nombre_refaccion)}</h4>
+                                <p class="text-[11px] text-slate-500">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
