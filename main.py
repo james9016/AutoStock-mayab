@@ -908,9 +908,7 @@ def guardar_perfil_taller(request: Request, nombre_taller: str = Form(...), colo
     import database, models, security
     db = next(database.get_db())
     try:
-        usuario = security.obtener_usuario_actual(request, db)
-        if not usuario:
-            return RedirectResponse(url="/mostrador?error=Inicia+sesión+primero", status_code=status.HTTP_303_SEE_OTHER)
+        usuario = security.PermisoRol(["Mecanico", "Administrador"])(security.obtener_usuario_actual(request, db))
         pin_limpio = re.sub(r"\D", "", pin_seguridad)[:4] or "1234"
         margen_seguro = max(0.0, min(200.0, margen_porcentaje))
         perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == usuario.id).first()
