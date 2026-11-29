@@ -34,10 +34,12 @@ class EstadoVentaEnum(str, enum.Enum):
     Cancelada_Devuelta = "Cancelada/Devuelta"
 
 class CategoriaMercadoEnum(str, enum.Enum):
+    vehiculos = "Vehículos"
     autos = "Autos para Reparar / Chocadas"
     herramientas = "Herramientas y Equipo de Taller"
     rines_llantas = "Rines, Llantas y Accesorios"
     busco_pieza = "Busco Pieza (Solicitud)"
+    otros = "Otros"
 
 class Usuario(Base):
     __tablename__ = "usuarios"
