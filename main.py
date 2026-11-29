@@ -838,7 +838,7 @@ def exportar_inventario_excel(request: Request, dueno_id: str = "todos"):
         ws.append([f"AUTOSTOCK MAYAB — {titulo_reporte} ({formatear_cancun(ahora_utc())})"])
         ws.append(["ID", "Categoría", "Refacción", "Marca", "Modelo", "Años", "Etiquetas", "Ubicación", "Dueño", "Cant.", "Costo Unit.", "Público Unit."])
         for cell in ws:
-            cell.font = Font(bold=True, color="FFFFFF")
+            cell.font = Font(bold=True
             cell.fill = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
         for p in productos:
             cat = p.categoria.value if hasattr(p.categoria, "value") else str(p.categoria)
