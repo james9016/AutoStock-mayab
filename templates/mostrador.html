@@ -1058,7 +1058,7 @@
 
             <!-- FORMULARIO NUEVA PUBLICACIÓN / SUBASTA -->
             {% if usuario %}
-            <form id="form-nuevo-anuncio" action="/mercado/crear" method="POST" class="hidden bg-white p-4 rounded-2xl border-2 border-orange-500 shadow-sm space-y-3 form-con-carga">
+            <form id="form-nuevo-anuncio" action="/mercado/publicar" method="POST" class="hidden bg-white p-4 rounded-2xl border-2 border-orange-500 shadow-sm space-y-3 form-con-carga">
                 <div class="flex justify-between items-center border-b border-slate-100 pb-2">
                     <h3 id="titulo-form-mercado" class="text-xs font-extrabold uppercase text-slate-900">Nueva Publicación en Cancún</h3>
                     <button type="button" onclick="document.getElementById('form-nuevo-anuncio').classList.add('hidden')" class="text-slate-400 hover:text-red-500 font-black text-xl leading-none">&times;</button>
