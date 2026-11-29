@@ -2898,8 +2898,8 @@
                     <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
                         <div class="cursor-pointer flex-1" onclick="abrirDetallePieza(${p.id})">
                             <span class="text-[10px] font-black text-orange-600">#${p.id}</span>
-                            <h4 class="font-extrabold text-sm text-slate-900">${p.nombre_refaccion}</h4>
-                            <p class="text-xs text-slate-500">${p.marca} ${p.modelo} (${p.ano_grupo})</p>
+                            <h4 class="font-extrabold text-sm text-slate-900">${escaparHTML(p.nombre_refaccion)}</h4>
+                            <p class="text-xs text-slate-500">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)} (${escaparHTML(p.ano_grupo)})</p>
                             <p class="font-black text-emerald-700 text-sm mt-1">$${Number(p.precio_sugerido).toLocaleString('es-MX')}</p>
                         </div>
                         <div class="flex flex-col gap-1.5">
