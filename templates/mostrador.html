@@ -3632,7 +3632,7 @@
             const usr = (document.getElementById('input-user-login')?.value || '').trim();
             const txtUsr = usr ? `Mi usuario es: @${usr}` : 'Te paso mi nombre y número registrado';
             const msg = `Hola AutoStock Mayab Cancún, olvidé mi contraseña y necesito una clave temporal. ${txtUsr}`;
-            window.open(`https://wa.me{WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
+            window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
                 }
         // --- INICIALIZACIÓN GENERAL ---
         document.addEventListener('DOMContentLoaded', () => {
