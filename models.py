@@ -35,10 +35,9 @@ class EstadoVentaEnum(str, enum.Enum):
 
 class CategoriaMercadoEnum(str, enum.Enum):
     vehiculos = "Vehículos"
-    autos = "Autos para Reparar / Chocadas"
+    autos = "Autos para Reparar"
     herramientas = "Herramientas y Equipo de Taller"
     rines_llantas = "Rines, Llantas y Accesorios"
-    busco_pieza = "Busco Pieza (Solicitud)"
     otros = "Otros"
 
 class Usuario(Base):
