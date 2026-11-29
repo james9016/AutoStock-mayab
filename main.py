@@ -514,6 +514,49 @@ def resetear_password_admin(user_id: int, nueva_clave: str = Form(...), request:
     finally:
         db.close()
 
+@app.post("/auth/cambiar-clave")
+def cambiar_clave_propia(
+    request: Request,
+    clave_actual: str = Form(...),
+    nueva_clave: str = Form(...),
+    confirmar_clave: str = Form(...)
+):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        if not usuario:
+            return RedirectResponse(url="/mostrador?error=Inicia+sesion+primero", status_code=status.HTTP_303_SEE_OTHER)
+
+        if not security.verificar_password(clave_actual, usuario.contrasena_hash):
+            return RedirectResponse(url="/mostrador?error=La+clave+actual+es+incorrecta", status_code=status.HTTP_303_SEE_OTHER)
+
+        nueva_limpia = nueva_clave.strip()
+        if len(nueva_limpia) < 8:
+            return RedirectResponse(url="/mostrador?error=La+nueva+clave+debe+tener+al+menos+8+caracteres", status_code=status.HTTP_303_SEE_OTHER)
+
+        if nueva_limpia != confirmar_clave.strip():
+            return RedirectResponse(url="/mostrador?error=Las+nuevas+claves+no+coinciden", status_code=status.HTTP_303_SEE_OTHER)
+
+        usuario.contrasena_hash = security.obtener_password_hash(nueva_limpia)
+        db.add(models.BitacoraAuditoria(usuario_id=usuario.id, accion_realizada=f"[SEGURIDAD] @{usuario.usuario} actualizó su propia contraseña"))
+        db.commit()
+
+        # Renovar cookie con la nueva firma de sesión para no sacarlo de su dispositivo actual
+        nuevo_token = security.crear_token_acceso(data={"sub": usuario.usuario}, usuario=usuario)
+        resp = RedirectResponse(url="/mostrador?msg=Clave+actualizada+correctamente", status_code=status.HTTP_303_SEE_OTHER)
+        resp.set_cookie(
+            key="access_token",
+            value=f"Bearer {nuevo_token}",
+            httponly=True,
+            secure=security.es_entorno_seguro(request),
+            samesite="lax",
+            max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        )
+        return resp
+    finally:
+        db.close()
+    
 @app.post("/usuarios/quitar-strikes/{user_id}")
 def quitar_strikes_admin(user_id: int, request: Request):
     import database, models, security
