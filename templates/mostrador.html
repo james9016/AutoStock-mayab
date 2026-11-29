@@ -3343,18 +3343,18 @@
                 boxSub.classList.remove('hidden');
                 const tiempoEl = document.getElementById('detalle-tiempo-subasta');
                 tiempoEl.classList.add('countdown-subasta');
-                tiempoEl.dataset.fin = a.fin_subasta || '';
+                tiempoEl.dataset.fin = a.subasta_fin || '';
                 tiempoEl.textContent = a.subasta_expirada ? 'Finalizada' : 'Calculando...';
 
                 document.getElementById('detalle-ganador-info').textContent = a.ganador_nombre
                     ? `Postor líder: ${a.ganador_nombre}`
                     : 'Sin pujas todavía — ¡Sé el primero!';
 
-                const expirada = a.subasta_expirada || (a.fin_subasta && new Date(a.fin_subasta) <= new Date());
+                const expirada = a.subasta_expirada || (a.subasta_fin && new Date(a.subasta_fin) <= new Date());
                 if (!a.vendido && !expirada) {
                     formPujar.classList.remove('hidden');
                     formPujar.action = `/mercado/pujar/${a.id}`;
-                    const minPuja = Number(a.puja_actual || a.precio_salida) + 50;
+                    const minPuja = Number(a.puja_actual || a.precio) + 50;
                     const inpPuja = document.getElementById('input-monto-puja');
                     inpPuja.min = minPuja;
                     inpPuja.value = minPuja;
