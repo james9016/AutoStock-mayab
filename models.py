@@ -133,7 +133,7 @@ class AnuncioMercado(Base):
     __tablename__ = "anuncios_mercado"
     id = Column(Integer, primary_key=True, index=True)
     titulo = Column(String, nullable=False, index=True)
-    categoria = Column(Enum(CategoriaMercadoEnum, native_enum=False), nullable=False)
+    categoria = Column(Enum(CategoriaMercadoEnum, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False)
     precio = Column(Float, nullable=False, default=0.0)
     descripcion = Column(String, nullable=False)
     zona_cancun = Column(String, nullable=False, default="Cancún Centro")
