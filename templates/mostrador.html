@@ -1946,6 +1946,35 @@
             </div>
         </div>
     </div>
+        <!-- MODAL CAMBIAR CONTRASEÑA PROPIA -->
+    <div id="modal-cambiar-clave" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
+        <div class="bg-white rounded-2xl shadow-2xl border-t-4 border-orange-500 p-6 max-w-sm w-full space-y-4 relative">
+            <button type="button" onclick="cerrarModalActivo()" class="absolute right-4 top-3 text-slate-400 hover:text-slate-700 font-black text-2xl leading-none">&times;</button>
+            <h3 class="text-base font-black text-slate-900 border-b border-slate-100 pb-2">🔑 Cambiar mi Contraseña</h3>
+            <form action="/auth/cambiar-clave" method="POST" class="space-y-3 form-con-carga" onsubmit="ocultarTodasLasClaves()">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Contraseña Actual o Temporal</label>
+                    <input type="password" name="clave_actual" autocomplete="current-password" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nueva Contraseña (Mín. 8 caracteres)</label>
+                    <div class="relative">
+                        <input type="password" id="input-nueva-clave-propia" name="nueva_clave" minlength="8" autocomplete="new-password" required class="input-clave-segura w-full p-2.5 pr-11 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                        <button type="button" onclick="toggleVisibilidadClave('input-nueva-clave-propia', this)" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700">
+                            <i data-lucide="eye-off" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Confirmar Nueva Contraseña</label>
+                    <input type="password" name="confirmar_clave" minlength="8" autocomplete="new-password" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                </div>
+                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold py-3 rounded-xl text-xs uppercase shadow">
+                    Guardar Nueva Contraseña
+                </button>
+            </form>
+        </div>
+    </div>
         <!-- MODAL PIN VISTA TALLER -->
     <div id="modal-pin-taller" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
         <div class="bg-white rounded-2xl shadow-2xl border-t-4 border-emerald-500 p-6 max-w-xs w-full space-y-4 text-center relative">
