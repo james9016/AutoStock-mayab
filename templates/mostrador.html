@@ -1861,6 +1861,54 @@
             <button type="button" onclick="navegarLightbox(1)" class="bg-slate-800 hover:bg-slate-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs">Siguiente</button>
         </div>
     </div>
+        <!-- MODAL POLÍTICAS, TÉRMINOS Y AVISO DE PRIVACIDAD -->
+    <div id="modal-politicas" class="fixed inset-0 bg-slate-950/85 hidden z-50 flex items-center justify-center p-3 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border-t-4 border-orange-500 max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white p-4 flex justify-between items-center">
+                <div>
+                    <h3 class="text-sm font-black uppercase tracking-wide text-orange-400">⚖️ Marco Legal y Políticas</h3>
+                    <p class="text-[11px] text-slate-400">AutoStock Mayab • Cancún, Quintana Roo, México</p>
+                </div>
+                <button type="button" onclick="cerrarModalActivo()" class="text-slate-300 hover:text-white text-2xl font-black leading-none px-2">&times;</button>
+            </div>
+
+            <div class="bg-slate-100 p-2 border-b border-slate-200 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                <button type="button" onclick="cambiarTabLegal('privacidad', this)" class="tab-legal shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white">1. Privacidad</button>
+                <button type="button" onclick="cambiarTabLegal('terminos', this)" class="tab-legal shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700">2. Términos</button>
+                <button type="button" onclick="cambiarTabLegal('garantias', this)" class="tab-legal shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700">3. Garantías</button>
+                <button type="button" onclick="cambiarTabLegal('socios', this)" class="tab-legal shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700">4. Consignación B2B</button>
+                <button type="button" onclick="cambiarTabLegal('subastas', this)" class="tab-legal shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700">5. Subastas</button>
+                <button type="button" onclick="cambiarTabLegal('envios', this)" class="tab-legal shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700">6. Envíos</button>
+            </div>
+
+            <div id="contenedor-docs-legales" class="p-5 overflow-y-auto space-y-4 text-xs text-slate-700 leading-relaxed flex-1">
+                <div id="legal-privacidad" class="doc-legal space-y-2.5">
+                    <h4 class="font-black text-sm text-slate-900 uppercase">Aviso de Privacidad Integral (LFPDPPP)</h4>
+                    <p><strong>AutoStock Mayab</strong>, con domicilio operativo en zona Ruta 5 y Av. Tulum, Cancún, Benito Juárez, Quintana Roo, es responsable del tratamiento y protección de sus datos personales conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+                    <p><strong>Datos recabados:</strong> Nombre completo, usuario, teléfono / WhatsApp, dirección de entrega en Cancún, datos comerciales de taller y documentación de procedencia de refacciones.</p>
+                    <p><strong>Finalidades y Derechos ARCO:</strong> Sus datos se usan exclusivamente para gestionar pedidos, envíos locales, validación de talleres/socios y liquidaciones. Puede ejercer sus derechos de Acceso, Rectificación, Cancelación u Oposición (ARCO) solicitándolo al Administrador vía WhatsApp oficial.</p>
+                </div>
+
+                <div id="legal-terminos" class="doc-legal hidden space-y-2.5">
+                    <h4 class="font-black text-sm text-slate-900 uppercase">Términos y Condiciones de Uso</h4>
+                    <p><strong>1. Modalidades:</strong> La app opera con <em>Inventario de Bodega Central</em> (gestionado por AutoStock Mayab) y <em>Mercado Local</em> (publicaciones directas bajo responsabilidad de cada usuario).</p>
+                    <p><strong>2. Procedencia Lícita:</strong> Se prohíbe publicar o ingresar piezas de origen ilícito o sin respaldo legal. AutoStock Mayab suspenderá cuentas infractoras y colaborará con autoridades competentes.</p>
+                    <p><strong>3. Cuentas y Precios:</strong> Las cuentas y PIN de Vista Taller son intransferibles. Los precios están en MXN sujetos a existencia física en bodega.</p>
+                </div>
+
+                <div id="legal-garantias" class="doc-legal hidden space-y-2.5">
+                    <h4 class="font-black text-sm text-slate-900 uppercase">Política de Garantías y Devoluciones</h4>
+                    <p><strong>1. Cobertura:</strong> Piezas marcadas como <em>"Pieza Probada"</em> o <em>"Garantía 30 días"</em> tienen garantía por defecto de funcionamiento interno dentro del plazo indicado (o 7 días naturales en piezas estándar).</p>
+                    <p><strong>2. Exclusiones:</strong> No hay garantía ni devolución en módulos electrónicos/ECU quemados por mala instalación o corto circuito, piezas abiertas/sin sellos de seguridad de la bodega, ni errores de diagnóstico del mecánico.</p>
+                    <p><strong>3. Trámite:</strong> Presentar la pieza con su folio <strong>#ID</strong>. El costo de envío local en Cancún no es reembolsable.</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 border-t border-slate-200 flex justify-end shrink-0">
+                <button type="button" onclick="cerrarModalActivo()" class="bg-slate-900 text-orange-400 font-extrabold text-xs px-5 py-2.5 rounded-xl uppercase">Entendido</button>
+            </div>
+        </div>
+    </div>
         <!-- MODAL PIN VISTA TALLER -->
     <div id="modal-pin-taller" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
         <div class="bg-white rounded-2xl shadow-2xl border-t-4 border-emerald-500 p-6 max-w-xs w-full space-y-4 text-center relative">
