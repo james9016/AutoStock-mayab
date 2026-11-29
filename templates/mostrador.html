@@ -3579,7 +3579,18 @@
                 el.textContent = `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(segs).padStart(2, '0')}s`;
             });
         }
-
+        function cambiarTabLegal(tab, btn) {
+            document.querySelectorAll('.doc-legal').forEach(el => el.classList.add('hidden'));
+            document.getElementById('legal-' + tab)?.classList.remove('hidden');
+            document.querySelectorAll('.tab-legal').forEach(b => {
+                b.classList.remove('bg-slate-900', 'text-white', 'font-extrabold');
+                b.classList.add('bg-white', 'text-slate-700', 'font-bold');
+            });
+            if (btn) {
+                btn.classList.remove('bg-white', 'text-slate-700', 'font-bold');
+                btn.classList.add('bg-slate-900', 'text-white', 'font-extrabold');
+            }
+        }
         // --- INICIALIZACIÓN GENERAL ---
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
