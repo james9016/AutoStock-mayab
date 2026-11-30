@@ -1034,6 +1034,38 @@ def eliminar_anuncio_mercado(anuncio_id: int, request: Request):
         return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicación+eliminada", status_code=status.HTTP_303_SEE_OTHER)
     finally:
         db.close()
+
+@app.post("/mercado/editar/{anuncio_id}")
+def editar_anuncio_mercado(anuncio_id: int, request: Request, titulo: str = Form(...), categoria: str = Form(...), precio: float = Form(0.0), descripcion: str = Form(...), zona_cancun: str = Form("Cancún Centro"), nuevas_fotos: str = Form(""), reemplazar_fotos: str = Form("no")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+        rol_val = (usuario.rol.value if hasattr(usuario.rol, "value") else str(usuario.rol)) if usuario else ""
+        if usuario and anuncio and (anuncio.usuario_id == usuario.id or rol_val == "Administrador"):
+            anuncio.titulo = titulo.strip()
+            anuncio.categoria = categoria
+            if not anuncio.es_subasta or float(anuncio.puja_actual or 0) <= float(anuncio.precio or 0):
+                anuncio.precio = max(0.0, precio)
+                if anuncio.es_subasta:
+                    anuncio.puja_actual = max(0.0, precio)
+            anuncio.descripcion = descripcion.strip()
+            anuncio.zona_cancun = zona_cancun.strip()
+            if nuevas_fotos:
+                urls_nuevas = subir_fotos_a_storage(nuevas_fotos, "mercado", 10)
+                if urls_nuevas:
+                    actuales = []
+                    if reemplazar_fotos != "si" and anuncio.url_imagen:
+                        try:
+                            actuales = json.loads(anuncio.url_imagen) if anuncio.url_imagen.startswith("[") else [anuncio.url_imagen]
+                        except Exception:
+                            actuales = [anuncio.url_imagen]
+                    anuncio.url_imagen = json.dumps((actuales + urls_nuevas)[:10])
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicación+actualizada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
 @app.post("/urgente/crear")
 def crear_solicitud_urgente(request: Request, titulo: str = Form(...), vehiculo: str = Form(...), detalles: str = Form(...), zona_cancun: str = Form("Cancún")):
     import database, models, security
