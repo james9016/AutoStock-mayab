@@ -1066,14 +1066,16 @@ def editar_anuncio_mercado(anuncio_id: int, request: Request, titulo: str = Form
         return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicación+actualizada", status_code=status.HTTP_303_SEE_OTHER)
     finally:
         db.close()
+        
 @app.post("/urgente/crear")
-def crear_solicitud_urgente(request: Request, titulo: str = Form(...), vehiculo: str = Form(...), detalles: str = Form(...), zona_cancun: str = Form("Cancún")):
+def crear_solicitud_urgente(request: Request, titulo: str = Form(...), vehiculo: str = Form(...), detalles: str = Form(...), zona_cancun: str = Form("Cancún"), url_imagen: str = Form(None)):
     import database, models, security
     db = next(database.get_db())
     try:
         usuario = security.obtener_usuario_actual(request, db)
         if usuario:
-            db.add(models.SolicitudUrgente(usuario_id=usuario.id, titulo=titulo.strip(), vehiculo=vehiculo.strip(), detalles=detalles.strip(), zona_cancun=zona_cancun.strip()))
+            foto_url = subir_archivo_a_storage(url_imagen, "urgentes") if url_imagen else None
+            db.add(models.SolicitudUrgente(usuario_id=usuario.id, titulo=titulo.strip(), vehiculo=vehiculo.strip(), detalles=detalles.strip(), zona_cancun=zona_cancun.strip(), url_imagen=foto_url))
             db.commit()
         return RedirectResponse(url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+publicada", status_code=status.HTTP_303_SEE_OTHER)
     finally:
