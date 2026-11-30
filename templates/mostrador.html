@@ -3477,6 +3477,21 @@
             abrirModalPorId('modal-detalle-mercado');
             activarSpinnersFormularios();
         }
+
+        function abrirModalEditarMercado(idAnuncio) {
+            const a = ANUNCIOS_MAP[String(idAnuncio)];
+            if (!a) return;
+            cerrarModalActivo();
+            document.getElementById('form-editar-mercado').action = `/mercado/editar/${a.id}`;
+            document.getElementById('edit-merc-titulo').value = a.titulo || '';
+            document.getElementById('edit-merc-categoria').value = a.categoria || 'Otros';
+            document.getElementById('edit-merc-precio').value = a.precio || 0;
+            document.getElementById('edit-merc-zona').value = a.zona_cancun || '';
+            document.getElementById('edit-merc-descripcion').value = a.descripcion || '';
+            document.getElementById('edit-merc-nuevas-fotos').value = '';
+            document.getElementById('edit-merc-contador-fotos').textContent = '';
+            abrirModalPorId('modal-editar-mercado');
+        }
            // --- COMUNIDAD, FORO Y SUBTABS ADMIN ---
         function activarSubtabComunidad(tab, btn) {
             document.querySelectorAll('.subtab-comunidad').forEach(b => {
