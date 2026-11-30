@@ -182,7 +182,6 @@ class PerfilTaller(Base):
     pin_seguridad = Column(String, nullable=False, default="1234")
     logo_taller = Column(String, nullable=True)
 
-
     usuario = relationship("Usuario", back_populates="perfil_taller")
 
     class SolicitudUrgente(Base):
