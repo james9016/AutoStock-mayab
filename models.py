@@ -180,6 +180,8 @@ class PerfilTaller(Base):
     especialidad = Column(String, nullable=False, default="Mecánica General")
     margen_porcentaje = Column(Float, nullable=False, default=15.0)
     pin_seguridad = Column(String, nullable=False, default="1234")
+    logo_taller = Column(String, nullable=True)
+
 
     usuario = relationship("Usuario", back_populates="perfil_taller")
 
