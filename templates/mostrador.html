@@ -3458,6 +3458,7 @@
                         </form>
                     `;
                 }
+                html += `<button type="button" onclick="abrirModalEditarMercado(${a.id})" class="w-full bg-orange-100 hover:bg-orange-200 text-orange-950 border border-orange-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">✏️ Editar Publicación</button>`;
                 if (!a.vendido) {
                     html += `
                         <form action="/mercado/vendido/${a.id}" method="POST" class="form-con-carga">
