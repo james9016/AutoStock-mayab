@@ -48,6 +48,7 @@ class Usuario(Base):
     contrasena_hash = Column(String, nullable=False)
     rol = Column(Enum(RolEnum, native_enum=False), nullable=False)
     telefono_celular = Column(String, nullable=False)
+    foto_perfil = Column(String, nullable=True)
     fecha_registro = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     
     # Relaciones
