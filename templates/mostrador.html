@@ -2368,7 +2368,7 @@
                     const img = document.createElement('img');
                     img.src = src;
                     img.alt = p.nombre_refaccion;
-                    img.className = 'w-full h-full object-cover snap-center shrink-0 cursor-zoom-in';
+                    img.className = 'w-full h-full object-contain bg-slate-950 snap-center shrink-0 cursor-zoom-in';
                     img.onclick = () => abrirLightbox(p.imagenes, idx);
                     carrusel.appendChild(img);
 
