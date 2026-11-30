@@ -182,7 +182,7 @@ class PerfilTaller(Base):
 
     usuario = relationship("Usuario", back_populates="perfil_taller")
 
-class SolicitudUrgente(Base):
+    class SolicitudUrgente(Base):
     __tablename__ = "solicitudes_urgentes"
     id = Column(Integer, primary_key=True, index=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
@@ -190,6 +190,7 @@ class SolicitudUrgente(Base):
     vehiculo = Column(String, nullable=False)
     detalles = Column(String, nullable=False)
     zona_cancun = Column(String, nullable=False, default="Cancún")
+    url_imagen = Column(String, nullable=True)
     resuelto = Column(Boolean, default=False, nullable=False)
     fecha_creacion = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
