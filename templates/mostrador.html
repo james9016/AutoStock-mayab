@@ -1146,6 +1146,9 @@
                                 {% endif %}
                             </div>
                             <p class="text-xs text-slate-600">{{ s.detalles }}</p>
+                                           {% if s.url_imagen %}
+                                <img src="{{ s.url_imagen }}" alt="{{ s.titulo }}" onclick="abrirLightbox(['{{ s.url_imagen|e }}'], 0)" class="w-28 h-28 object-cover rounded-xl border border-slate-200 cursor-zoom-in">
+                            {% endif %}
 
                             {% if s.respuestas %}
                                 <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
