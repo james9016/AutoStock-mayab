@@ -3312,7 +3312,7 @@
                 a.imagenes.forEach((src, idx) => {
                     const img = document.createElement('img');
                     img.src = src;
-                    img.className = 'w-full h-full object-cover snap-center shrink-0 cursor-zoom-in';
+                    img.className = 'w-full h-full object-contain bg-slate-950 snap-center shrink-0 cursor-zoom-in';
                     img.onclick = () => abrirLightbox(a.imagenes, idx);
                     carrusel.appendChild(img);
                     if (a.imagenes.length > 1) {
