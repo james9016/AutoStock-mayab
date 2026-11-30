@@ -72,8 +72,11 @@ def on_startup():
     import database
     import models
     import seed
+    from sqlalchemy import text
 
     models.Base.metadata.create_all(bind=database.engine)
+    with database.engine.begin() as conn:
+        conn.execute(text("ALTER TABLE solicitudes_urgentes ADD COLUMN IF NOT EXISTS url_imagen VARCHAR;"))
     db = next(database.get_db())
     try:
         seed.seed_database(db)
