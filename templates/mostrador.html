@@ -3797,6 +3797,18 @@
             conectarInputFotos('edit-nuevas-fotos-file', 'edit-nuevas-fotos-hidden', 'edit-contador-nuevas', 6);
             conectarInputArchivoProcedencia('alta-procedencia-file', 'alta-procedencia-hidden', 'alta-procedencia-status');
             conectarInputArchivoProcedencia('edit-procedencia-file', 'edit-procedencia-hidden', 'edit-procedencia-status');
+            conectarInputArchivoProcedencia('file-logo-taller', 'input-logo-taller-hidden', 'status-logo-taller');
+            const inpAvatar = document.getElementById('file-avatar-perfil');
+            inpAvatar?.addEventListener('change', async () => {
+                const f = inpAvatar.files?.[0];
+                if (!f) return;
+                mostrarToast('⏳ Subiendo foto de perfil...');
+                const b64 = await comprimirImagenDataURL(f, 500, 0.82);
+                if (b64) {
+                    document.getElementById('input-avatar-hidden').value = b64;
+                    document.getElementById('form-avatar-perfil').submit();
+                }
+            });
 
             // Restaurar pestaña si viene en URL (?tab=mercado&sub=busco)
             const params = new URLSearchParams(window.location.search);
