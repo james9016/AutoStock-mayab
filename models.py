@@ -184,7 +184,7 @@ class PerfilTaller(Base):
 
     usuario = relationship("Usuario", back_populates="perfil_taller")
 
-    class SolicitudUrgente(Base):
+class SolicitudUrgente(Base):
     __tablename__ = "solicitudes_urgentes"
     id = Column(Integer, primary_key=True, index=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
