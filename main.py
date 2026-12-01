@@ -397,7 +397,7 @@ def vista_mostrador(request: Request):
             resps = [{"id": r.id, "autor": usuarios_map[r.usuario_id].nombre if r.usuario_id in usuarios_map else "Usuario",
                       "telefono": (usuarios_map[r.usuario_id].telefono_celular if (r.usuario_id in usuarios_map and usuario) else ""),
                       "mensaje": r.mensaje, "precio_ofrecido": r.precio_ofrecido} for r in s.respuestas]
-           solicitudes_urgentes.append({
+            solicitudes_urgentes.append({
                 "id": s.id, "usuario_id": s.usuario_id, "autor": u_sol.nombre if u_sol else "Usuario",
                 "titulo": s.titulo, "vehiculo": s.vehiculo, "detalles": s.detalles,
                 "zona_cancun": s.zona_cancun, "url_imagen": s.url_imagen,
