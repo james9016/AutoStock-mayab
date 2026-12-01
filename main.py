@@ -808,8 +808,8 @@ def procesar_liquidacion(dueno_id: int, ids_ventas: str = Form(""), request: Req
             lista_ids = [int(x) for x in ids_ventas.split(",") if x.strip().isdigit()]
             ventas = db.query(models.HistorialVenta).filter(models.HistorialVenta.id.in_(lista_ids)).all()
             total_pagado = sum(float(v.saldo_por_cobrar or 0) for v in ventas)
-        if total_pagado < 0:
-           return RedirectResponse(url="/mostrador?tab=ventas&error=No+se+puede+liquidar+un+saldo+negativo", status_code=status.HTTP_303_SEE_OTHER)
+            if total_pagado < 0:
+                return RedirectResponse(url="/mostrador?tab=ventas&error=No+se+puede+liquidar+un+saldo+negativo", status_code=status.HTTP_303_SEE_OTHER)
             for v in ventas:
                 v.liquidado_al_dueno = True
                 v.saldo_por_cobrar = 0.0
