@@ -125,19 +125,33 @@
                 </div>
 
                 {% if usuario %}
-                    <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1">
-                        <p class="text-sm font-extrabold text-white flex items-center gap-1.5">
-                            <i data-lucide="user" class="w-4 h-4 text-orange-400"></i> {{ usuario.nombre }}
-                        </p>
-                        <div class="flex items-center justify-between pt-1">
-                            <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">
-                                {{ 'Taller / Mecánico' if es_mecanico else rol_actual }}
-                            </span>
-                            {% if mis_strikes > 0 %}
-                                <span class="text-[10px] font-bold text-red-400">⚠️ {{ mis_strikes }} strike(s)</span>
+                     <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-2">
+                        <div class="flex items-center gap-2.5">
+                            {% if usuario.foto_perfil %}
+                                <img src="{{ usuario.foto_perfil }}" alt="{{ usuario.nombre }}" class="w-11 h-11 rounded-full object-cover border-2 border-orange-500 shrink-0">
+                            {% else %}
+                                <div class="w-11 h-11 rounded-full bg-slate-700 text-orange-400 font-black flex items-center justify-center text-sm shrink-0">
+                                    {{ usuario.nombre[:1]|upper }}
+                                </div>
                             {% endif %}
+                            <div class="min-w-0">
+                                <p class="text-sm font-extrabold text-white truncate">{{ usuario.nombre }}</p>
+                                <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">
+                                    {{ 'Taller / Mecánico' if es_mecanico else rol_actual }}
+                                </span>
+                            </div>
                         </div>
-                    </div>
+                        <form action="/auth/foto-perfil" method="POST" id="form-avatar-perfil" class="pt-1">
+                            <input type="hidden" name="foto_perfil" id="input-avatar-hidden">
+                            <label class="block text-center bg-slate-700 hover:bg-slate-600 text-[10px] font-extrabold text-slate-200 py-1.5 rounded-lg cursor-pointer transition">
+                                📷 Cambiar Foto de Perfil
+                                <input type="file" id="file-avatar-perfil" accept="image/*" class="hidden">
+                            </label>
+                        </form>
+                        {% if mis_strikes > 0 %}
+                            <span class="block text-[10px] font-bold text-red-400">⚠️ {{ mis_strikes }} strike(s)</span>
+                        {% endif %}
+                                        </div>                                                                                            
 
                     <div class="space-y-2">
                         {% if es_admin %}
