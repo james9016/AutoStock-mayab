@@ -911,20 +911,38 @@ def eliminar_garaje(auto_id: int, request: Request):
         db.close()
 
 @app.post("/taller/guardar-perfil")
-def guardar_perfil_taller(request: Request, nombre_taller: str = Form(...), colonia_region: str = Form(...), especialidad: str = Form("Mecánica General"), margen_porcentaje: float = Form(15.0), pin_seguridad: str = Form("1234")):
+def guardar_perfil_taller(request: Request, nombre_taller: str = Form(...), colonia_region: str = Form(...), especialidad: str = Form("Mecánica General"), margen_porcentaje: float = Form(15.0), pin_seguridad: str = Form("1234"), logo_taller: str = Form(None)):
     import database, models, security
     db = next(database.get_db())
     try:
         usuario = security.PermisoRol(["Mecanico", "Administrador"])(security.obtener_usuario_actual(request, db))
         pin_limpio = re.sub(r"\D", "", pin_seguridad)[:4] or "1234"
         margen_seguro = max(0.0, min(200.0, margen_porcentaje))
+        logo_url = subir_archivo_a_storage(logo_taller, "logos_taller") if logo_taller else None
         perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == usuario.id).first()
         if perfil:
             perfil.nombre_taller, perfil.colonia_region, perfil.especialidad, perfil.margen_porcentaje, perfil.pin_seguridad = nombre_taller.strip(), colonia_region.strip(), especialidad.strip(), margen_seguro, pin_limpio
+            if logo_url:
+                perfil.logo_taller = logo_url
         else:
-            db.add(models.PerfilTaller(usuario_id=usuario.id, nombre_taller=nombre_taller.strip(), colonia_region=colonia_region.strip(), especialidad=especialidad.strip(), margen_porcentaje=margen_seguro, pin_seguridad=pin_limpio))
+            db.add(models.PerfilTaller(usuario_id=usuario.id, nombre_taller=nombre_taller.strip(), colonia_region=colonia_region.strip(), especialidad=especialidad.strip(), margen_porcentaje=margen_seguro, pin_seguridad=pin_limpio, logo_taller=logo_url))
         db.commit()
         return RedirectResponse(url="/mostrador?tab=comunidad&msg=Perfil+de+Taller+actualizado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/auth/foto-perfil")
+def actualizar_foto_perfil(request: Request, foto_perfil: str = Form(...)):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        if usuario and foto_perfil:
+            url_avatar = subir_archivo_a_storage(foto_perfil, "avatares")
+            if url_avatar:
+                usuario.foto_perfil = url_avatar
+                db.commit()
+        return RedirectResponse(url="/mostrador?msg=Foto+de+perfil+actualizada", status_code=status.HTTP_303_SEE_OTHER)
     finally:
         db.close()
 
