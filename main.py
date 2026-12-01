@@ -473,7 +473,7 @@ def registrar_usuario_publico(request: Request, nombre: str = Form(...), usuario
         if solicitar_especial == "si":
             db.add(models.BitacoraAuditoria(usuario_id=nuevo_usuario.id, accion_realizada="SOLICITUD_VERIFICACION_ESPECIAL"))
             db.commit()
-        token = security.crear_token_acceso(data={"sub": nuevo_usuario.usuario})
+        token = security.crear_token_acceso(data={"sub": nuevo_usuario.usuario}, usuario=nuevo_usuario)
         response = RedirectResponse(url="/mostrador?msg=Cuenta+creada+exitosamente", status_code=status.HTTP_303_SEE_OTHER)
         response.set_cookie(key="access_token", value=f"Bearer {token}", httponly=True, secure=security.es_entorno_seguro(request), samesite="lax", max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
         return response
