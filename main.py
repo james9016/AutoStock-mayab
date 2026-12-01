@@ -77,6 +77,8 @@ def on_startup():
     models.Base.metadata.create_all(bind=database.engine)
     with database.engine.begin() as conn:
         conn.execute(text("ALTER TABLE solicitudes_urgentes ADD COLUMN IF NOT EXISTS url_imagen VARCHAR;"))
+        conn.execute(text("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS foto_perfil VARCHAR;"))
+        conn.execute(text("ALTER TABLE perfiles_taller ADD COLUMN IF NOT EXISTS logo_taller VARCHAR;"))
     db = next(database.get_db())
     try:
         seed.seed_database(db)
