@@ -137,6 +137,7 @@ class AnuncioMercado(Base):
     precio = Column(Float, nullable=False, default=0.0)
     descripcion = Column(String, nullable=False)
     zona_cancun = Column(String, nullable=False, default="Cancún Centro")
+    mostrar_whatsapp = Column(Boolean, default=True, nullable=False)
     url_imagen = Column(String, nullable=True)
     vendido = Column(Boolean, default=False, nullable=False)
     es_subasta = Column(Boolean, default=False, nullable=False)
