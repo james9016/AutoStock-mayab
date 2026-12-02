@@ -161,6 +161,16 @@ class PujaSubasta(Base):
 
     anuncio = relationship("AnuncioMercado", back_populates="pujas")
 
+class MensajeMercado(Base):
+    __tablename__ = "mensajes_mercado"
+    id = Column(Integer, primary_key=True, index=True)
+    anuncio_id = Column(Integer, ForeignKey("anuncios_mercado.id"), nullable=False)
+    remitente_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    destinatario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    texto = Column(String, nullable=False)
+    leido = Column(Boolean, default=False, nullable=False)
+    fecha_envio = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    
 class GarajeUsuario(Base):
     __tablename__ = "garaje_usuarios"
     id = Column(Integer, primary_key=True, index=True)
