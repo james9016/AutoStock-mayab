@@ -447,9 +447,20 @@ def login(request: Request, usuario: str = Form(...), contrasena: str = Form(...
     import database, models, security
     db = next(database.get_db())
     try:
+        ahora_ts = datetime.now(timezone.utc).timestamp()
+        ip_cliente = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "anon")).split(",")[0].strip()
+        clave_intento = f"{ip_cliente}:{usuario.strip().lower()}"
+        recientes = [t for t in INTENTOS_LOGIN_FALLIDOS.get(clave_intento, []) if ahora_ts - t < 300]
+        INTENTOS_LOGIN_FALLIDOS[clave_intento] = recientes
+        if len(recientes) >= 5:
+            return RedirectResponse(url="/mostrador?error=Demasiados+intentos.+Espera+5+minutos+e+intenta+de+nuevo", status_code=status.HTTP_303_SEE_OTHER)
+
         user = db.query(models.Usuario).filter(models.Usuario.usuario == usuario.strip().lower()).first()
         if not user or not security.verificar_password(contrasena, user.contrasena_hash):
+            INTENTOS_LOGIN_FALLIDOS.setdefault(clave_intento, []).append(ahora_ts)
             return RedirectResponse(url="/mostrador?error=Usuario+o+clave+incorrectos", status_code=status.HTTP_303_SEE_OTHER)
+
+        INTENTOS_LOGIN_FALLIDOS.pop(clave_intento, None)
         token = security.crear_token_acceso(data={"sub": user.usuario}, usuario=user)
         response = RedirectResponse(url="/mostrador?msg=Bienvenido+de+nuevo", status_code=status.HTTP_303_SEE_OTHER)
         response.set_cookie(key="access_token", value=f"Bearer {token}", httponly=True, secure=security.es_entorno_seguro(request), samesite="lax", max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
