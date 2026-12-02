@@ -3511,12 +3511,15 @@
 
             const acc = document.getElementById('detalle-acciones-usuario');
             let html = '';
-            const telAutor = (a.autor_telefono || '').replace(/\D/g, '');
-            if (telAutor && !a.vendido) {
-                const msgWa = `Hola ${a.autor_nombre}, vi tu publicación "${a.titulo}" en AutoStock Mayab Cancún.`;
-                html += `<a href="https://wa.me/${telAutor}?text=${encodeURIComponent(msgWa)}" target="_blank" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-center text-xs uppercase shadow">Contactar Vendedor por WhatsApp</a>`;
-            } else if (!USUARIO_ID) {
-                html += `<button type="button" onclick="cerrarModalActivo(); abrirModalPorId('modal-login')" class="w-full bg-slate-900 text-orange-400 font-extrabold py-3 rounded-xl text-xs uppercase">Inicia sesión para contactar o pujar</button>`;
+            if (!USUARIO_ID) {
+                html += `<button type="button" onclick="cerrarModalActivo(); abrirModalPorId('modal-login')" class="w-full bg-slate-900 text-orange-400 font-extrabold py-3 rounded-xl text-xs uppercase">Inicia sesión para enviar mensaje o pujar</button>`;
+            } else if (USUARIO_ID !== a.usuario_id && !a.vendido) {
+                html += `<button type="button" onclick="abrirChatMercado(${a.id}, ${a.usuario_id}, '${escaparHTML(a.autor_nombre)}', '${escaparHTML(a.titulo)}')" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
+                const telAutor = (a.autor_telefono || '').replace(/\D/g, '');
+                if (telAutor) {
+                    const msgWa = `Hola ${a.autor_nombre}, vi tu publicación "${a.titulo}" en AutoStock Mayab Cancún.`;
+                    html += `<a href="https://wa.me{telAutor}?text=${encodeURIComponent(msgWa)}" target="_blank" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-center text-xs uppercase shadow">Contactar por WhatsApp</a>`;
+                }
             }
 
             if (USUARIO_ID && (USUARIO_ID === a.usuario_id || ES_ADMIN)) {
