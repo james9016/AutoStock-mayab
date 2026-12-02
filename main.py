@@ -318,8 +318,9 @@ def vista_mostrador(request: Request):
                 "ganador_telefono": (ganador.telefono_celular if (ganador and usuario and (usuario.id == a.usuario_id or es_admin)) else ""),
                 "historial_pujas": historial_pujas,
                 "usuario_id": a.usuario_id,
+                "mostrar_whatsapp": bool(a.mostrar_whatsapp),
                 "autor_nombre": autor.nombre if autor else "Usuario Cancún",
-                "autor_telefono": (autor.telefono_celular if (autor and usuario) else ""),
+                "autor_telefono": (autor.telefono_celular if (autor and usuario and a.mostrar_whatsapp) else ""),
                 "autor_rol": rol_autor,
                 "fecha": formatear_cancun(a.fecha_publicacion, "%d/%m/%Y")
             })
