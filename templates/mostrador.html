@@ -3568,6 +3568,89 @@
             document.getElementById('edit-merc-contador-fotos').textContent = '';
             abrirModalPorId('modal-editar-mercado');
         }
+
+                let chatActual = { anuncioId: 0, otroId: 0 };
+        async function cargarBandejaMercado() {
+            if (!USUARIO_ID) return;
+            try {
+                const r = await fetch('/mercado/mensajes/bandeja');
+                const d = await r.json();
+                const badge = document.getElementById('badge-mensajes-mercado');
+                if (badge) {
+                    badge.textContent = d.no_leidos || 0;
+                    badge.classList.toggle('hidden', !d.no_leidos);
+                }
+                const cont = document.getElementById('lista-hilos-mercado');
+                if (!cont) return;
+                if (!d.hilos || !d.hilos.length) {
+                    cont.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-500 font-bold">Aún no tienes mensajes privados en Mercado Local.</div>';
+                    return;
+                }
+                cont.innerHTML = d.hilos.map(h => `
+                    <div onclick="abrirChatMercado(${h.anuncio_id}, ${h.otro_id}, '${escaparHTML(h.otro_nombre)}', '${escaparHTML(h.anuncio_titulo)}')" class="bg-white p-3.5 rounded-2xl border ${h.sin_leer ? 'border-orange-500 bg-orange-50/30' : 'border-slate-200'} shadow-sm cursor-pointer flex justify-between items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                ${h.sin_leer ? '<span class="w-2 h-2 rounded-full bg-orange-500"></span>' : ''}
+                                <span class="font-extrabold text-xs text-slate-900">${escaparHTML(h.otro_nombre)}</span>
+                                <span class="text-[10px] text-slate-400">• ${escaparHTML(h.fecha)}</span>
+                            </div>
+                            <p class="text-[11px] font-bold text-orange-700 truncate">${escaparHTML(h.anuncio_titulo)}</p>
+                            <p class="text-xs text-slate-600 truncate mt-0.5">${escaparHTML(h.ultimo_texto)}</p>
+                        </div>
+                        <span class="text-xs font-black text-slate-400">→</span>
+                    </div>
+                `).join('');
+            } catch (_) {}
+        }
+
+        async function abrirChatMercado(anuncioId, otroId, otroNombre, tituloAnuncio) {
+            cerrarModalActivo();
+            chatActual = { anuncioId, otroId };
+            document.getElementById('chat-merc-usuario').textContent = otroNombre;
+            document.getElementById('chat-merc-anuncio').textContent = tituloAnuncio;
+            abrirModalPorId('modal-chat-mercado');
+            await refrescarHiloChat();
+        }
+
+        async function refrescarHiloChat() {
+            if (!chatActual.anuncioId) return;
+            const box = document.getElementById('chat-merc-historial');
+            box.innerHTML = '<p class="text-center text-xs text-slate-400 py-4">Cargando...</p>';
+            const r = await fetch(`/mercado/mensajes/hilo/${chatActual.anuncioId}/${chatActual.otroId}`);
+            const d = await r.json();
+            if (d.ok) {
+                box.innerHTML = d.mensajes.length ? d.mensajes.map(m => `
+                    <div class="flex flex-col ${m.es_mio ? 'items-end' : 'items-start'}">
+                        <div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs ${m.es_mio ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'}">
+                            <p>${escaparHTML(m.texto)}</p>
+                            <span class="block text-[9px] mt-1 ${m.es_mio ? 'text-slate-400 text-right' : 'text-slate-400'}">${escaparHTML(m.hora)}</span>
+                        </div>
+                    </div>
+                `).join('') : '<p class="text-center text-xs text-slate-400 py-6">Inicia la conversación enviando un mensaje.</p>';
+                box.scrollTop = box.scrollHeight;
+                cargarBandejaMercado();
+            }
+        }
+
+        function usarRespuestaRapidaChat(txt) {
+            const inp = document.getElementById('chat-merc-input');
+            if (inp) { inp.value = txt; inp.focus(); }
+        }
+
+        async function enviarMensajeChatMercado(e) {
+            e.preventDefault();
+            const inp = document.getElementById('chat-merc-input');
+            const texto = (inp?.value || '').trim();
+            if (!texto) return;
+            inp.value = '';
+            await fetch('/mercado/mensajes/enviar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ anuncio_id: chatActual.anuncioId, destinatario_id: chatActual.otroId, texto })
+            });
+            await refrescarHiloChat();
+        }
+        
            // --- COMUNIDAD, FORO Y SUBTABS ADMIN ---
         function activarSubtabComunidad(tab, btn) {
             document.querySelectorAll('.subtab-comunidad').forEach(b => {
