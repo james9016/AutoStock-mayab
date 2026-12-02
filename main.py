@@ -1292,7 +1292,7 @@ def eliminar_diagnostico_admin(foro_id: int, request: Request):
     finally:
         db.close()
 
-@app.get("/ping")
+@app.api_route("/ping", methods=["GET", "HEAD"])
 def mantener_despierto():
     return {"estado": "activo", "hora_cancun": formatear_cancun(ahora_utc())}
         
