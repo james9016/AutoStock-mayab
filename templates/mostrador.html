@@ -3518,7 +3518,7 @@
                 const telAutor = (a.autor_telefono || '').replace(/\D/g, '');
                 if (telAutor) {
                     const msgWa = `Hola ${a.autor_nombre}, vi tu publicación "${a.titulo}" en AutoStock Mayab Cancún.`;
-                    html += `<a href="https://wa.me{telAutor}?text=${encodeURIComponent(msgWa)}" target="_blank" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-center text-xs uppercase shadow">Contactar por WhatsApp</a>`;
+                    html += `<a href="https://wa.me/${telAutor}?text=${encodeURIComponent(msgWa)}" target="_blank" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-center text-xs uppercase shadow">Contactar por WhatsApp</a>`;
                 }
             }
 
