@@ -38,8 +38,15 @@ def formatear_cancun(dt: datetime | None, fmt: str = "%d/%m/%Y %H:%M") -> str:
         return "Reciente"
     return aware.astimezone(TZ_CANCUN).strftime(fmt)
 
+INTENTOS_LOGIN_FALLIDOS: dict[str, list[float]] = {}
+
 @app.middleware("http")
 async def agregar_cabeceras_seguridad(request: Request, call_next):
+    if request.method == "POST":
+        origin = request.headers.get("origin")
+        host = request.headers.get("host")
+        if origin and host and not origin.endswith(f"://{host}"):
+            return JSONResponse({"detail": "Origen de petición no autorizado"}, status_code=403)
     response = await call_next(request)
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
