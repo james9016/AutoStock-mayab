@@ -1966,6 +1966,28 @@
         </div>
     </div> 
 
+        <!-- MODAL CHAT PRIVADO MERCADO LOCAL -->
+    <div id="modal-chat-mercado" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) cerrarModalActivo()">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border-t-4 border-orange-500 flex flex-col h-[82vh] sm:h-[540px] overflow-hidden">
+            <div class="bg-slate-900 text-white p-3.5 flex justify-between items-center shrink-0">
+                <div class="min-w-0">
+                    <h4 id="chat-merc-usuario" class="text-sm font-black text-orange-400 truncate"></h4>
+                    <p id="chat-merc-anuncio" class="text-[11px] text-slate-300 truncate"></p>
+                </div>
+                <button type="button" onclick="cerrarModalActivo()" class="text-slate-300 hover:text-white text-2xl font-black leading-none px-2">&times;</button>
+            </div>
+            <div id="chat-merc-historial" class="flex-1 p-3.5 overflow-y-auto space-y-2 bg-slate-100"></div>
+            <div class="bg-slate-50 px-3 py-1.5 border-t border-slate-200 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                <button type="button" onclick="usarRespuestaRapidaChat('Hola, ¿sigue disponible?')" class="shrink-0 bg-white border border-slate-300 text-[10px] font-bold px-2.5 py-1 rounded-full">¿Sigue disponible?</button>
+                <button type="button" onclick="usarRespuestaRapidaChat('¿Cuál es tu mejor precio?')" class="shrink-0 bg-white border border-slate-300 text-[10px] font-bold px-2.5 py-1 rounded-full">¿Mejor precio?</button>
+                <button type="button" onclick="usarRespuestaRapidaChat('¿En qué zona de Cancún entregas?')" class="shrink-0 bg-white border border-slate-300 text-[10px] font-bold px-2.5 py-1 rounded-full">¿Zona de entrega?</button>
+            </div>
+            <form onsubmit="enviarMensajeChatMercado(event)" class="p-2.5 bg-white border-t border-slate-200 flex gap-2 shrink-0">
+                <input type="text" id="chat-merc-input" maxlength="500" placeholder="Escribe un mensaje privado..." required class="flex-1 bg-slate-100 border border-slate-300 px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500">
+                <button type="submit" class="bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs uppercase">Enviar</button>
+            </form>
+        </div>
+    </div>
     <!-- LIGHTBOX PANTALLA COMPLETA CON ZOOM -->
     <div id="modal-lightbox" class="fixed inset-0 bg-black/95 hidden z-[60] flex flex-col justify-between p-4 select-none">
         <div class="flex justify-between items-center text-white">
