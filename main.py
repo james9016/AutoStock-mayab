@@ -981,7 +981,7 @@ async def verificar_pin_taller(request: Request):
     finally:
         db.close()
 @app.post("/mercado/publicar")
-def publicar_anuncio_mercado(request: Request, titulo: str = Form(...), categoria: str = Form(...), precio: float = Form(0.0), descripcion: str = Form(...), zona_cancun: str = Form("Cancún Centro"), es_subasta: str = Form("no"), url_imagen: str = Form(None)):
+def publicar_anuncio_mercado(request: Request, titulo: str = Form(...), categoria: str = Form(...), precio: float = Form(0.0), descripcion: str = Form(...), zona_cancun: str = Form("Cancún Centro"), es_subasta: str = Form("no"), mostrar_whatsapp: str = Form("no"), url_imagen: str = Form(None)):
     import database, models, security
     db = next(database.get_db())
     try:
@@ -990,7 +990,7 @@ def publicar_anuncio_mercado(request: Request, titulo: str = Form(...), categori
             return RedirectResponse(url="/mostrador?tab=mercado&error=Verifica+tu+sesión+y+precio", status_code=status.HTTP_303_SEE_OTHER)
         urls_mercado = subir_fotos_a_storage(url_imagen, "mercado", 10)
         es_sub = (es_subasta == "si")
-        db.add(models.AnuncioMercado(titulo=titulo.strip(), categoria=categoria, precio=precio, descripcion=descripcion.strip(), zona_cancun=zona_cancun.strip(), url_imagen=json.dumps(urls_mercado) if urls_mercado else None, usuario_id=usuario.id, es_subasta=es_sub, subasta_fin=(ahora_utc() + timedelta(hours=24)) if es_sub else None, puja_actual=precio if es_sub else 0.0))
+        db.add(models.AnuncioMercado(titulo=titulo.strip(), categoria=categoria, precio=precio, descripcion=descripcion.strip(), zona_cancun=zona_cancun.strip(), mostrar_whatsapp=(mostrar_whatsapp == "si"), url_imagen=json.dumps(urls_mercado) if urls_mercado else None, usuario_id=usuario.id, es_subasta=es_sub, subasta_fin=(ahora_utc() + timedelta(hours=24)) if es_sub else None, puja_actual=precio if es_sub else 0.0))
         db.commit()
         return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicado+en+Mercado+Local", status_code=status.HTTP_303_SEE_OTHER)
     finally:
