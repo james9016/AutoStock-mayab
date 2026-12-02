@@ -1125,6 +1125,15 @@
                 <div id="grid-anuncios-mercado" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
             </div>
 
+            <!-- PANEL BANDEJA DE MENSAJES PRIVADOS -->
+       <div id="panel-mercado-mensajes" class="hidden space-y-2.5">
+           <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex justify-between items-center">
+               <span class="text-xs font-extrabold uppercase text-slate-800">💬 Mis Conversaciones</span>
+               <button type="button" onclick="cargarBandejaMercado()" class="text-[11px] font-extrabold text-orange-600">↻ Actualizar</button>
+           </div>
+           <div id="lista-hilos-mercado" class="space-y-2"></div>
+       </div>
+
             <!-- MURO ¿QUIÉN LA TIENE? / SE BUSCA -->
             <div id="panel-mercado-busco" class="hidden space-y-3">
                 {% if usuario %}
