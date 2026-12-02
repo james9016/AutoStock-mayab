@@ -3957,6 +3957,7 @@
             aplicarModoClienteVisual();
             activarSpinnersFormularios();
             renderizarMercadoLocal();
+                        if (USUARIO_ID) cargarBandejaMercado();
             actualizarCountdownsSubastas();
             setInterval(actualizarCountdownsSubastas, 1000);
             window.addEventListener('pageshow', (e) => {
