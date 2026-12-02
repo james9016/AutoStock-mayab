@@ -1107,7 +1107,92 @@ def editar_anuncio_mercado(anuncio_id: int, request: Request, titulo: str = Form
         return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicación+actualizada", status_code=status.HTTP_303_SEE_OTHER)
     finally:
         db.close()
-        
+
+@app.get("/mercado/mensajes/bandeja")
+def bandeja_mensajes_mercado(request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        if not usuario:
+            return JSONResponse({"ok": False, "hilos": [], "no_leidos": 0})
+        msgs = db.query(models.MensajeMercado).filter(
+            (models.MensajeMercado.remitente_id == usuario.id) | (models.MensajeMercado.destinatario_id == usuario.id)
+        ).order_by(models.MensajeMercado.id.desc()).all()
+        usuarios_map = {u.id: u.nombre for u in db.query(models.Usuario).all()}
+        anuncios_map = {a.id: a.titulo for a in db.query(models.AnuncioMercado).all()}
+        hilos_dict = {}
+        no_leidos = 0
+        for m in msgs:
+            if m.destinatario_id == usuario.id and not m.leido:
+                no_leidos += 1
+            otro_id = m.destinatario_id if m.remitente_id == usuario.id else m.remitente_id
+            clave = f"{m.anuncio_id}_{otro_id}"
+            if clave not in hilos_dict:
+                hilos_dict[clave] = {
+                    "anuncio_id": m.anuncio_id,
+                    "anuncio_titulo": anuncios_map.get(m.anuncio_id, f"Publicación #{m.anuncio_id}"),
+                    "otro_id": otro_id,
+                    "otro_nombre": usuarios_map.get(otro_id, "Usuario"),
+                    "ultimo_texto": m.texto,
+                    "fecha": formatear_cancun(m.fecha_envio, "%d/%m %H:%M"),
+                    "sin_leer": bool(m.destinatario_id == usuario.id and not m.leido)
+                }
+        return JSONResponse({"ok": True, "hilos": list(hilos_dict.values()), "no_leidos": no_leidos})
+    finally:
+        db.close()
+
+@app.get("/mercado/mensajes/hilo/{anuncio_id}/{otro_id}")
+def leer_hilo_mercado(anuncio_id: int, otro_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        if not usuario:
+            return JSONResponse({"ok": False}, status_code=401)
+        msgs = db.query(models.MensajeMercado).filter(
+            models.MensajeMercado.anuncio_id == anuncio_id,
+            ((models.MensajeMercado.remitente_id == usuario.id) & (models.MensajeMercado.destinatario_id == otro_id)) |
+            ((models.MensajeMercado.remitente_id == otro_id) & (models.MensajeMercado.destinatario_id == usuario.id))
+        ).order_by(models.MensajeMercado.id.asc()).all()
+        hubo_cambio = False
+        lista = []
+        for m in msgs:
+            if m.destinatario_id == usuario.id and not m.leido:
+                m.leido = True
+                hubo_cambio = True
+            lista.append({
+                "id": m.id,
+                "es_mio": (m.remitente_id == usuario.id),
+                "texto": m.texto,
+                "hora": formatear_cancun(m.fecha_envio, "%d/%m %H:%M")
+            })
+        if hubo_cambio:
+            db.commit()
+        return JSONResponse({"ok": True, "mensajes": lista})
+    finally:
+        db.close()
+
+@app.post("/mercado/mensajes/enviar")
+async def enviar_mensaje_mercado(request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        if not usuario:
+            return JSONResponse({"ok": False, "error": "Inicia sesión"}, status_code=401)
+        data = await request.json()
+        anuncio_id = int(data.get("anuncio_id", 0))
+        destinatario_id = int(data.get("destinatario_id", 0))
+        texto = str(data.get("texto", "")).strip()[:500]
+        if not anuncio_id or not destinatario_id or destinatario_id == usuario.id or not texto:
+            return JSONResponse({"ok": False, "error": "Datos inválidos"}, status_code=400)
+        db.add(models.MensajeMercado(anuncio_id=anuncio_id, remitente_id=usuario.id, destinatario_id=destinatario_id, texto=texto))
+        db.commit()
+        return JSONResponse({"ok": True})
+    finally:
+        db.close()
+
 @app.post("/urgente/crear")
 def crear_solicitud_urgente(request: Request, titulo: str = Form(...), vehiculo: str = Form(...), detalles: str = Form(...), zona_cancun: str = Form("Cancún"), url_imagen: str = Form(None)):
     import database, models, security
