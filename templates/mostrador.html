@@ -3370,12 +3370,17 @@
             }
             const panelGrid = document.getElementById('panel-mercado-grid');
             const panelBusco = document.getElementById('panel-mercado-busco');
+            const panelMsgs = document.getElementById('panel-mercado-mensajes');
+            panelGrid?.classList.add('hidden');
+            panelBusco?.classList.add('hidden');
+            panelMsgs?.classList.add('hidden');
             if (tab === 'busco') {
-                panelGrid?.classList.add('hidden');
                 panelBusco?.classList.remove('hidden');
+            } else if (tab === 'mensajes') {
+                panelMsgs?.classList.remove('hidden');
+                cargarBandejaMercado();
             } else {
                 panelGrid?.classList.remove('hidden');
-                panelBusco?.classList.add('hidden');
                 filtrarMercadoLocal();
             }
         }
