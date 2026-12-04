@@ -1783,100 +1783,216 @@
         </div>
     </div>
     {% endif %}
-    <!-- MODAL COTIZADOR PARA CLIENTE (MECÁNICOS / ADMIN) -->
-    {% if es_mecanico or es_admin %}
-    <div id="modal-cotizador-taller" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-3 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
-        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border-t-4 border-orange-500 p-4 max-h-[92vh] overflow-y-auto space-y-3">
-            <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                <h3 class="text-sm font-extrabold uppercase text-slate-900 flex items-center gap-1.5">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-orange-500"></i> Armar Cotización para Cliente
+     <!-- MODAL COTIZADOR RÁPIDO Y PDF PROFESIONAL (TALLERES / VENDEDORES / ADMIN) -->
+    {% if es_mecanico or es_vendedor or es_admin %}
+    <div id="modal-cotizador-taller" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-2.5 sm:p-4 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border-t-4 border-orange-500 p-4 max-h-[93vh] overflow-y-auto space-y-3">
+            
+            <!-- ENCABEZADO CON BOTÓN LIMPIAR / NUEVA -->
+            <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
+                <h3 class="text-sm font-black uppercase text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-orange-500"></i> Cotizador Rápido
                 </h3>
-                <button type="button" onclick="cerrarModalActivo()" class="text-slate-400 hover:text-red-500 text-2xl font-black leading-none">&times;</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetearCotizador()" class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 transition" title="Limpiar campos para nueva cotización">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Nueva
+                    </button>
+                    <button type="button" onclick="cerrarModalActivo()" class="text-slate-400 hover:text-red-500 text-2xl font-black leading-none px-1">&times;</button>
+                </div>
             </div>
 
+            <!-- PASO 1: DATOS DEL CLIENTE Y AUTO -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Cliente / Vehículo</label>
-                    <input type="text" id="cotiz-cliente-auto" oninput="recalcularCotizadorModal()" placeholder="Ej: Sr. Carlos - Tsuru 2012" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nombre del Cliente</label>
+                    <input type="text" id="cotiz-cliente" oninput="recalcularCotizadorModal()" placeholder="Ej: Sr. Carlos Hernández" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-orange-500 focus:bg-white outline-none">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Garantía del Trabajo</label>
-                    <input type="text" id="cotiz-garantia" oninput="recalcularCotizadorModal()" value="30 días en mano de obra" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Mano de Obra ($ MXN)</label>
-                    <input type="number" step="0.01" min="0" id="cotiz-mano-obra" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Insumos / Líquidos ($ MXN)</label>
-                    <input type="number" step="0.01" min="0" id="cotiz-insumos" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Vehículo / Placas (Opcional)</label>
+                    <input type="text" id="cotiz-vehiculo" oninput="recalcularCotizadorModal()" placeholder="Ej: Nissan NP300 2018" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-orange-500 focus:bg-white outline-none">
                 </div>
             </div>
 
-            <!-- AGREGAR CONCEPTO O REFACCIÓN EXTERNA MANUAL -->
-            <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-xl space-y-1.5">
-                <label class="block text-[10px] font-extrabold text-slate-600 uppercase">+ Agregar Pieza Externa o Servicio Adicional</label>
+            <!-- PASO 2: MANO DE OBRA E INSUMOS -->
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Mano de Obra ($ MXN)</label>
+                    <input type="number" step="0.01" min="0" id="cotiz-mano-obra" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-orange-500 focus:bg-white outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Insumos / Solventes ($)</label>
+                    <input type="number" step="0.01" min="0" id="cotiz-insumos" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-orange-500 focus:bg-white outline-none">
+                </div>
+            </div>
+
+                        <!-- PASO 3: AGREGAR REFACCIÓN EXTERNA O SERVICIO -->
+            <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-xl space-y-2">
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase">+ Agregar Refacción o Servicio Adicional</label>
                 <div class="flex gap-1.5">
-                    <input type="text" id="cotiz-extra-desc" placeholder="Ej: Aceite 10W-30 / Empaque" class="flex-1 bg-white border border-slate-300 p-2 rounded-lg text-xs font-semibold">
-                    <input type="number" step="0.01" min="0" id="cotiz-extra-monto" placeholder="$" class="w-20 bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
-                    <button type="button" onclick="agregarConceptoExtraCotiz()" class="bg-slate-900 text-orange-400 font-extrabold text-xs px-3 rounded-lg">+</button>
+                    <input type="number" min="1" value="1" id="cotiz-extra-cant" class="w-12 bg-white border border-slate-300 p-2 rounded-lg text-xs font-black text-center" title="Cantidad">
+                    <input type="text" id="cotiz-extra-desc" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="Ej: Bomba de agua / Diagnóstico" class="flex-1 bg-white border border-slate-300 p-2 rounded-lg text-xs font-semibold">
+                    <input type="number" step="0.01" min="0" id="cotiz-extra-monto" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="$ Unit." class="w-20 bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+                    <button type="button" onclick="agregarConceptoExtraCotiz()" class="bg-slate-900 hover:bg-slate-800 text-orange-400 font-black text-sm px-3 rounded-lg transition">+</button>
                 </div>
                 <div id="cotiz-lista-extras" class="space-y-1"></div>
             </div>
 
-            <!-- TARJETA EXPORTABLE DE COTIZACIÓN -->
-            <div id="tarjeta-cotizacion-export" class="bg-slate-900 text-white p-4 rounded-2xl shadow-lg space-y-2.5 border-t-4 border-orange-500">
-                <div class="flex justify-between items-start border-b border-slate-700 pb-2">
-                    <div>
-                                           <div class="flex items-center gap-2.5">
-                        {% if mi_taller and mi_taller.logo_taller %}
-                            <img src="{{ mi_taller.logo_taller }}" alt="Logo Taller" class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shrink-0">
-                        {% endif %}
-                        <div>
-                            <span id="export-nombre-taller" class="text-sm font-black uppercase text-orange-400 block">{{ mi_taller.nombre_taller if mi_taller else 'AutoStock Mayab' }}</span>
-                            <span id="export-colonia-taller" class="text-[10px] text-slate-400">{{ mi_taller.colonia_region if mi_taller else 'Cancún, Quintana Roo' }}</span>
-                        </div>
-                                           </div>
-                    </div>
-                    <span id="export-fecha" class="text-[10px] font-bold text-slate-400"></span>
+            <!-- INTERRUPTOR DE FACTURACIÓN (IVA 16%) -->
+            <div class="bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl flex items-center justify-between gap-2">
+                <div>
+                    <span class="text-xs font-extrabold text-slate-900 block">¿El cliente requiere factura?</span>
+                    <span class="text-[10px] text-slate-500">Agrega y desglosa automáticamente el 16% de IVA</span>
                 </div>
-                <p id="export-info-cliente" class="hidden text-xs font-bold text-slate-200 bg-slate-800/80 px-2.5 py-1.5 rounded-lg"></p>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="cotiz-con-iva" onchange="recalcularCotizadorModal()" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+
+            <!-- VISTA PREVIA RÁPIDA (MARCA BLANCA DEL USUARIO) -->
+            <div id="tarjeta-cotizacion-export" class="bg-slate-900 text-white p-4 rounded-2xl shadow-lg space-y-2.5 border-t-4 border-orange-500">
+                <div class="flex justify-between items-start border-b border-slate-700 pb-2.5 gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        {% set logo_emisor = (mi_taller.logo_taller if (mi_taller and mi_taller.logo_taller) else (usuario.foto_perfil if (usuario and usuario.foto_perfil) else '')) %}
+                        {% set nombre_emisor = (mi_taller.nombre_taller if (mi_taller and mi_taller.nombre_taller) else (usuario.nombre if usuario else 'Servicio Automotriz')) %}
+                        {% set zona_emisor = (mi_taller.colonia_region if (mi_taller and mi_taller.colonia_region) else 'Cancún, Quintana Roo') %}
+                        {% set tel_emisor = (usuario.telefono_celular if usuario else '') %}
+
+                        {% if logo_emisor %}
+                            <img src="{{ logo_emisor }}" alt="Logo" class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shrink-0">
+                        {% endif %}
+                        <div class="min-w-0">
+                            <span class="text-sm font-black uppercase text-orange-400 block truncate">{{ nombre_emisor }}</span>
+                            <span class="text-[10px] text-slate-400 block truncate">{{ zona_emisor }}{% if tel_emisor %} • {{ tel_emisor }}{% endif %}</span>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span id="export-folio" class="text-[10px] font-black text-orange-400 block"></span>
+                        <span id="export-fecha" class="text-[10px] font-bold text-slate-400"></span>
+                    </div>
+                </div>
+                
+                         <p id="export-info-cliente" class="hidden text-xs font-bold text-slate-200 bg-slate-800/80 px-2.5 py-1.5 rounded-lg"></p>
                 <div id="export-lista-items" class="space-y-1 text-xs border-b border-slate-700 pb-2"></div>
+
                 <div class="space-y-1 text-xs">
                     <div class="flex justify-between text-slate-300">
-                        <span>Refacciones y Conceptos:</span>
-                        <span id="cotiz-sub-piezas" class="font-bold">$0.00</span>
+                        <span>Subtotal:</span>
+                        <span id="cotiz-subtotal-neto" class="font-bold">$0.00</span>
                     </div>
-                    <div id="row-mano-obra" class="hidden flex justify-between text-slate-300">
-                        <span>Mano de Obra:</span>
-                        <span id="subtotal-mano-obra" class="font-bold">$0.00</span>
+                    <div id="row-cotiz-iva" class="hidden flex justify-between text-emerald-400">
+                        <span>IVA (16%):</span>
+                        <span id="cotiz-monto-iva" class="font-bold">$0.00</span>
                     </div>
-                    <div id="row-insumos" class="hidden flex justify-between text-slate-300">
-                        <span>Insumos:</span>
-                        <span id="subtotal-insumos" class="font-bold">$0.00</span>
-                    </div>
-                    <p id="row-garantia" class="text-[10px] text-emerald-400 font-bold pt-0.5"></p>
                 </div>
+
                 <div class="flex justify-between items-center pt-2 border-t border-slate-700">
-                    <span class="text-xs uppercase font-extrabold text-slate-300">Total Presupuesto</span>
+                    <span id="label-total-cotiz" class="text-xs uppercase font-extrabold text-slate-300">Total Presupuesto</span>
                     <span id="cotiz-total-final" class="text-2xl font-black text-orange-400">$0.00</span>
                 </div>
             </div>
 
+            <!-- BOTONES DE EXPORTACIÓN -->
             <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="exportarCotizacionImagen()" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-extrabold py-2.5 rounded-xl flex items-center justify-center gap-1">
+                <button type="button" onclick="exportarCotizacionImagen()" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-extrabold py-3 rounded-xl flex items-center justify-center gap-1 transition">
                     <i data-lucide="image" class="w-3.5 h-3.5 text-orange-400"></i> Imagen
                 </button>
-                <button type="button" onclick="exportarCotizacionPDF()" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-extrabold py-2.5 rounded-xl flex items-center justify-center gap-1">
-                    <i data-lucide="printer" class="w-3.5 h-3.5 text-orange-400"></i> PDF
+                <button type="button" onclick="exportarCotizacionPDF()" class="bg-slate-900 hover:bg-slate-800 text-orange-400 border border-slate-700 text-[11px] font-black py-3 rounded-xl flex items-center justify-center gap-1 transition">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF Formal
                 </button>
-                <button type="button" onclick="enviarCotizacionClienteWhatsApp()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-[11px] font-black py-2.5 rounded-xl flex items-center justify-center gap-1">
-                    <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar
+                <button type="button" onclick="enviarCotizacionClienteWhatsApp()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-[11px] font-black py-3 rounded-xl flex items-center justify-center gap-1 transition">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i> WhatsApp
                 </button>
             </div>
         </div>
     </div>
+
+    <!-- PLANTILLA OCULTA PARA IMPRESIÓN PDF PROFESIONAL HOJA CARTA -->
+    <div id="documento-pdf-cotizacion" class="hidden font-sans text-slate-900 bg-white">
+        <div class="max-w-3xl mx-auto space-y-4">
+            <div class="flex justify-between items-start border-b-2 border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    {% if logo_emisor %}
+                        <img src="{{ logo_emisor }}" alt="Logo" class="w-16 h-16 object-contain border border-slate-200 rounded-lg p-1">
+                    {% endif %}
+                    <div>
+                        <h1 class="text-xl font-black uppercase tracking-tight text-slate-900">{{ nombre_emisor }}</h1>
+                        <p class="text-xs text-slate-600 font-semibold">{{ zona_emisor }}</p>
+                        {% if tel_emisor %}
+                            <p class="text-xs text-slate-600">Tel / WhatsApp: {{ tel_emisor }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="text-right text-xs space-y-0.5">
+                    <p><span class="font-bold text-slate-500">Fecha:</span> <span id="pdf-fecha" class="font-extrabold"></span></p>
+                    <p><span class="font-bold text-slate-500">Expedido en:</span> Cancún, Q. Roo</p>
+                    <p><span class="font-bold text-slate-500">N° Cotización:</span> <span id="pdf-folio" class="font-black text-slate-900"></span></p>
+                    <p><span class="font-bold text-slate-500">Validez:</span> 5 días naturales</p>
+                </div>
+            </div>
+
+                        <div class="bg-slate-800 text-white text-center py-1.5 font-black tracking-[0.2em] text-sm uppercase">
+                COTIZACIÓN DE SERVICIO Y REFACCIONES
+            </div>
+
+            <div class="border border-slate-300 rounded-md overflow-hidden text-xs">
+                <div class="grid grid-cols-12 border-b border-slate-300">
+                    <div class="col-span-3 bg-slate-100 font-extrabold px-2.5 py-1.5 uppercase text-slate-700">Cliente:</div>
+                    <div class="col-span-9 px-2.5 py-1.5 font-bold" id="pdf-cliente">Público en General</div>
+                </div>
+                <div class="grid grid-cols-12">
+                    <div class="col-span-3 bg-slate-100 font-extrabold px-2.5 py-1.5 uppercase text-slate-700">Vehículo / Unidad:</div>
+                    <div class="col-span-9 px-2.5 py-1.5 font-bold" id="pdf-vehiculo">No especificado</div>
+                </div>
+            </div>
+
+            <table class="w-full border-collapse border border-slate-300 text-xs">
+                <thead>
+                    <tr class="bg-slate-200 text-slate-800 uppercase font-extrabold">
+                        <th class="border border-slate-300 px-2.5 py-2 text-left">Descripción</th>
+                        <th class="border border-slate-300 px-2 py-2 text-center w-16">Cant.</th>
+                        <th class="border border-slate-300 px-2 py-2 text-right w-28">P. Unitario</th>
+                        <th class="border border-slate-300 px-2 py-2 text-right w-28">Importe</th>
+                    </tr>
+                </thead>
+                <tbody id="pdf-tabla-filas"></tbody>
+            </table>
+
+            <div class="grid grid-cols-12 gap-4 pt-1">
+                <div class="col-span-7 border border-slate-300 p-2.5 rounded-md text-[10px] text-slate-600 leading-relaxed">
+                    <p class="font-extrabold text-slate-800 uppercase text-center mb-1">Términos y Condiciones</p>
+                    <p>1. Esta cotización tiene una validez de cinco (5) días naturales a partir de su fecha de expedición.</p>
+                    <p>2. Si durante el desarme o revisión se detectan daños ocultos adicionales, se notificará al cliente para su previa autorización.</p>
+                    <p>3. Los precios de refacciones están sujetos a disponibilidad al momento de confirmar el anticipo.</p>
+                </div>
+                <div class="col-span-5 border border-slate-300 rounded-md overflow-hidden text-xs flex flex-col justify-between">
+                    <div class="divide-y divide-slate-200">
+                        <div class="flex justify-between px-3 py-2 bg-slate-50">
+                            <span class="font-bold text-slate-600">SUB-TOTAL</span>
+                            <span id="pdf-subtotal" class="font-extrabold">$0.00</span>
+                        </div>
+                        <div id="pdf-row-iva" class="hidden flex justify-between px-3 py-2">
+                            <span class="font-bold text-slate-600">IVA (16.00%)</span>
+                            <span id="pdf-iva" class="font-extrabold">$0.00</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center px-3 py-2.5 bg-slate-800 text-white">
+                        <span class="font-black uppercase text-[11px]">TOTAL PRESUPUESTADO</span>
+                        <span id="pdf-total" class="font-black text-sm">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6">
+                <div class="border border-slate-300 h-20 rounded-md flex flex-col justify-between p-2">
+                    <span class="text-[10px] font-extrabold uppercase text-slate-400 text-center">Firma de Autorización del Cliente</span>
+                    <div class="border-t border-slate-400 w-64 mx-auto"></div>
+                </div>
+            </div>
+        </div>
+    </div>
     {% endif %}
+    
      <!-- MODAL DETALLE DE PUBLICACIÓN MERCADO LOCAL + SUBASTAS ANTI-FANTASMAS -->
     <div id="modal-detalle-mercado" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) cerrarModalActivo()">
         <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
