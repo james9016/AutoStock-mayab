@@ -677,7 +677,7 @@
                     <p class="text-xs text-slate-500">Revisa tus piezas y confirma tu pedido en Cancún</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    {% if es_mecanico or es_admin %}
+                    {% if es_mecanico or es_vendedor or es_admin %}
                     <button type="button" onclick="abrirModalCotizador()" class="bg-slate-900 hover:bg-slate-800 text-orange-400 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Armar Cotización Cliente
                     </button>
