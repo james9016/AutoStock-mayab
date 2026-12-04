@@ -35,17 +35,23 @@
         border-radius: 9999px; animation: spinRing 0.65s linear infinite;
       }
       @media print {
+        @page { size: letter; margin: 12mm; }
         body * { visibility: hidden !important; }
-        #tarjeta-cotizacion-export, #tarjeta-cotizacion-export * {
+        #documento-pdf-cotizacion, #documento-pdf-cotizacion * {
           visibility: visible !important;
         }
-        #tarjeta-cotizacion-export {
-          position: fixed !important; left: 0 !important; top: 0 !important;
-          width: 100% !important; background: #0f172a !important;
-          color: #ffffff !important; -webkit-print-color-adjust: exact;
+        #documento-pdf-cotizacion {
+          display: block !important;
+          position: fixed !important;
+          left: 0 !important;
+          top: 0 !important;
+          width: 100% !important;
+          background: #ffffff !important;
+          color: #0f172a !important;
+          -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
-      }
+        }
       .no-scrollbar::-webkit-scrollbar { display: none; }
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
