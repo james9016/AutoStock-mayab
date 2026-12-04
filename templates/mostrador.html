@@ -3328,22 +3328,61 @@
             lineas.push(`\n*TOTAL A PAGAR: $${(sub + envio).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*`);
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank');
         }
-              // --- MODAL COTIZADOR DE TALLER ---
+         // --- MODAL COTIZADOR DE TALLER PROFESIONAL (MARCA BLANCA + IVA OPCIONAL) ---
+        const EMISOR_COTIZACION = {
+            nombre: {{ (mi_taller.nombre_taller if (mi_taller and mi_taller.nombre_taller) else (usuario.nombre if usuario else 'Servicio Automotriz'))|tojson|safe }},
+            zona: {{ (mi_taller.colonia_region if (mi_taller and mi_taller.colonia_region) else 'Cancún, Q. Roo')|tojson|safe }},
+            telefono: {{ (usuario.telefono_celular if usuario else '')|tojson|safe }}
+        };
+
         let extrasCotizacion = [];
+        let folioCotizacionActual = '';
+
+        function generarFolioCotizacion() {
+            const d = new Date();
+            const rand = Math.floor(100 + Math.random() * 900);
+            return `COT-${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${rand}`;
+        }
 
         function abrirModalCotizador() {
+            if (!folioCotizacionActual) folioCotizacionActual = generarFolioCotizacion();
             const hoy = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            const elFecha = document.getElementById('export-fecha');
-            if (elFecha) elFecha.textContent = hoy;
+            document.getElementById('export-fecha').textContent = hoy;
+            document.getElementById('export-folio').textContent = folioCotizacionActual;
+            document.getElementById('pdf-fecha').textContent = hoy;
+            document.getElementById('pdf-folio').textContent = folioCotizacionActual;
             abrirModalPorId('modal-cotizador-taller');
             recalcularCotizadorModal();
         }
 
+        function resetearCotizador() {
+            extrasCotizacion = [];
+            folioCotizacionActual = generarFolioCotizacion();
+            document.getElementById('cotiz-cliente').value = '';
+            document.getElementById('cotiz-vehiculo').value = '';
+            document.getElementById('cotiz-mano-obra').value = '';
+            document.getElementById('cotiz-insumos').value = '';
+            document.getElementById('cotiz-extra-cant').value = '1';
+            document.getElementById('cotiz-extra-desc').value = '';
+            document.getElementById('cotiz-extra-monto').value = '';
+            document.getElementById('cotiz-con-iva').checked = false;
+            document.getElementById('export-folio').textContent = folioCotizacionActual;
+            document.getElementById('pdf-folio').textContent = folioCotizacionActual;
+            renderizarExtrasCotiz();
+            recalcularCotizadorModal();
+            mostrarToast('✨ Cotización limpia lista para nuevo cliente');
+        }
+
         function agregarConceptoExtraCotiz() {
+            const cant = Math.max(1, parseInt(document.getElementById('cotiz-extra-cant')?.value || '1', 10) || 1);
             const desc = (document.getElementById('cotiz-extra-desc')?.value || '').trim();
-            const monto = parseFloat(document.getElementById('cotiz-extra-monto')?.value || '0');
-            if (!desc || isNaN(monto) || monto < 0) return;
-            extrasCotizacion.push({ desc, monto });
+            const unitario = parseFloat(document.getElementById('cotiz-extra-monto')?.value || '0');
+            if (!desc || isNaN(unitario) || unitario < 0) {
+                mostrarToast('Escribe descripción y precio válido', 'err');
+                return;
+            }
+            extrasCotizacion.push({ cant, desc, unitario });
+            document.getElementById('cotiz-extra-cant').value = '1';
             document.getElementById('cotiz-extra-desc').value = '';
             document.getElementById('cotiz-extra-monto').value = '';
             renderizarExtrasCotiz();
@@ -3360,103 +3399,158 @@
             const cont = document.getElementById('cotiz-lista-extras');
             if (!cont) return;
             cont.innerHTML = extrasCotizacion.map((ex, idx) => `
-                <div class="flex justify-between items-center bg-white px-2.5 py-1 rounded-lg border border-slate-200 text-[11px]">
-                    <span class="font-semibold text-slate-700">${ex.desc}</span>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-900">$${ex.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                        <button type="button" onclick="quitarExtraCotiz(${idx})" class="text-red-600 font-black">&times;</button>
+                <div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px]">
+                    <span class="font-semibold text-slate-800 truncate pr-2"><b>${ex.cant}x</b> ${escaparHTML(ex.desc)}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-extrabold text-slate-900">$${(ex.cant * ex.unitario).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                        <button type="button" onclick="quitarExtraCotiz(${idx})" class="text-red-600 font-black px-1">&times;</button>
                     </div>
                 </div>
             `).join('');
         }
+        function construirPartidasCotizacion() {
+            const partidas = [];
+            const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
 
-        function recalcularCotizadorModal() {
-            const clienteAuto = (document.getElementById('cotiz-cliente-auto')?.value || '').trim();
-            const garantia = (document.getElementById('cotiz-garantia')?.value || '').trim();
-            const manoObra = parseFloat(document.getElementById('cotiz-mano-obra')?.value || '0') || 0;
-            const insumos = parseFloat(document.getElementById('cotiz-insumos')?.value || '0') || 0;
-
-            const infoCli = document.getElementById('export-info-cliente');
-            if (infoCli) {
-                if (clienteAuto) { infoCli.textContent = `Cliente / Unidad: ${clienteAuto}`; infoCli.classList.remove('hidden'); }
-                else infoCli.classList.add('hidden');
-            }
-
-            let subPiezas = 0;
-            let htmlItems = '';
             carrito.forEach(item => {
                 const p = PRODUCTOS_MAP[item.id];
                 if (p) {
-                    const precioCliente = Number(p.precio_sugerido) * (1 + MARGEN_TALLER / 100) * item.qty;
-                    subPiezas += precioCliente;
-                    htmlItems += `<div class="flex justify-between"><span>• (${item.qty}x) ${p.nombre_refaccion} (${p.marca})</span><span class="font-bold">$${precioCliente.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></div>`;
+                    const unit = Number(p.precio_sugerido) * factorMargen;
+                    partidas.push({
+                        cant: item.qty,
+                        desc: `${p.nombre_refaccion} (${p.marca} ${p.modelo})`,
+                        unitario: unit,
+                        importe: unit * item.qty
+                    });
                 }
             });
-            
             extrasCotizacion.forEach(ex => {
-                subPiezas += ex.monto;
-                htmlItems += `<div class="flex justify-between"><span>• ${ex.desc}</span><span class="font-bold">$${ex.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></div>`;
+                partidas.push({
+                    cant: ex.cant,
+                    desc: ex.desc,
+                    unitario: ex.unitario,
+                    importe: ex.cant * ex.unitario
+                });
             });
+            const mo = parseFloat(document.getElementById('cotiz-mano-obra')?.value || '0') || 0;
+            if (mo > 0) partidas.push({ cant: 1, desc: 'Servicio de Mano de Obra e Instalación', unitario: mo, importe: mo });
+
+            const ins = parseFloat(document.getElementById('cotiz-insumos')?.value || '0') || 0;
+            if (ins > 0) partidas.push({ cant: 1, desc: 'Insumos, Lubricantes y Solventes de Taller', unitario: ins, importe: ins });
+
+            return partidas;
+        }
+
+        function recalcularCotizadorModal() {
+            const cliente = (document.getElementById('cotiz-cliente')?.value || '').trim();
+            const vehiculo = (document.getElementById('cotiz-vehiculo')?.value || '').trim();
+            const conIva = Boolean(document.getElementById('cotiz-con-iva')?.checked);
+
+            const infoCli = document.getElementById('export-info-cliente');
+            if (infoCli) {
+                const datosCli = [cliente, vehiculo].filter(Boolean).join(' • ');
+                if (datosCli) {
+                    infoCli.textContent = `Cliente / Auto: ${datosCli}`;
+                    infoCli.classList.remove('hidden');
+                } else {
+                    infoCli.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('pdf-cliente').textContent = cliente || 'Público en General';
+            document.getElementById('pdf-vehiculo').textContent = vehiculo || 'No especificado';
+
+            const partidas = construirPartidasCotizacion();
+            let subtotal = 0;
+            partidas.forEach(pt => subtotal += pt.importe);
+
+            const iva = conIva ? subtotal * 0.16 : 0;
+            const total = subtotal + iva;
 
             const listaEl = document.getElementById('export-lista-items');
-            if (listaEl) listaEl.innerHTML = htmlItems || '<p class="text-slate-400 italic">Sin refacciones agregadas</p>';
+            if (listaEl) {
+                listaEl.innerHTML = partidas.length
+                    ? partidas.map(pt => `<div class="flex justify-between gap-2"><span>• (${pt.cant}x) ${escaparHTML(pt.desc)}</span><span class="font-bold shrink-0">$${pt.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></div>`).join('')
+                    : '<p class="text-slate-400 italic">Agrega conceptos o usa piezas de tu carrito</p>';
+            }
 
-            document.getElementById('cotiz-sub-piezas').textContent = `$${subPiezas.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+            const tablaPdf = document.getElementById('pdf-tabla-filas');
+            if (tablaPdf) {
+                if (partidas.length) {
+                    tablaPdf.innerHTML = partidas.map(pt => `
+                        <tr>
+                            <td class="border border-slate-300 px-2.5 py-2 font-semibold text-slate-800">${escaparHTML(pt.desc)}</td>
+                            <td class="border border-slate-300 px-2 py-2 text-center font-bold">${pt.cant}</td>
+                            <td class="border border-slate-300 px-2 py-2 text-right">$${pt.unitario.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                            <td class="border border-slate-300 px-2 py-2 text-right font-extrabold">$${pt.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tablaPdf.innerHTML = '<tr><td colspan="4" class="border border-slate-300 px-3 py-4 text-center text-slate-400 italic">Sin conceptos registrados</td></tr>';
+                }
+            }
 
-            const rowMO = document.getElementById('row-mano-obra');
-            if (manoObra > 0) {
-                rowMO?.classList.remove('hidden');
-                document.getElementById('subtotal-mano-obra').textContent = `$${manoObra.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            } else rowMO?.classList.add('hidden');
-
-            const rowIns = document.getElementById('row-insumos');
-            if (insumos > 0) {
-                rowIns?.classList.remove('hidden');
-                document.getElementById('subtotal-insumos').textContent = `$${insumos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            } else rowIns?.classList.add('hidden');
-
-            document.getElementById('row-garantia').textContent = garantia ? `Garantía: ${garantia}` : '';
-            const total = subPiezas + manoObra + insumos;
+            document.getElementById('cotiz-subtotal-neto').textContent = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+            document.getElementById('row-cotiz-iva')?.classList.toggle('hidden', !conIva);
+            document.getElementById('cotiz-monto-iva').textContent = `$${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+            document.getElementById('label-total-cotiz').textContent = conIva ? 'Total con IVA (16%)' : 'Total Presupuesto';
             document.getElementById('cotiz-total-final').textContent = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+            document.getElementById('pdf-subtotal').textContent = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+            document.getElementById('pdf-row-iva')?.classList.toggle('hidden', !conIva);
+            document.getElementById('pdf-iva').textContent = `$${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+            document.getElementById('pdf-total').textContent = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
         }
-            async function exportarCotizacionImagen() {
+ 
+        async function exportarCotizacionImagen() {
             const tarjeta = document.getElementById('tarjeta-cotizacion-export');
             if (!tarjeta || !window.html2canvas) { mostrarToast('Cargando generador de imagen...', 'err'); return; }
             const canvas = await html2canvas(tarjeta, { scale: 2, backgroundColor: '#0f172a' });
             const link = document.createElement('a');
-            link.download = `Cotizacion_${NOMBRE_TALLER.replace(/\s+/g, '_')}.png`;
+            link.download = `Cotizacion_${folioCotizacionActual}_${EMISOR_COTIZACION.nombre.replace(/\s+/g, '_')}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
             mostrarToast('Imagen descargada');
         }
 
         function exportarCotizacionPDF() {
+            recalcularCotizadorModal();
             window.print();
         }
 
         function enviarCotizacionClienteWhatsApp() {
-            const cliente = (document.getElementById('cotiz-cliente-auto')?.value || '').trim();
-            const total = document.getElementById('cotiz-total-final')?.textContent || '$0.00';
-            const garantia = (document.getElementById('cotiz-garantia')?.value || '').trim();
-            let lineas = [`*PRESUPUESTO - ${NOMBRE_TALLER.toUpperCase()}*`];
-            if (cliente) lineas.push(`Cliente / Auto: ${cliente}`);
+            const cliente = (document.getElementById('cotiz-cliente')?.value || '').trim();
+            const vehiculo = (document.getElementById('cotiz-vehiculo')?.value || '').trim();
+            const conIva = Boolean(document.getElementById('cotiz-con-iva')?.checked);
+            const partidas = construirPartidasCotizacion();
+
+            let subtotal = 0;
+            partidas.forEach(pt => subtotal += pt.importe);
+            const iva = conIva ? subtotal * 0.16 : 0;
+            const total = subtotal + iva;
+
+            let lineas = [`*COTIZACIÓN ${folioCotizacionActual}*`, `*${EMISOR_COTIZACION.nombre.toUpperCase()}*`];
+            if (EMISOR_COTIZACION.zona) lineas.push(`Ubicación: ${EMISOR_COTIZACION.zona}`);
+            if (cliente) lineas.push(`Cliente: ${cliente}`);
+            if (vehiculo) lineas.push(`Vehículo: ${vehiculo}`);
+
             lineas.push(`\n*Detalle:*`);
-                carrito.forEach(item => {
-                const p = PRODUCTOS_MAP[item.id];
-                if (p) {
-                    const pr = Number(p.precio_sugerido) * (1 + MARGEN_TALLER / 100) * item.qty;
-                    lineas.push(`• (${item.qty}x) ${p.nombre_refaccion} — $${pr.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
-                }
+            partidas.forEach(pt => {
+                lineas.push(`• (${pt.cant}x) ${pt.desc} — $${pt.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
             });
-            extrasCotizacion.forEach(ex => lineas.push(`• ${ex.desc} — $${ex.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`));
-            const mo = parseFloat(document.getElementById('cotiz-mano-obra')?.value || '0') || 0;
-            const ins = parseFloat(document.getElementById('cotiz-insumos')?.value || '0') || 0;
-            if (mo > 0) lineas.push(`• Mano de Obra — $${mo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
-            if (ins > 0) lineas.push(`• Insumos — $${ins.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
-            if (garantia) lineas.push(`\nGarantía: ${garantia}`);
-            lineas.push(`\n*TOTAL PRESUPUESTO: ${total} MXN*`);
-            window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank');
-        }
+
+            if (conIva) {
+                lineas.push(`\nSubtotal: $${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
+                lineas.push(`IVA (16%): $${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
+                lineas.push(`*TOTAL CON IVA: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*`);
+            } else {
+                lineas.push(`\n*TOTAL PRESUPUESTO: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*`);
+            }
+            lineas.push(`\n_Vigencia de cotización: 5 días naturales._`);
+
+            window.open(`https://wa.me{encodeURIComponent(lineas.join('\n'))}`, '_blank');
+                }
+        
           // --- MERCADO LOCAL Y SUBASTAS 24H ANTI-FANTASMAS ---
         let subtabMercadoActual = 'todo';
 
