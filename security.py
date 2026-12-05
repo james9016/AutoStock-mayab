@@ -63,7 +63,7 @@ def obtener_usuario_actual(request: Request, db: Session = Depends(database.get_
     except JWTError:
         return None
 
-    user = db.query(models.Usuario).filter(models.Usuario.usuario == username.strip().lower()).first()
+    user = db.query(models.Usuario).filter(func.lower(models.Usuario.usuario) == username.strip().lower()).first()
     if not user:
         return None
     if sig_token and sig_token != _firma_sesion(user):
