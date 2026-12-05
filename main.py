@@ -836,3 +836,123 @@ def procesar_liquidacion(dueno_id: int, request: Request, ids_ventas: str = Form
     finally:
         db.close()
     
+def _obtener_productos_reporte(db, usuario, dueno_id: str):
+    import models
+    rol_u = usuario.rol.value if hasattr(usuario.rol, "value") else str(usuario.rol)
+    q = db.query(models.Producto).filter(models.Producto.cantidad_disponible > 0)
+    if rol_u != "Administrador" or dueno_id == "mio":
+        q = q.filter(models.Producto.dueno_id == usuario.id)
+    elif dueno_id != "todos" and dueno_id.isdigit():
+        q = q.filter(models.Producto.dueno_id == int(dueno_id))
+    return q.order_by(models.Producto.id.asc()).all(), (rol_u == "Administrador")
+
+@app.get("/inventario/exportar/csv")
+def exportar_inventario_excel(request: Request, dueno_id: str = "todos"):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.PermisoRol(["Administrador", "Vendedor"])(security.obtener_usuario_actual(request, db))
+        prods, es_adm = _obtener_productos_reporte(db, usuario, dueno_id)
+        usuarios_map = {u.id: u.nombre for u in db.query(models.Usuario).all()}
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Inventario"
+        ws.append(["Folio", "Categoría", "Refacción", "Marca", "Modelo", "Años", "Ubicación", "Cant.", "Costo ($)", "Público ($)", "Dueño"])
+        for p in prods:
+            cat = p.categoria.value if hasattr(p.categoria, "value") else str(p.categoria)
+            ws.append([p.id, cat, p.nombre_refaccion, p.marca, p.modelo, p.ano_grupo, p.ubicacion_fisica, p.cantidad_disponible, float(p.precio_real if (es_adm or p.dueno_id == usuario.id) else 0), float(p.precio_sugerido), usuarios_map.get(p.dueno_id, "Bodega")])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": "attachment; filename=Inventario_AutoStock_Mayab.xlsx"})
+    finally:
+        db.close()
+
+@app.get("/inventario/reporte/pdf", response_class=HTMLResponse)
+def exportar_inventario_pdf(request: Request, dueno_id: str = "todos"):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        usuario = security.PermisoRol(["Administrador", "Vendedor"])(security.obtener_usuario_actual(request, db))
+        prods, es_adm = _obtener_productos_reporte(db, usuario, dueno_id)
+        filas = "".join([f"<tr><td>#{p.id}</td><td>{html.escape(p.nombre_refaccion)}</td><td>{html.escape(p.marca)} {html.escape(p.modelo)}</td><td>{html.escape(p.ubicacion_fisica)}</td><td>{p.cantidad_disponible}</td><td>${p.precio_sugerido:,.2f}</td></tr>" for p in prods])
+        return HTMLResponse(f"<html><body onload='window.print()' style='font-family:sans-serif;padding:20px'><h2>Inventario AutoStock Mayab ({formatear_cancun(ahora_utc())})</h2><table border='1' cellspacing='0' cellpadding='6' width='100%'><tr><th>ID</th><th>Pieza</th><th>Vehículo</th><th>Ubicación</th><th>Cant</th><th>Público</th></tr>{filas}</table></body></html>")
+    finally:
+        db.close()
+
+@app.post("/mercado/publicar")
+def publicar_mercado(request: Request, titulo: str = Form(...), categoria: str = Form(...), precio: float = Form(...), zona_cancun: str = Form(...), descripcion: str = Form(...), es_subasta: str = Form("no"), mostrar_whatsapp: str = Form(None), url_imagen: str = Form(None)):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if not u:
+            return RedirectResponse(url="/mostrador?error=Inicia+sesión", status_code=status.HTTP_303_SEE_OTHER)
+        fotos = subir_fotos_a_storage(url_imagen, "mercado", 10)
+        es_sub = (es_subasta == "si")
+        anuncio = models.AnuncioMercado(titulo=titulo.strip(), categoria=categoria, precio=max(0.0, precio), zona_cancun=zona_cancun.strip(), descripcion=descripcion.strip(), mostrar_whatsapp=(mostrar_whatsapp == "si"), url_imagen=json.dumps(fotos) if fotos else None, es_subasta=es_sub, subasta_fin=(ahora_utc() + timedelta(hours=24)) if es_sub else None, puja_actual=max(0.0, precio), usuario_id=u.id)
+        db.add(anuncio)
+        db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicación+activa", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/mercado/pujar/{anuncio_id}")
+def pujar_subasta(anuncio_id: int, request: Request, monto: float = Form(...)):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if not u:
+            return RedirectResponse(url="/mostrador?error=Inicia+sesión", status_code=status.HTTP_303_SEE_OTHER)
+        strikes = db.query(models.BitacoraAuditoria).filter(models.BitacoraAuditoria.usuario_id == u.id, models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA").count()
+        if strikes >= 3:
+            return RedirectResponse(url="/mostrador?tab=mercado&error=Cuenta+bloqueada+en+subastas+por+3+strikes", status_code=status.HTTP_303_SEE_OTHER)
+        anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).with_for_update().first()
+        if anuncio and anuncio.es_subasta and not anuncio.vendido and anuncio.usuario_id != u.id and monto >= float(anuncio.puja_actual) + 50:
+            anuncio.puja_actual, anuncio.ganador_id = monto, u.id
+            db.add(models.PujaSubasta(anuncio_id=anuncio.id, usuario_id=u.id, monto=monto))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&msg=Puja+registrada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/mercado/eliminar/{anuncio_id}")
+def eliminar_anuncio(anuncio_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        a = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+        es_adm = u and ((u.rol.value if hasattr(u.rol, "value") else str(u.rol)) == "Administrador")
+        if u and a and (a.usuario_id == u.id or es_adm):
+            db.delete(a)
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&msg=Publicación+eliminada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/taller/verificar-pin")
+async def verificar_pin_taller(request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if not u:
+            return JSONResponse({"ok": False}, status_code=401)
+        ahora_ts = datetime.now(timezone.utc).timestamp()
+        recientes = [t for t in INTENTOS_PIN_FALLIDOS.get(u.id, []) if ahora_ts - t < 600]
+        INTENTOS_PIN_FALLIDOS[u.id] = recientes
+        if len(recientes) >= 3:
+            return JSONResponse({"ok": False, "error": "PIN bloqueado 10 min"}, status_code=429)
+        data = await request.json()
+        perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+        pin_real = perfil.pin_seguridad if perfil else "1234"
+        if str(data.get("pin", "")).strip() == pin_real:
+            INTENTOS_PIN_FALLIDOS.pop(u.id, None)
+            return JSONResponse({"ok": True})
+        INTENTOS_PIN_FALLIDOS.setdefault(u.id, []).append(ahora_ts)
+        return JSONResponse({"ok": False})
+    finally:
+        db.close()
+            
