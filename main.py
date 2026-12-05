@@ -285,3 +285,95 @@ def vista_mostrador(request: Request):
                 "procedencia_url": proc_info["url"] if es_admin else ""
             })
          
+        solicitudes_ids = []
+        if es_admin:
+            regs = db.query(models.BitacoraAuditoria).filter(
+                models.BitacoraAuditoria.accion_realizada == "SOLICITUD_VERIFICACION_ESPECIAL"
+            ).all()
+            solicitudes_ids = [r.usuario_id for r in regs]
+
+        anuncios_raw = db.query(models.AnuncioMercado).order_by(models.AnuncioMercado.id.desc()).limit(60).all()
+        anuncios_mercado = []
+        for a in anuncios_raw:
+            autor = usuarios_map.get(a.usuario_id)
+            ganador = usuarios_map.get(a.ganador_id) if a.ganador_id else None
+            cat_texto = a.categoria.value if hasattr(a.categoria, "value") else str(a.categoria)
+            rol_autor = (autor.rol.value if hasattr(autor.rol, "value") else str(autor.rol)) if autor else "Publico_General"
+
+            fotos_anuncio = []
+            if a.url_imagen:
+                if a.url_imagen.startswith("["):
+                    try:
+                        fotos_anuncio = json.loads(a.url_imagen)
+                    except Exception:
+                        fotos_anuncio = [a.url_imagen]
+                else:
+                    fotos_anuncio = [a.url_imagen]
+            fin_sub = a_utc_aware(a.subasta_fin)
+            subasta_expirada = bool(a.es_subasta and fin_sub and fin_sub <= ahora)
+
+            historial_pujas = []
+            if a.es_subasta:
+                pujas_ordenadas = sorted(a.pujas, key=lambda x: x.monto, reverse=True)[:5]
+                for pj in pujas_ordenadas:
+                    u_pj = usuarios_map.get(pj.usuario_id)
+                    historial_pujas.append({
+                        "usuario_id": pj.usuario_id,
+                        "nombre": u_pj.nombre if u_pj else "Postor",
+                        "monto": float(pj.monto),
+                        "strikes": strikes_map.get(pj.usuario_id, 0),
+                        "hora": formatear_cancun(pj.fecha_puja, "%d/%m %H:%M")
+                    })
+
+            puede_ver_tel_ganador = bool(ganador and usuario and (usuario.id == a.usuario_id or es_admin))
+            puede_ver_tel_autor = bool(autor and usuario and a.mostrar_whatsapp)
+
+            anuncios_mercado.append({
+                "id": a.id,
+                "titulo": a.titulo,
+                "categoria": cat_texto,
+                "precio": float(a.precio or 0),
+                "imagenes": fotos_anuncio,
+                "descripcion": a.descripcion,
+                "zona_cancun": a.zona_cancun,
+                "vendido": bool(a.vendido),
+                "es_subasta": bool(a.es_subasta),
+                "subasta_fin": fin_sub.isoformat() if fin_sub else None,
+                "subasta_expirada": subasta_expirada,
+                "puja_actual": float(a.puja_actual or a.precio or 0),
+                "ganador_id": a.ganador_id,
+                "ganador_nombre": ganador.nombre if ganador else None,
+                "ganador_telefono": ganador.telefono_celular if puede_ver_tel_ganador else "",
+                "historial_pujas": historial_pujas,
+                "usuario_id": a.usuario_id,
+                "mostrar_whatsapp": bool(a.mostrar_whatsapp),
+                "autor_nombre": autor.nombre if autor else "Usuario Cancún",
+                "autor_telefono": autor.telefono_celular if puede_ver_tel_autor else "",
+                "autor_rol": rol_autor,
+                "fecha": formatear_cancun(a.fecha_publicacion, "%d/%m/%Y")
+            })
+
+        liquidaciones_pendientes = {}
+        ventas_detalle = []
+        ventas_pendientes = []
+        mis_ventas_socio = []
+        resumen_caja_hoy = {"efectivo": 0.0, "transferencia": 0.0, "total": 0.0}
+        hoy_cancun_str = ahora.astimezone(TZ_CANCUN).strftime("%d/%m/%Y")
+
+        if es_operador:
+            prods_todos_map = {p.id: p for p in db.query(models.Producto).all()}
+
+            if es_admin:
+                pendientes_raw = db.query(models.HistorialVenta).filter(
+                    models.HistorialVenta.liquidado_al_dueno == False,
+                    models.HistorialVenta.estado_venta == models.EstadoVentaEnum.Completada
+                ).all()
+                for v in pendientes_raw:
+                    prod = prods_todos_map.get(v.producto_id)
+                    dueno = usuarios_map.get(prod.dueno_id) if prod else None
+                    if prod and dueno:
+                        if dueno.id not in liquidaciones_pendientes:
+                            liquidaciones_pendientes[dueno.id] = {"dueno": dueno.nombre, "saldo": 0.0, "items": []}
+                        liquidaciones_pendientes[dueno.id]["saldo"] += float(v.saldo_por_cobrar or 0)
+                        liquidaciones_pendientes[dueno.id]["items"].append(v.id)
+            
