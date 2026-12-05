@@ -1068,3 +1068,164 @@ async def enviar_mensaje_mercado(request: Request):
     finally:
         db.close()
     
+@app.post("/urgente/crear")
+def crear_urgente(request: Request, titulo: str = Form(...), vehiculo: str = Form(...), detalles: str = Form(...), zona_cancun: str = Form(...), url_imagen: str = Form("")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if u:
+            u_img = subir_archivo_a_storage(url_imagen, "urgentes") if url_imagen else None
+            db.add(models.SolicitudUrgente(usuario_id=u.id, titulo=titulo.strip(), vehiculo=vehiculo.strip(), detalles=detalles.strip(), zona_cancun=zona_cancun.strip(), url_imagen=u_img))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+publicada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/urgente/responder/{sol_id}")
+def responder_urgente(sol_id: int, request: Request, mensaje: str = Form(...), precio_ofrecido: str = Form("")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if u:
+            precio = float(precio_ofrecido) if precio_ofrecido.strip() else None
+            db.add(models.RespuestaUrgente(solicitud_id=sol_id, usuario_id=u.id, mensaje=mensaje.strip(), precio_ofrecido=precio))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&sub=busco&msg=Respuesta+enviada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/urgente/cerrar/{sol_id}")
+def cerrar_urgente(sol_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        s = db.query(models.SolicitudUrgente).filter(models.SolicitudUrgente.id == sol_id).first()
+        es_adm = u and ((u.rol.value if hasattr(u.rol, "value") else str(u.rol)) == "Administrador")
+        if u and s and (s.usuario_id == u.id or es_adm):
+            s.resuelto = True
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+cerrada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/diagnostico/crear")
+def crear_diagnostico(request: Request, vehiculo: str = Form(...), sintoma: str = Form(...), descripcion: str = Form(...)):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if u:
+            db.add(models.DiagnosticoForo(usuario_id=u.id, vehiculo=vehiculo.strip(), sintoma=sintoma.strip(), descripcion=descripcion.strip()))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=comunidad&msg=Consulta+publicada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/diagnostico/comentar/{foro_id}")
+def comentar_diagnostico(foro_id: int, request: Request, comentario: str = Form(...)):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if u:
+            db.add(models.ComentarioDiagnostico(diagnostico_id=foro_id, usuario_id=u.id, comentario=comentario.strip()))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=comunidad&msg=Aporte+publicado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/diagnostico/solucionado/{foro_id}")
+def solucionar_diagnostico(foro_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        f = db.query(models.DiagnosticoForo).filter(models.DiagnosticoForo.id == foro_id).first()
+        es_adm = u and ((u.rol.value if hasattr(u.rol, "value") else str(u.rol)) == "Administrador")
+        if u and f and (f.usuario_id == u.id or es_adm):
+            f.solucionado = True
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=comunidad&msg=Marcado+como+solucionado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/diagnostico/eliminar/{foro_id}")
+def eliminar_diagnostico(foro_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        security.PermisoRol(["Administrador"])(security.obtener_usuario_actual(request, db))
+        f = db.query(models.DiagnosticoForo).filter(models.DiagnosticoForo.id == foro_id).first()
+        if f:
+            db.delete(f)
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=comunidad&msg=Consulta+eliminada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/garaje/agregar")
+def agregar_garaje(request: Request, marca: str = Form(...), modelo: str = Form(...), ano: str = Form(...), apodo: str = Form("")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if u:
+            db.add(models.GarajeUsuario(usuario_id=u.id, marca=marca.strip(), modelo=modelo.strip(), ano=ano.strip(), apodo=apodo.strip() or None))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=garaje&msg=Auto+guardado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/garaje/eliminar/{garaje_id}")
+def eliminar_garaje(garaje_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        g = db.query(models.GarajeUsuario).filter(models.GarajeUsuario.id == garaje_id, models.GarajeUsuario.usuario_id == u.id).first() if u else None
+        if g:
+            db.delete(g)
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=garaje&msg=Auto+eliminado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/taller/guardar-perfil")
+def guardar_perfil_taller(request: Request, nombre_taller: str = Form(...), colonia_region: str = Form(...), especialidad: str = Form("Mecánica General"), margen_porcentaje: float = Form(15.0), pin_seguridad: str = Form("1234"), logo_taller: str = Form("")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        u = security.PermisoRol(["Mecanico", "Administrador"])(security.obtener_usuario_actual(request, db))
+        perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+        url_logo = subir_archivo_a_storage(logo_taller, "logos") if logo_taller else None
+        pin_limpio = re.sub(r"\D", "", pin_seguridad)[:4] or "1234"
+        if not perfil:
+            perfil = models.PerfilTaller(usuario_id=u.id, nombre_taller=nombre_taller.strip(), colonia_region=colonia_region.strip(), especialidad=especialidad, margen_porcentaje=max(0.0, margen_porcentaje), pin_seguridad=pin_limpio, logo_taller=url_logo)
+            db.add(perfil)
+        else:
+            perfil.nombre_taller, perfil.colonia_region, perfil.especialidad = nombre_taller.strip(), colonia_region.strip(), especialidad
+            perfil.margen_porcentaje, perfil.pin_seguridad = max(0.0, margen_porcentaje), pin_limpio
+            if url_logo:
+                perfil.logo_taller = url_logo
+        db.commit()
+        return RedirectResponse(url="/mostrador?msg=Perfil+de+taller+actualizado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/auth/foto-perfil")
+def actualizar_foto_perfil(request: Request, foto_perfil: str = Form(...)):
+    import database, security
+    db = next(database.get_db())
+    try:
+        u = security.obtener_usuario_actual(request, db)
+        if u and foto_perfil:
+            url_foto = subir_archivo_a_storage(foto_perfil, "perfiles")
+            if url_foto:
+                u.foto_perfil = url_foto
+                db.commit()
+        return RedirectResponse(url="/mostrador?msg=Foto+de+perfil+actualizada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
