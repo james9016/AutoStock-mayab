@@ -3983,7 +3983,7 @@
             hid.value = (min === max) ? String(min) : `${min} - ${max}`;
         }
              // --- COMPRESOR SECUENCIAL DE IMÁGENES Y ARCHIVOS DE PROCEDENCIA ---
-        function comprimirImagenDataURL(file, maxAncho = 1280, calidad = 0.80) {
+        function comprimirImagenDataURL(file, maxAncho = 800, calidad = 0.72) {
             return new Promise((resolve) => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
@@ -3995,7 +3995,7 @@
                         canvas.width = w;
                         canvas.height = h;
                         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', calidad));
+                        resolve(canvas.toDataURL('image/webp', calidad));
                     };
                     img.onerror = () => resolve(null);
                     img.src = ev.target.result;
