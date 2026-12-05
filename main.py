@@ -483,8 +483,11 @@ def login(request: Request, usuario: str = Form(...), contrasena: str = Form(...
         if len(recientes) >= 5:
             return RedirectResponse(url="/mostrador?error=Demasiados+intentos.+Espera+5+minutos+e+intenta+de+nuevo", status_code=status.HTTP_303_SEE_OTHER)
 
-        user = db.query(models.Usuario).filter(models.Usuario.usuario == usuario.strip().lower()).first()
-        if not user or not security.verificar_password(contrasena, user.contrasena_hash):
+        identificador = usuario.strip().lstrip("@").lower()
+        user = db.query(models.Usuario).filter(
+            (models.Usuario.usuario == identificador) | (models.Usuario.telefono_celular == usuario.strip())
+        ).first()
+        if not user or not security.verificar_password(contrasena.strip(), user.contrasena_hash):
             INTENTOS_LOGIN_FALLIDOS.setdefault(clave_intento, []).append(ahora_ts)
             return RedirectResponse(url="/mostrador?error=Usuario+o+clave+incorrectos", status_code=status.HTTP_303_SEE_OTHER)
 
