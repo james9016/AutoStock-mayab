@@ -2228,6 +2228,7 @@
         </div>
     </div>
     {% endif %}
+    {% if es_mecanico or es_admin %}
         <!-- MODAL PIN VISTA TALLER -->
     <div id="modal-pin-taller" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
         <div class="bg-white rounded-2xl shadow-2xl border-t-4 border-emerald-500 p-6 max-w-xs w-full space-y-4 text-center relative">
