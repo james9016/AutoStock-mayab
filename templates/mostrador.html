@@ -20,12 +20,12 @@
       setTimeout(() => { if (document.body) document.body.style.opacity = '1'; }, 700);
     </script>
 
-        <!-- CARGA DIRECTA DE TAILWIND E ICONOS -->
-    <script>
-      document.write('<scr' + 'ipt src="https://' + 'cdn.tailwindcss.com"></scr' + 'ipt>');
-      document.write('<scr' + 'ipt src="https://' + 'unpkg.com/lucide@latest"></scr' + 'ipt>');
-      document.write('<scr' + 'ipt src="https://' + 'cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></scr' + 'ipt>');
-    </script>
+    <!-- CARGA DIRECTA DE TAILWIND E ICONOS (HTML2CANVAS SOLO PARA USUARIOS LOGUEADOS) -->
+    <script src="https://tailwindcss.com"></script>
+    <script src="https://unpkg.com"></script>
+    {% if usuario %}
+    <script src="https://cloudflare.com" defer></script>
+    {% endif %}
 
     <style>
       @keyframes spinRing { to { transform: rotate(360deg); } }
