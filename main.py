@@ -77,3 +77,106 @@ def get_serviceworker():
         return FileResponse(ruta, media_type="application/javascript")
     return HTMLResponse("self.addEventListener('fetch', () => {});", media_type="application/javascript")
                                 
+@app.on_event("startup")
+def on_startup():
+    import database
+    import models
+    import seed
+    from sqlalchemy import text
+
+    models.Base.metadata.create_all(bind=database.engine)
+    with database.engine.begin() as conn:
+        conn.execute(text("ALTER TABLE solicitudes_urgentes ADD COLUMN IF NOT EXISTS url_imagen VARCHAR;"))
+        conn.execute(text("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS foto_perfil VARCHAR;"))
+        conn.execute(text("ALTER TABLE perfiles_taller ADD COLUMN IF NOT EXISTS logo_taller VARCHAR;"))
+        conn.execute(text("ALTER TABLE anuncios_mercado ADD COLUMN IF NOT EXISTS mostrar_whatsapp BOOLEAN NOT NULL DEFAULT TRUE;"))
+        conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS precio_afiliado FLOAT;"))
+        conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS precio_taller FLOAT;"))
+    db = next(database.get_db())
+    try:
+        seed.seed_database(db)
+    finally:
+        db.close()
+
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+if os.path.exists(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+templates = Jinja2Templates(directory="templates")
+
+@app.get("/api/vehiculos.json")
+def obtener_catalogo_vehiculos():
+    import seed
+    return JSONResponse(
+        content={"vehiculos": seed.DICCIONARIO_VEHICULOS, "rangos": seed.RANGOS_MODELOS_MX},
+        headers={"Cache-Control": "public, max-age=86400"}
+    )
+
+def subir_archivo_a_storage(data_url: str, carpeta: str) -> str | None:
+    if not data_url:
+        return None
+    if data_url.startswith("https://"):
+        return data_url
+
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.getenv("SUPABASE_KEY", "")
+
+    if not (supabase_url and supabase_key):
+        print("[STORAGE ERROR] Faltan SUPABASE_URL o SUPABASE_KEY en variables de entorno.")
+        return None
+
+    if not (data_url.startswith("data:") and ";base64," in data_url):
+        return None
+
+    try:
+        encabezado, b64_data = data_url.split(";base64,", 1)
+        mime = encabezado.replace("data:", "").strip().lower()
+        permitidos = {
+            "image/jpeg": "jpg",
+            "image/jpg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+            "application/pdf": "pdf"
+        }
+        if mime not in permitidos:
+            return None
+
+        raw_bytes = base64.b64decode(b64_data)
+        if len(raw_bytes) > 5 * 1024 * 1024:
+            return None
+
+        ext = permitidos[mime]
+        nombre_archivo = f"{carpeta}/{uuid.uuid4().hex}.{ext}"
+        endpoint = f"{supabase_url}/storage/v1/object/fotos-autostock/{nombre_archivo}"
+
+        req = urllib.request.Request(endpoint, data=raw_bytes, method="POST")
+        req.add_header("Authorization", f"Bearer {supabase_key}")
+        req.add_header("apikey", supabase_key)
+        req.add_header("Content-Type", mime)
+
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status in (200, 201):
+                return f"{supabase_url}/storage/v1/object/public/fotos-autostock/{nombre_archivo}"
+    except Exception as e:
+        print(f"[STORAGE ERROR] No se pudo subir archivo: {e}")
+    return None
+
+def subir_fotos_a_storage(url_imagen_raw: str | None, carpeta: str, limite: int) -> list[str]:
+    if not url_imagen_raw:
+        return []
+    try:
+        lista_items = json.loads(url_imagen_raw) if url_imagen_raw.startswith("[") else [url_imagen_raw]
+    except Exception:
+        lista_items = [url_imagen_raw]
+
+    urls_finales = []
+    for item in lista_items[:limite]:
+        if not item:
+            continue
+        url_subida = subir_archivo_a_storage(str(item), carpeta)
+        if url_subida:
+            urls_finales.append(url_subida)
+    return urls_finales
+
+async def enviar_alerta_whatsapp_task(telefono: str, producto_id: int, nombre_pieza: str):
+    print(f"[NOTIFICACION] Afiliado ({telefono}): Refacción #{producto_id} ({nombre_pieza}) vendida.")
