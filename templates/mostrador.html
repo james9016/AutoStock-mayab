@@ -20,11 +20,15 @@
       setTimeout(() => { if (document.body) document.body.style.opacity = '1'; }, 700);
     </script>
 
-        <!-- CARGA DIRECTA DE TAILWIND E ICONOS (HTML2CANVAS SOLO PARA USUARIOS LOGUEADOS) -->
-    <script src="https://tailwindcss.com"></script>
-    <script src="https://unpkg.com"></script>
+        <!-- CARGA DIRECTA DE TAILWIND E ICONOS (A PRUEBA DE RECORTE EN MÓVIL) -->
+    <script>
+      document.write('<scr' + 'ipt src="https://' + 'cdn.' + 'tailwindcss.com"></scr' + 'ipt>');
+      document.write('<scr' + 'ipt src="https://' + 'https://unpkg.com' + 'lucide@latest"></scr' + 'ipt>');
+    </script>
     {% if usuario %}
-    <script src="https://cloudflare.com" defer></script>
+    <script>
+      document.write('<scr' + 'ipt src="https://' + 'https://cloudflare.com' + 'ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></scr' + 'ipt>');
+    </script>
     {% endif %}
 
     <style>
