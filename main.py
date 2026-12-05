@@ -486,7 +486,7 @@ def login(request: Request, usuario: str = Form(...), contrasena: str = Form(...
 
         identificador = usuario.strip().lstrip("@").lower()
         user = db.query(models.Usuario).filter(
-            (models.Usuario.usuario == identificador) | (models.Usuario.telefono_celular == usuario.strip())
+           (func.lower(models.Usuario.usuario) == identificador) | (models.Usuario.telefono_celular == usuario.strip())
         ).first()
         if not user or not security.verificar_password(contrasena.strip(), user.contrasena_hash):
             INTENTOS_LOGIN_FALLIDOS.setdefault(clave_intento, []).append(ahora_ts)
