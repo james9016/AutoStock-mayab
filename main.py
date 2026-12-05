@@ -180,3 +180,108 @@ def subir_fotos_a_storage(url_imagen_raw: str | None, carpeta: str, limite: int)
 
 async def enviar_alerta_whatsapp_task(telefono: str, producto_id: int, nombre_pieza: str):
     print(f"[NOTIFICACION] Afiliado ({telefono}): Refacción #{producto_id} ({nombre_pieza}) vendida.")
+@app.get("/", response_class=HTMLResponse)
+@app.get("/mostrador", response_class=HTMLResponse)
+def vista_mostrador(request: Request):
+    import database
+    import models
+    import security
+
+    db = next(database.get_db())
+    try:
+        usuario = security.obtener_usuario_actual(request, db)
+        ahora = ahora_utc()
+
+        rol_str = (usuario.rol.value if hasattr(usuario.rol, "value") else str(usuario.rol)) if usuario else "Publico"
+        es_admin = (rol_str == "Administrador")
+        es_vendedor = (rol_str == "Vendedor")
+        es_mecanico = (rol_str == "Mecanico")
+        es_operador = (es_admin or es_vendedor)
+
+        todos_usuarios = db.query(models.Usuario).all()
+        usuarios_map = {u.id: u for u in todos_usuarios}
+        usuarios_admin_lista = todos_usuarios if es_admin else []
+
+        bitacora_lista = []
+        procedencias_map = {}
+        if es_admin:
+            regs_bitacora = db.query(models.BitacoraAuditoria).order_by(models.BitacoraAuditoria.id.desc()).limit(150).all()
+            for b in regs_bitacora:
+                u_b = usuarios_map.get(b.usuario_id)
+                bitacora_lista.append({
+                    "id": b.id,
+                    "usuario": u_b.nombre if u_b else "Sistema",
+                    "accion": b.accion_realizada,
+                    "fecha": formatear_cancun(b.fecha_hora)
+                })
+                if b.accion_realizada.startswith("[PROCEDENCIA #"):
+                    try:
+                        cabecera, resto = b.accion_realizada.split("]", 1)
+                        pid = int(cabecera.replace("[PROCEDENCIA #", "").strip())
+                        if pid not in procedencias_map:
+                            nota_p, url_p = (resto.split("| URL:", 1) + [""])[:2]
+                            procedencias_map[pid] = {"nota": nota_p.strip(), "url": url_p.strip()}
+                    except Exception:
+                        pass
+
+        strikes_regs = db.query(models.BitacoraAuditoria).filter(
+            models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA"
+        ).all()
+        strikes_map = {}
+        for st in strikes_regs:
+            strikes_map[st.usuario_id] = strikes_map.get(st.usuario_id, 0) + 1
+
+        productos_raw = db.query(models.Producto).filter(models.Producto.cantidad_disponible > 0).order_by(models.Producto.id.desc()).all()
+        productos_sanitizados = []
+        for prod in productos_raw:
+            precio_publico = float(prod.precio_sugerido)
+            costo_dueno = float(prod.precio_real)
+            ganancia = max(0.0, precio_publico - costo_dueno)
+
+            tarifa_taller = float(prod.precio_taller) if prod.precio_taller else round(precio_publico - (ganancia * 0.15), 2)
+            tarifa_afiliado = float(prod.precio_afiliado) if prod.precio_afiliado else round(costo_dueno + (ganancia * 0.35), 2)
+
+            precio_final = precio_publico
+            tiene_descuento_taller = False
+
+            if es_mecanico:
+                precio_final = tarifa_taller
+                tiene_descuento_taller = True
+            elif es_vendedor:
+                precio_final = tarifa_afiliado
+                tiene_descuento_taller = True
+
+            f_ing = a_utc_aware(prod.fecha_ingreso)
+            dias_almacen = max(0, (ahora - f_ing).days) if f_ing else 0
+            f_ap = a_utc_aware(prod.apartado_hasta)
+            dueno_obj = usuarios_map.get(prod.dueno_id)
+            cat_val = prod.categoria.value if hasattr(prod.categoria, "value") else str(prod.categoria)
+            proc_info = procedencias_map.get(prod.id, {"nota": "", "url": ""})
+
+            productos_sanitizados.append({
+                "id": prod.id,
+                "categoria": cat_val,
+                "nombre_refaccion": prod.nombre_refaccion,
+                "marca": prod.marca,
+                "modelo": prod.modelo,
+                "ano_grupo": prod.ano_grupo,
+                "compatibilidad": prod.compatibilidad or "",
+                "condicion": prod.condicion or "Original Usada - Excelente",
+                "cantidad_disponible": prod.cantidad_disponible,
+                "dias_almacen": dias_almacen,
+                "apartado": bool(f_ap and f_ap > ahora),
+                "precio_publico_original": precio_publico,
+                "precio_sugerido": precio_final,
+                "tiene_descuento_taller": tiene_descuento_taller,
+                "dueno_id": prod.dueno_id if es_operador else None,
+                "dueno_nombre": (dueno_obj.nombre if dueno_obj else "Bodega") if es_operador else "",
+                "precio_real": costo_dueno if es_admin else None,
+                "precio_afiliado": tarifa_afiliado if es_admin else None,
+                "precio_taller": tarifa_taller if es_admin else None,
+                "ubicacion_fisica": prod.ubicacion_fisica if es_operador else "Disponible en Bodega Central",
+                "imagenes": [img.url_imagen for img in prod.imagenes] if prod.imagenes else [],
+                "imagenes_objs": [{"id": img.id, "url": img.url_imagen} for img in prod.imagenes] if es_admin else [],
+                "procedencia_nota": proc_info["nota"] if es_admin else "",
+                "procedencia_url": proc_info["url"] if es_admin else ""
+            })
+         
