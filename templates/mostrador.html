@@ -2254,8 +2254,8 @@
     <script id="data-anuncios" type="application/json">{{ anuncios_json|safe }}</script>
 
     <script>
-        const VEHICULOS = {{ dict_vehiculos|safe }};
-        const RANGOS_MODELOS = {{ rangos_modelos|safe }};
+        let VEHICULOS = {};
+        let RANGOS_MODELOS = {};
         const PRODUCTOS_LISTA = JSON.parse(document.getElementById('data-productos')?.textContent || '[]');
         const PRODUCTOS_MAP = Object.fromEntries(PRODUCTOS_LISTA.map(p => [String(p.id), p]));
         const ANUNCIOS_LISTA = JSON.parse(document.getElementById('data-anuncios')?.textContent || '[]');
