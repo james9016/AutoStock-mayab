@@ -2248,6 +2248,7 @@
             </button>
         </div>
     </div>
+    {% endif %}
      <!-- BLOQUES DE DATOS SEGUROS ANTI-XSS -->
     <script id="data-productos" type="application/json">{{ productos|tojson|safe }}</script>
     <script id="data-anuncios" type="application/json">{{ anuncios_json|safe }}</script>
