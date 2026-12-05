@@ -4091,8 +4091,17 @@
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
                 }
         // --- INICIALIZACIÓN GENERAL ---
-        document.addEventListener('DOMContentLoaded', () => {
+            document.addEventListener('DOMContentLoaded', async () => {
             if (window.lucide) lucide.createIcons();
+
+            try {
+                const resVeh = await fetch('/api/vehiculos.json');
+                if (resVeh.ok) {
+                    const dataVeh = await resVeh.json();
+                    VEHICULOS = dataVeh.vehiculos || {};
+                    RANGOS_MODELOS = dataVeh.rangos || {};
+                }
+            } catch (_) {}
 
             // Selectores principales de búsqueda
             const fMarca = document.getElementById('filtro-marca');
