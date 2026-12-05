@@ -719,3 +719,120 @@ def apartar_producto(prod_id: int, request: Request):
     finally:
         db.close()
     
+@app.post("/productos/vender/{prod_id}")
+def procesar_venta_producto(prod_id: int, request: Request, background_tasks: BackgroundTasks, metodo_pago: str = Form("Efectivo"), tipo_cliente: str = Form("Publico")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        vendedor = security.PermisoRol(["Administrador", "Vendedor"])(security.obtener_usuario_actual(request, db))
+        prod = db.query(models.Producto).filter(models.Producto.id == prod_id).with_for_update().first()
+        if not prod or prod.cantidad_disponible <= 0:
+            return RedirectResponse(url="/mostrador?error=Pieza+agotada+o+no+disponible", status_code=status.HTTP_303_SEE_OTHER)
+
+        rol_v = vendedor.rol.value if hasattr(vendedor.rol, "value") else str(vendedor.rol)
+        es_admin_v = (rol_v == "Administrador")
+        precio_pub = float(prod.precio_sugerido)
+        costo_dueno = float(prod.precio_real)
+        ganancia = max(0.0, precio_pub - costo_dueno)
+
+        if tipo_cliente == "Taller":
+            precio_final = float(prod.precio_taller) if prod.precio_taller else round(precio_pub - (ganancia * 0.15), 2)
+        elif not es_admin_v:
+            precio_final = float(prod.precio_afiliado) if prod.precio_afiliado else round(costo_dueno + (ganancia * 0.35), 2)
+        else:
+            precio_final = precio_pub
+
+        prod.cantidad_disponible -= 1
+        prod.apartado_hasta = None
+        estado_inicial = models.EstadoVentaEnum.Completada if es_admin_v else models.EstadoVentaEnum.Pendiente
+
+        nueva_venta = models.HistorialVenta(producto_id=prod.id, vendedor_id=vendedor.id, estado_venta=estado_inicial, precio_costo_dueno=costo_dueno, precio_venta_publico=precio_final, ganancia_comision=max(0.0, precio_final - costo_dueno), liquidado_al_dueno=False, saldo_por_cobrar=costo_dueno)
+        db.add(nueva_venta)
+        etq_estado = "VENTA" if es_admin_v else "SOLICITUD VENTA PENDIENTE"
+        db.add(models.BitacoraAuditoria(usuario_id=vendedor.id, accion_realizada=f"[{etq_estado}] Pieza #{prod.id} ({prod.nombre_refaccion}) | {metodo_pago} | {tipo_cliente} | ${precio_final:,.2f}"))
+        db.commit()
+        dueno = db.query(models.Usuario).filter(models.Usuario.id == prod.dueno_id).first()
+        if dueno and dueno.telefono_celular:
+            background_tasks.add_task(enviar_alerta_whatsapp_task, dueno.telefono_celular, prod.id, prod.nombre_refaccion)
+        msg_ok = "Venta+registrada+en+caja" if es_admin_v else "Solicitud+enviada+al+Administrador+para+confirmar+pago"
+        return RedirectResponse(url=f"/mostrador?msg={msg_ok}", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/ventas/confirmar/{venta_id}")
+def confirmar_venta_pendiente(venta_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        admin = security.PermisoRol(["Administrador"])(security.obtener_usuario_actual(request, db))
+        venta = db.query(models.HistorialVenta).filter(models.HistorialVenta.id == venta_id).with_for_update().first()
+        if venta and venta.estado_venta == models.EstadoVentaEnum.Pendiente:
+            venta.estado_venta = models.EstadoVentaEnum.Completada
+            prod = db.query(models.Producto).filter(models.Producto.id == venta.producto_id).first()
+            db.add(models.BitacoraAuditoria(usuario_id=admin.id, accion_realizada=f"[VENTA CONFIRMADA] Venta #{venta.id} Pieza #{venta.producto_id} ({prod.nombre_refaccion if prod else ''}) por ${venta.precio_venta_publico:,.2f}"))
+            db.commit()
+        return RedirectResponse(url="/mostrador?msg=Venta+confirmada+y+validada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/ventas/rechazar/{venta_id}")
+def rechazar_venta_pendiente(venta_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        admin = security.PermisoRol(["Administrador"])(security.obtener_usuario_actual(request, db))
+        venta = db.query(models.HistorialVenta).filter(models.HistorialVenta.id == venta_id).with_for_update().first()
+        if venta and venta.estado_venta == models.EstadoVentaEnum.Pendiente:
+            venta.estado_venta = models.EstadoVentaEnum.Cancelada_Devuelta
+            venta.saldo_por_cobrar = 0.0
+            prod = db.query(models.Producto).filter(models.Producto.id == venta.producto_id).with_for_update().first()
+            if prod:
+                prod.cantidad_disponible += 1
+            db.add(models.BitacoraAuditoria(usuario_id=admin.id, accion_realizada=f"[VENTA RECHAZADA] Venta #{venta.id} cancelada; Pieza #{venta.producto_id} devuelta a stock"))
+            db.commit()
+        return RedirectResponse(url="/mostrador?msg=Solicitud+rechazada+y+pieza+devuelta+al+inventario", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/ventas/devolver/{venta_id}")
+def devolver_venta(venta_id: int, request: Request):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        admin = security.PermisoRol(["Administrador"])(security.obtener_usuario_actual(request, db))
+        venta = db.query(models.HistorialVenta).filter(models.HistorialVenta.id == venta_id).with_for_update().first()
+        if not venta or venta.estado_venta != models.EstadoVentaEnum.Completada:
+            return RedirectResponse(url="/mostrador?tab=ventas&error=Venta+no+elegible+para+devolución", status_code=status.HTTP_303_SEE_OTHER)
+        prod = db.query(models.Producto).filter(models.Producto.id == venta.producto_id).with_for_update().first()
+        if prod:
+            prod.cantidad_disponible += 1
+        venta.estado_venta = models.EstadoVentaEnum.Cancelada_Devuelta
+        if not venta.liquidado_al_dueno:
+            venta.saldo_por_cobrar = 0.0
+        else:
+            venta.liquidado_al_dueno = False
+            venta.saldo_por_cobrar = -abs(float(venta.precio_costo_dueno or 0.0))
+        db.add(models.BitacoraAuditoria(usuario_id=admin.id, accion_realizada=f"[DEVOLUCIÓN] Venta #{venta.id} Pieza #{venta.producto_id} reingresada a bodega"))
+        db.commit()
+        return RedirectResponse(url="/mostrador?tab=ventas&msg=Devolución+procesada+y+stock+restaurado", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+
+@app.post("/liquidaciones/procesar/{dueno_id}")
+def procesar_liquidacion(dueno_id: int, request: Request, ids_ventas: str = Form("")):
+    import database, models, security
+    db = next(database.get_db())
+    try:
+        admin = security.PermisoRol(["Administrador"])(security.obtener_usuario_actual(request, db))
+        ids_lista = [int(x) for x in ids_ventas.split(",") if x.strip().isdigit()]
+        if ids_lista:
+            ventas = db.query(models.HistorialVenta).filter(models.HistorialVenta.id.in_(ids_lista)).all()
+            for v in ventas:
+                v.liquidado_al_dueno = True
+                v.saldo_por_cobrar = 0.0
+            db.add(models.BitacoraAuditoria(usuario_id=admin.id, accion_realizada=f"[LIQUIDACIÓN] Corte pagado al socio #{dueno_id} ({len(ventas)} movs)"))
+            db.commit()
+        return RedirectResponse(url="/mostrador?tab=ventas&msg=Liquidación+procesada", status_code=status.HTTP_303_SEE_OTHER)
+    finally:
+        db.close()
+    
