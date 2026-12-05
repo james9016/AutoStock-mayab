@@ -712,3 +712,252 @@ CATALOGO_VEHICULOS_MX = {
         "Panamera": (2010, 2026),
         "Taycan": (2020, 2026)
     },
+    "Ram": {
+        "1200": (2024, 2026),
+        "1500": (1994, 2026),
+        "2500": (1994, 2026),
+        "3500": (1994, 2026),
+        "4000": (1994, 2026),
+        "700": (2015, 2026),
+        "H100": (2011, 2014),
+        "ProMaster": (2014, 2026),
+        "ProMaster City": (2015, 2022),
+        "ProMaster Rapid": (2017, 2024)
+    },
+    "Renault": {
+        "Alliance": (1984, 1987),
+        "Captur": (2018, 2024),
+        "Clio": (2002, 2010),
+        "Duster": (2012, 2026),
+        "Encore": (1984, 1987),
+        "Euro Clio": (2007, 2008),
+        "Fluence": (2011, 2017),
+        "Kangoo": (2004, 2026),
+        "Kardian": (2024, 2026),
+        "Koleos": (2009, 2026),
+        "Kwid": (2019, 2026),
+        "Laguna": (2002, 2007),
+        "Logan": (2015, 2026),
+        "Megane": (2001, 2010),
+        "Oroch": (2018, 2026),
+        "Platina": (2002, 2010),
+        "R18": (1980, 1986),
+        "Safrane": (2009, 2015),
+        "Sandero": (2010, 2020),
+        "Scala": (2011, 2013),
+        "Scenic": (2001, 2008),
+        "Stepway": (2010, 2026),
+        "Trafic": (2007, 2014)
+    },
+    "Saab": {
+        "9-3": (1999, 2011),
+        "9-5": (1999, 2009)
+    },
+    "Saturn": {
+        "Astra": (2008, 2009),
+        "Aura": (2007, 2009),
+        "Ion": (2003, 2007),
+        "Outlook": (2007, 2010),
+        "Relay": (2005, 2007),
+        "Sky": (2007, 2010),
+        "Vue": (2002, 2010)
+    },
+    "Scion": {
+        "FR-S": (2013, 2016),
+        "iA": (2016, 2016),
+        "iM": (2016, 2016),
+        "tC": (2005, 2016),
+        "xA": (2004, 2006),
+        "xB": (2004, 2015),
+        "xD": (2008, 2014)
+    },
+    "Seat": {
+        "Alhambra": (2002, 2008),
+        "Altea": (2005, 2015),
+        "Altea XL": (2008, 2015),
+        "Arona": (2018, 2026),
+        "Ateca": (2017, 2026),
+        "Cordoba": (2001, 2009),
+        "Exeo": (2011, 2012),
+        "Freetrack": (2008, 2015),
+        "Ibiza": (2001, 2026),
+        "Leon": (2001, 2026),
+        "Tarraco": (2019, 2025),
+        "Toledo": (2001, 2019)
+    },
+    "Smart": {
+        "Forfour": (2005, 2019),
+        "Fortwo": (2001, 2019),
+        "Roadster": (2003, 2005)
+    },
+    "Subaru": {
+        "BRZ": (2013, 2026),
+        "Crosstrek": (2024, 2026),
+        "Forester": (2006, 2026),
+        "Impreza": (2006, 2026),
+        "Legacy": (2006, 2022),
+        "Outback": (2006, 2026),
+        "Tribeca": (2008, 2014),
+        "WRX": (2006, 2026),
+        "XV": (2013, 2023)
+    },
+    "Suzuki": {
+        "Aerio": (2006, 2007),
+        "Baleno": (2022, 2026),
+        "Ciaz": (2016, 2024),
+        "Dzire": (2022, 2026),
+        "Ertiga": (2019, 2026),
+        "Fronx": (2024, 2026),
+        "Grand Vitara": (2006, 2026),
+        "Ignis": (2017, 2026),
+        "Jimny": (2021, 2026),
+        "Kizashi": (2010, 2016),
+        "S-Cross": (2014, 2026),
+        "Swift": (2007, 2026),
+        "SX4": (2008, 2014),
+        "Vitara": (2016, 2026),
+        "XL7": (2007, 2026)
+    },
+    "Toyota": {
+        "4Runner": (1990, 2026),
+        "Avanza": (2007, 2026),
+        "C-HR": (2018, 2022),
+        "Camry": (2002, 2026),
+        "Celica": (1990, 2005),
+        "Corolla": (2002, 2026),
+        "Corolla Cross": (2022, 2026),
+        "Corona": (1985, 2001),
+        "Echo": (2000, 2005),
+        "FJ Cruiser": (2007, 2014),
+        "Hiace": (2005, 2026),
+        "Highlander": (2008, 2026),
+        "Hilux": (2004, 2026),
+        "Land Cruiser": (1996, 2026),
+        "Matrix": (2003, 2010),
+        "MR2": (2000, 2005),
+        "Pickup": (1985, 1995),
+        "Prius": (2010, 2026),
+        "Prius C": (2018, 2021),
+        "Raize": (2022, 2026),
+        "RAV4": (2002, 2026),
+        "Rush": (2019, 2023),
+        "Sequoia": (2001, 2026),
+        "Sienna": (2002, 2026),
+        "Solara": (2002, 2008),
+        "Supra": (2020, 2026),
+        "T100": (1993, 1998),
+        "Tacoma": (1995, 2026),
+        "Tercel": (1990, 1999),
+        "Tundra": (2000, 2026),
+        "Yaris": (2006, 2026),
+        "Yaris R": (2016, 2020),
+        "Yaris Sedán": (2007, 2026)
+    },
+    "Volkswagen": {
+        "Amarok": (2011, 2026),
+        "Atlantic": (1981, 1987),
+        "Beetle": (1998, 2019),
+        "Bora": (2005, 2010),
+        "Brasilia": (1974, 1982),
+        "Caddy": (2014, 2026),
+        "Caribe": (1977, 1987),
+        "CC": (2009, 2017),
+        "Clasico": (2011, 2015),
+        "Combi": (1970, 2001),
+        "Corsar": (1984, 1988),
+        "Crafter": (2008, 2026),
+        "CrossFox": (2007, 2017),
+        "Derby": (1995, 2009),
+        "Eos": (2007, 2011),
+        "Eurovan": (2001, 2009),
+        "Gol": (2009, 2020),
+        "Gol Sedán": (2009, 2020),
+        "Golf": (1987, 2026),
+        "Golf A2": (1987, 1992),
+        "Golf A3": (1993, 1999),
+        "Golf A4": (2000, 2007),
+        "GTI": (1989, 2026),
+        "Hormiga": (1975, 1980),
+        "Jetta": (1987, 2026),
+        "Jetta A2": (1987, 1992),
+        "Jetta A3": (1993, 1999),
+        "Jetta A4": (1999, 2015),
+        "Jetta Bicentenario / MK6": (2011, 2018),
+        "Lupo": (2005, 2009),
+        "Multivan": (2014, 2026),
+        "New Beetle": (1998, 2011),
+        "Nivus": (2022, 2026),
+        "Passat": (1991, 2022),
+        "Passat CC": (2009, 2012),
+        "Pointer": (1998, 2010),
+        "Pointer Pick Up": (1999, 2010),
+        "Polo": (2003, 2026),
+        "Routan": (2009, 2014),
+        "Saveiro": (2010, 2026),
+        "Sedan (Vocho)": (1954, 2003),
+        "Sharan": (2002, 2008),
+        "SportVan": (2007, 2010),
+        "T-Cross": (2020, 2026),
+        "Taos": (2021, 2026),
+        "Teramont": (2019, 2026),
+        "Tiguan": (2009, 2026),
+        "Touareg": (2004, 2018),
+        "Transporter": (2010, 2026),
+        "Up!": (2016, 2018),
+        "Van": (2003, 2009),
+        "Vento": (2014, 2022),
+        "Virtus": (2020, 2026)
+    },
+    "Volvo": {
+        "C30": (2007, 2013),
+        "C40": (2022, 2026),
+        "C70": (1998, 2013),
+        "EX30": (2024, 2026),
+        "S40": (2000, 2012),
+        "S60": (2001, 2026),
+        "S80": (1999, 2016),
+        "S90": (2017, 2026),
+        "V40": (2000, 2019),
+        "V50": (2005, 2011),
+        "V60": (2015, 2026),
+        "XC40": (2018, 2026),
+        "XC60": (2009, 2026),
+        "XC70": (2001, 2016),
+        "XC90": (2003, 2026)
+    }
+}
+
+# Diccionarios ordenados alfabéticamente (A-Z) listos para el frontend
+DICCIONARIO_VEHICULOS = {
+    marca: sorted(modelos.keys(), key=lambda x: x.lower())
+    for marca, modelos in sorted(CATALOGO_VEHICULOS_MX.items(), key=lambda item: item[0].lower())
+}
+
+RANGOS_MODELOS_MX = {
+    marca: {modelo: modelos[modelo] for modelo in sorted(modelos.keys(), key=lambda x: x.lower())}
+    for marca, modelos in sorted(CATALOGO_VEHICULOS_MX.items(), key=lambda item: item[0].lower())
+}
+
+GRUPOS_ANOS = [str(anio) for anio in range(2026, 1966, -1)]
+
+
+def seed_database(db: Session):
+    """Inicializa el Administrador raíz de forma segura"""
+    try:
+        admin = db.query(models.Usuario).filter(models.Usuario.usuario == "admin").first()
+        if not admin:
+            password_segura = os.getenv("ADMIN_INITIAL_PASSWORD", "AdminCorp2026*")
+            new_admin = models.Usuario(
+                nombre="Administrador General",
+                usuario="admin",
+                contrasena_hash=obtener_password_hash(password_segura[:72]),
+                rol=models.RolEnum.Administrador,
+                telefono_celular="+529980000000"
+            )
+            db.add(new_admin)
+            db.commit()
+            print("[SEED] Usuario Administrador raíz creado exitosamente.")
+    except Exception as e:
+        db.rollback()
+        print(f"[SEED ERROR] Fallo durante la precarga: {str(e)}")
+        raise e
