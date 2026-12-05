@@ -86,3 +86,76 @@ class Producto(Base):
     imagenes = relationship("ImagenesPieza", back_populates="producto", cascade="all, delete-orphan")
     ventas = relationship("HistorialVenta", back_populates="producto")
     
+class ImagenesPieza(Base):
+    __tablename__ = "imagenes_pieza"
+    id = Column(Integer, primary_key=True, index=True)
+    producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False, index=True)
+    url_imagen = Column(String, nullable=False)
+
+    producto = relationship("Producto", back_populates="imagenes")
+
+class HistorialVenta(Base):
+    __tablename__ = "historial_ventas"
+    id = Column(Integer, primary_key=True, index=True)
+    producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False, index=True)
+    vendedor_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False, index=True)
+    fecha_venta = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    estado_venta = Column(Enum(EstadoVentaEnum, native_enum=False), nullable=False, index=True)
+    precio_costo_dueno = Column(Float, nullable=False)
+    precio_venta_publico = Column(Float, nullable=False)
+    ganancia_comision = Column(Float, nullable=False)
+    liquidado_al_dueno = Column(Boolean, default=False, nullable=False, index=True)
+    saldo_por_cobrar = Column(Float, nullable=False)
+
+    producto = relationship("Producto", back_populates="ventas")
+    vendedor = relationship("Usuario", back_populates="ventas")
+
+class ListaEspera(Base):
+    __tablename__ = "lista_espera"
+    id = Column(Integer, primary_key=True, index=True)
+    refaccion_buscada = Column(String, nullable=False)
+    vendedor_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    fecha_registro = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    vendedor = relationship("Usuario", back_populates="lista_espera")
+
+class BitacoraAuditoria(Base):
+    __tablename__ = "bitacora_auditoria"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False, index=True)
+    accion_realizada = Column(String, nullable=False)
+    fecha_hora = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    usuario = relationship("Usuario", back_populates="auditorias")
+
+class AnuncioMercado(Base):
+    __tablename__ = "anuncios_mercado"
+    id = Column(Integer, primary_key=True, index=True)
+    titulo = Column(String, nullable=False, index=True)
+    categoria = Column(Enum(CategoriaMercadoEnum, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False)
+    precio = Column(Float, nullable=False, default=0.0)
+    descripcion = Column(String, nullable=False)
+    zona_cancun = Column(String, nullable=False, default="Cancún Centro")
+    mostrar_whatsapp = Column(Boolean, default=True, nullable=False)
+    url_imagen = Column(String, nullable=True)
+    vendido = Column(Boolean, default=False, nullable=False)
+    es_subasta = Column(Boolean, default=False, nullable=False)
+    subasta_fin = Column(DateTime, nullable=True)
+    puja_actual = Column(Float, default=0.0, nullable=False)
+    ganador_id = Column(Integer, nullable=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False, index=True)
+    fecha_publicacion = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    autor = relationship("Usuario", back_populates="anuncios")
+    pujas = relationship("PujaSubasta", back_populates="anuncio", cascade="all, delete-orphan")
+
+class PujaSubasta(Base):
+    __tablename__ = "pujas_subasta"
+    id = Column(Integer, primary_key=True, index=True)
+    anuncio_id = Column(Integer, ForeignKey("anuncios_mercado.id"), nullable=False, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    monto = Column(Float, nullable=False)
+    fecha_puja = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    anuncio = relationship("AnuncioMercado", back_populates="pujas")
+    
