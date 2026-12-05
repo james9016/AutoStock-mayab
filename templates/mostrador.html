@@ -2036,18 +2036,7 @@
             </div>
         </div>
     </div>
-        {% if usuario %}
-        <!-- MODAL EDITAR PUBLICACIÓN MERCADO LOCAL -->
-    <div id="modal-editar-mercado" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-3" onclick="if(event.target===this) cerrarModalActivo()">
-        ... (todo el contenido del modal editar mercado queda igual) ...
-    </div> 
-
-        <!-- MODAL CHAT PRIVADO MERCADO LOCAL -->
-    <div id="modal-chat-mercado" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) cerrarModalActivo()">
-        ... (todo el contenido del modal chat mercado queda igual) ...
-    </div>
-    {% endif %}
-    
+        {% if usuario %} 
         <!-- MODAL EDITAR PUBLICACIÓN MERCADO LOCAL -->
     <div id="modal-editar-mercado" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-center justify-center p-3" onclick="if(event.target===this) cerrarModalActivo()">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border-t-4 border-orange-500 p-5 max-h-[90vh] overflow-y-auto space-y-3">
