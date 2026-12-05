@@ -4,6 +4,7 @@ import bcrypt
 from fastapi import Request, HTTPException, Depends, status
 from jose import JWTError, jwt
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 import database
 import models
