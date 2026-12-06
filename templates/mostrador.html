@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoStock Mayab - Cancún</title>
+    <title>{{ og_meta.title if og_meta else 'AutoStock Mayab - Cancún' }}</title>
+    <meta property="og:type" content="product">
+    <meta property="og:site_name" content="AutoStock Mayab Cancún">
+    <meta property="og:title" content="{{ og_meta.title if og_meta else 'AutoStock Mayab - Cancún' }}">
+    <meta property="og:description" content="{{ og_meta.description if og_meta else 'Refacciones verificadas en Cancún' }}">
+    <meta property="og:image" content="{{ og_meta.image if og_meta else '/static/logo.png' }}">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" href="/static/logo.png">
