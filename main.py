@@ -455,7 +455,22 @@ def vista_mostrador(request: Request):
                 "vehiculo": f.vehiculo, "sintoma": f.sintoma, "descripcion": f.descripcion,
                 "solucionado": bool(f.solucionado), "comentarios": coms
             })
-
+            
+        og_meta = {
+            "title": "AutoStock Mayab - Cancún",
+            "description": "Catálogo de refacciones verificadas y mercado automotriz en Cancún, Q. Roo.",
+            "image": f"{str(request.base_url).rstrip('/')}/static/logo.png",
+            "url": str(request.url)
+        }
+        pieza_param = request.query_params.get("pieza", "").strip()
+        if pieza_param.isdigit():
+            p_og = next((item for item in productos_sanitizados if item["id"] == int(pieza_param)), None)
+            if p_og:
+                auto_txt = "Universal / Multimarca" if p_og["marca"].lower() == "universal" else f"{p_og['marca']} {p_og['modelo']} ({p_og['ano_grupo']})"
+                og_meta["title"] = f"#{p_og['id']} {p_og['nombre_refaccion']} - ${p_og['precio_publico_original']:,.0f} MXN"
+                og_meta["description"] = f"{auto_txt} • {p_og['condicion']} • AutoStock Mayab Cancún"
+                if p_og["imagenes"] and p_og["imagenes"][0].startswith("http"):
+                    og_meta["image"] = p_og["imagenes"][0]
         return templates.TemplateResponse("mostrador.html", {
             "request": request, "usuario": usuario, "productos": productos_sanitizados,
             "usuarios": usuarios_admin_lista, "solicitudes_ids": solicitudes_ids,
