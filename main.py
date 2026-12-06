@@ -1249,3 +1249,107 @@ def actualizar_foto_perfil(request: Request, foto_perfil: str = Form(...)):
         return RedirectResponse(url="/mostrador?msg=Foto+de+perfil+actualizada", status_code=status.HTTP_303_SEE_OTHER)
     finally:
         db.close()
+
+@app.post("/cotizacion/pdf")
+async def generar_pdf_cotizacion(request: Request):
+    from reportlab.lib.pagesizes import letter
+    from reportlab.pdfgen import canvas
+
+    data = await request.json()
+    emisor = str(data.get("emisor") or "AutoStock Mayab")[:60]
+    zona = str(data.get("zona") or "Cancún, Q. Roo")[:60]
+    telefono = str(data.get("telefono") or "")[:30]
+    folio = str(data.get("folio") or "COT-001")[:30]
+    fecha = str(data.get("fecha") or formatear_cancun(ahora_utc(), "%d/%m/%Y"))[:20]
+    cliente = str(data.get("cliente") or "Público en General")[:60]
+    vehiculo = str(data.get("vehiculo") or "No especificado")[:60]
+    con_iva = bool(data.get("con_iva"))
+    partidas = data.get("partidas") or []
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=letter)
+    w, h = letter
+
+    # Encabezado oscuro
+    c.setFillColorRGB(0.06, 0.09, 0.16)
+    c.rect(40, h - 105, w - 80, 65, fill=1, stroke=0)
+    c.setFillColorRGB(0.98, 0.45, 0.09)
+    c.setFont("Helvetica-Bold", 15)
+    c.drawString(55, h - 65, emisor.upper())
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica", 9)
+    c.drawString(55, h - 82, f"{zona}  {('• Tel: ' + telefono) if telefono else ''}")
+    c.setFont("Helvetica-Bold", 10)
+    c.drawRightString(w - 55, h - 65, f"FOLIO: {folio}")
+    c.setFont("Helvetica", 9)
+    c.drawRightString(w - 55, h - 82, f"Fecha: {fecha}")
+
+    # Datos del cliente y auto
+    y = h - 130
+    c.setFillColorRGB(0.1, 0.1, 0.1)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(45, y, f"Cliente: {cliente}")
+    c.drawString(320, y, f"Vehículo: {vehiculo}")
+
+    # Tabla de partidas
+    y -= 28
+    c.setFillColorRGB(0.93, 0.94, 0.96)
+    c.rect(40, y - 5, w - 80, 20, fill=1, stroke=0)
+    c.setFillColorRGB(0.1, 0.1, 0.1)
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(48, y + 2, "CANT.")
+    c.drawString(95, y + 2, "DESCRIPCIÓN")
+    c.drawRightString(475, y + 2, "P. UNIT.")
+    c.drawRightString(w - 48, y + 2, "IMPORTE")
+
+    y -= 22
+    subtotal = 0.0
+    c.setFont("Helvetica", 9)
+    for pt in partidas[:28]:
+        cant = int(pt.get("cant", 1))
+        desc = str(pt.get("desc", ""))[:52]
+        unit = float(pt.get("unitario", 0.0))
+        imp = float(pt.get("importe", cant * unit))
+        subtotal += imp
+        c.drawString(52, y, f"{cant}x")
+        c.drawString(95, y, desc)
+        c.drawRightString(475, y, f"${unit:,.2f}")
+        c.drawRightString(w - 48, y, f"${imp:,.2f}")
+        c.setStrokeColorRGB(0.88, 0.88, 0.88)
+        c.line(40, y - 5, w - 40, y - 5)
+        y -= 19
+        if y < 140:
+            break
+
+    # Totales
+    iva = subtotal * 0.16 if con_iva else 0.0
+    total = subtotal + iva
+    y -= 15
+    c.setFont("Helvetica-Bold", 10)
+    c.drawRightString(475, y, "SUBTOTAL:")
+    c.drawRightString(w - 48, y, f"${subtotal:,.2f}")
+    if con_iva:
+        y -= 16
+        c.drawRightString(475, y, "IVA (16%):")
+        c.drawRightString(w - 48, y, f"${iva:,.2f}")
+
+    y -= 24
+    c.setFillColorRGB(0.06, 0.09, 0.16)
+    c.rect(360, y - 7, w - 400, 24, fill=1, stroke=0)
+    c.setFillColorRGB(0.98, 0.45, 0.09)
+    c.setFont("Helvetica-Bold", 11)
+    c.drawRightString(w - 48, y + 1, f"TOTAL: ${total:,.2f} MXN")
+
+    c.setFillColorRGB(0.45, 0.45, 0.45)
+    c.setFont("Helvetica-Oblique", 8)
+    c.drawString(45, 55, "Vigencia de cotización: 5 días naturales • Precios sujetos a disponibilidad en bodega.")
+
+    c.showPage()
+    c.save()
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=Cotizacion_{folio}.pdf"}
+    )
+    
