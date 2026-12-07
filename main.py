@@ -164,3 +164,193 @@ def obtener_catalogo_vehiculos():
         content={"vehiculos": seed.DICCIONARIO_VEHICULOS, "rangos": seed.RANGOS_MODELOS_MX},
         headers={"Cache-Control": "public, max-age=86400"},
 )
+def subir_archivo_a_storage(data_url: str, carpeta: str) -> str | None:
+    if not data_url:
+        return None
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.getenv("SUPABASE_KEY", "")
+
+    if data_url.startswith("https://"):
+        if supabase_url and data_url.startswith(f"{supabase_url}/storage/v1/object/public/"):
+            return data_url
+        return None
+
+    if not (supabase_url and supabase_key):
+        print("[STORAGE ERROR] Faltan SUPABASE_URL o SUPABASE_KEY en variables de entorno.")
+        return None
+
+    if not (data_url.startswith("data:") and ";base64," in data_url):
+        return None
+
+    try:
+        encabezado, b64_data = data_url.split(";base64,", 1)
+        mime = encabezado.replace("data:", "").strip().lower()
+        permitidos = {
+            "image/jpeg": "jpg",
+            "image/jpg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+            "application/pdf": "pdf",
+        }
+        if mime not in permitidos:
+            return None
+
+        raw_bytes = base64.b64decode(b64_data, validate=True)
+        if len(raw_bytes) > 5 * 1024 * 1024:
+            return None
+
+        ext = permitidos[mime]
+        nombre_archivo = f"{carpeta}/{uuid.uuid4().hex}.{ext}"
+        endpoint = f"{supabase_url}/storage/v1/object/fotos-autostock/{nombre_archivo}"
+
+        req = urllib.request.Request(endpoint, data=raw_bytes, method="POST")
+        req.add_header("Authorization", f"Bearer {supabase_key}")
+        req.add_header("apikey", supabase_key)
+        req.add_header("Content-Type", mime)
+
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status in (200, 201):
+                return f"{supabase_url}/storage/v1/object/public/fotos-autostock/{nombre_archivo}"
+    except Exception as e:
+        print(f"[STORAGE ERROR] No se pudo subir archivo: {e}")
+    return None
+
+
+def subir_fotos_a_storage(url_imagen_raw: str | None, carpeta: str, limite: int) -> list[str]:
+    if not url_imagen_raw:
+        return []
+    try:
+        lista_items = (
+            json.loads(url_imagen_raw) if url_imagen_raw.startswith("[") else [url_imagen_raw]
+        )
+    except Exception:
+        lista_items = [url_imagen_raw]
+
+    urls_finales = []
+    for item in lista_items[:limite]:
+        if not item:
+            continue
+        url_subida = subir_archivo_a_storage(str(item), carpeta)
+        if url_subida:
+            urls_finales.append(url_subida)
+    return urls_finales
+
+
+async def enviar_alerta_whatsapp_task(telefono: str, producto_id: int, nombre_pieza: str):
+    print(f"[NOTIFICACION] Afiliado ({telefono}): Refacción #{producto_id} ({nombre_pieza}) vendida.")
+
+
+@app.get("/", response_class=HTMLResponse)
+@app.get("/mostrador", response_class=HTMLResponse)
+def vista_mostrador(
+    request: Request,
+    db: Session = Depends(database.get_db),
+    usuario: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    ahora = ahora_utc()
+    rol_str = (
+        (usuario.rol.value if hasattr(usuario.rol, "value") else str(usuario.rol))
+        if usuario
+        else "Publico"
+    )
+    es_admin = rol_str == "Administrador"
+    es_vendedor = rol_str == "Vendedor"
+    es_mecanico = rol_str == "Mecanico"
+    es_operador = es_admin or es_vendedor
+    productos_raw = (
+        db.query(models.Producto)
+        .options(selectinload(models.Producto.imagenes))
+        .filter(models.Producto.cantidad_disponible > 0)
+        .order_by(models.Producto.id.desc())
+        .all()
+    )
+    anuncios_raw = (
+        db.query(models.AnuncioMercado)
+        .options(selectinload(models.AnuncioMercado.pujas))
+        .order_by(models.AnuncioMercado.id.desc())
+        .limit(60)
+        .all()
+    )
+    solicitudes_raw = (
+        db.query(models.SolicitudUrgente)
+        .options(selectinload(models.SolicitudUrgente.respuestas))
+        .order_by(models.SolicitudUrgente.id.desc())
+        .limit(40)
+        .all()
+    )
+    foros_raw = (
+        db.query(models.DiagnosticoForo)
+        .options(selectinload(models.DiagnosticoForo.comentarios))
+        .order_by(models.DiagnosticoForo.id.desc())
+        .limit(40)
+        .all()
+    )
+    talleres_raw = db.query(models.PerfilTaller).all()
+
+    ids_usuarios: set[int] = {usuario.id} if usuario else set()
+    for p in productos_raw:
+        ids_usuarios.add(p.dueno_id)
+    for a in anuncios_raw:
+        ids_usuarios.add(a.usuario_id)
+        if a.ganador_id:
+            ids_usuarios.add(a.ganador_id)
+        for pj in a.pujas:
+            ids_usuarios.add(pj.usuario_id)
+    for s in solicitudes_raw:
+        ids_usuarios.add(s.usuario_id)
+        for r in s.respuestas:
+            ids_usuarios.add(r.usuario_id)
+    for f in foros_raw:
+        ids_usuarios.add(f.usuario_id)
+        for c in f.comentarios:
+            ids_usuarios.add(c.usuario_id)
+    for t in talleres_raw:
+        ids_usuarios.add(t.usuario_id)
+
+    regs_bitacora = []
+    if es_admin:
+        usuarios_admin_lista = db.query(models.Usuario).order_by(models.Usuario.id.desc()).all()
+        usuarios_map = {u.id: u for u in usuarios_admin_lista}
+        regs_bitacora = (
+            db.query(models.BitacoraAuditoria)
+            .order_by(models.BitacoraAuditoria.id.desc())
+            .limit(150)
+            .all()
+        )
+    else:
+        usuarios_admin_lista = []
+        usuarios_relevantes = (
+            db.query(models.Usuario).filter(models.Usuario.id.in_(ids_usuarios)).all()
+            if ids_usuarios
+            else []
+        )
+        usuarios_map = {u.id: u for u in usuarios_relevantes}
+
+    bitacora_lista, procedencias_map = [], {}
+    if es_admin:
+        for b in regs_bitacora:
+            u_b = usuarios_map.get(b.usuario_id)
+            bitacora_lista.append({
+                "id": b.id,
+                "usuario": u_b.nombre if u_b else "Sistema",
+                "accion": b.accion_realizada,
+                "fecha": formatear_cancun(b.fecha_hora),
+            })
+            if b.accion_realizada.startswith("[PROCEDENCIA #"):
+                try:
+                    cabecera, resto = b.accion_realizada.split("]", 1)
+                    pid = int(cabecera.replace("[PROCEDENCIA #", "").strip())
+                    if pid not in procedencias_map:
+                        nota_p, url_p = (resto.split("| URL:", 1) + [""])[:2]
+                        procedencias_map[pid] = {"nota": nota_p.strip(), "url": url_p.strip()}
+                except Exception:
+                    pass
+
+    strikes_regs = (
+        db.query(models.BitacoraAuditoria.usuario_id, func.count(models.BitacoraAuditoria.id))
+        .filter(models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA")
+        .group_by(models.BitacoraAuditoria.usuario_id)
+        .all()
+    )
+    strikes_map = {uid: cnt for uid, cnt in strikes_regs}
+    
