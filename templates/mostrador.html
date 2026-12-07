@@ -2976,6 +2976,7 @@
             const cont = document.getElementById('contador-resultados');
             if (cont) cont.textContent = `(${visibles})`;
             document.getElementById('box-sin-resultados')?.classList.toggle('hidden', visibles > 0);
+            aplicarPaginacionCatalogo();
         }
 
         function limpiarFiltrosBusqueda() {
