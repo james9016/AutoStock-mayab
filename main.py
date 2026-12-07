@@ -889,7 +889,7 @@ def resetear_password_admin(
         return RedirectResponse(
             url="/mostrador?tab=afiliados&error=La+clave+temporal+debe+tener+mínimo+8+caracteres",
             status_code=status.HTTP_303_SEE_OTHER,
-    )
+        )
     user_target = db.query(models.Usuario).filter(models.Usuario.id == user_id).first()
     if user_target:
         user_target.contrasena_hash = security.obtener_password_hash(nueva_clave.strip())
