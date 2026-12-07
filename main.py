@@ -481,7 +481,7 @@ def vista_mostrador(request: Request):
             "bitacora": bitacora_lista, "mi_garaje": mi_garaje, "mi_taller": mi_taller,
             "talleres_directorio": talleres_directorio, "solicitudes_urgentes": solicitudes_urgentes,
             "diagnosticos_foro": diagnosticos_foro, "whatsapp_mostrador": WHATSAPP_MOSTRADOR,
-            "mis_strikes": strikes_map.get(usuario.id, 0) if usuario else 0
+            "mis_strikes": strikes_map.get(usuario.id, 0) if usuario else 0,
             "og_meta": og_meta
         })
     finally:
