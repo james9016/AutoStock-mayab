@@ -982,4 +982,196 @@ def quitar_strikes_admin(
         url="/mostrador?tab=afiliados&msg=Strikes+restablecidos",
         status_code=status.HTTP_303_SEE_OTHER,
         )
-    
+@app.post("/productos/crear")
+def registrar_producto(
+    categoria: str = Form(...),
+    nombre_refaccion: str = Form(...),
+    marca: str = Form(...),
+    modelo: str = Form(...),
+    ano_grupo: str = Form(...),
+    compatibilidad: str = Form(None),
+    condicion: str = Form("Original Usada • Pieza Probada"),
+    cantidad_disponible: int = Form(1),
+    ubicacion_fisica: str = Form(...),
+    dueno_id: int = Form(...),
+    precio_real: float = Form(...),
+    precio_afiliado: str = Form(""),
+    precio_taller: str = Form(""),
+    precio_sugerido: float = Form(...),
+    url_imagen: str = Form(None),
+    procedencia_nota: str = Form(""),
+    procedencia_archivo: str = Form(""),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    costo_dec = a_decimal(precio_real)
+    pub_dec = a_decimal(precio_sugerido)
+    if costo_dec < Decimal("0.00") or pub_dec <= Decimal("0.00") or cantidad_disponible < 1:
+        return RedirectResponse(
+            url="/mostrador?error=Verifica+precios+y+cantidad+válidos",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    dueno = db.query(models.Usuario).filter(models.Usuario.id == dueno_id).first()
+    if not dueno:
+        return RedirectResponse(
+            url="/mostrador?error=El+afiliado+dueño+no+existe",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    val_afil = a_decimal(precio_afiliado) if precio_afiliado.strip() else None
+    val_tall = a_decimal(precio_taller) if precio_taller.strip() else None
+
+    nuevo_prod = models.Producto(
+        categoria=categoria,
+        nombre_refaccion=nombre_refaccion.strip()[:180],
+        marca=marca.strip()[:80],
+        modelo=modelo.strip()[:80],
+        ano_grupo=ano_grupo.strip()[:40],
+        compatibilidad=compatibilidad.strip()[:300] if compatibilidad else None,
+        condicion=(condicion.strip() or "Original Usada")[:180],
+        cantidad_disponible=cantidad_disponible,
+        ubicacion_fisica=ubicacion_fisica.strip()[:150],
+        dueno_id=dueno_id,
+        precio_real=costo_dec,
+        precio_afiliado=val_afil,
+        precio_taller=val_tall,
+        precio_sugerido=pub_dec,
+    )
+    db.add(nuevo_prod)
+    db.commit()
+    db.refresh(nuevo_prod)
+
+    for u_img in subir_fotos_a_storage(url_imagen, "piezas", 6):
+        db.add(models.ImagenesPieza(producto_id=nuevo_prod.id, url_imagen=u_img))
+    url_doc = subir_archivo_a_storage(procedencia_archivo, "procedencia") if procedencia_archivo else ""
+    if procedencia_nota.strip() or url_doc:
+        db.add(
+            models.BitacoraAuditoria(
+                usuario_id=admin.id,
+                accion_realizada=f"[PROCEDENCIA #{nuevo_prod.id}] {procedencia_nota.strip()} | URL:{url_doc or ''}"[:500],
+            )
+        )
+    db.add(
+        models.BitacoraAuditoria(
+            usuario_id=admin.id,
+            accion_realizada=f"[ALTA] Pieza #{nuevo_prod.id} ({nuevo_prod.nombre_refaccion}) | Ubicación: {nuevo_prod.ubicacion_fisica} | Dueño: {dueno.nombre} | Costo: ${costo_dec:,.2f} / Público: ${pub_dec:,.2f}"[:500],
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?msg=Refacción+registrada+en+bodega", status_code=status.HTTP_303_SEE_OTHER
+    )
+@app.post("/productos/editar/{prod_id}")
+def editar_producto(
+    prod_id: int,
+    categoria: str = Form(...),
+    nombre_refaccion: str = Form(...),
+    marca: str = Form(...),
+    modelo: str = Form(...),
+    ano_grupo: str = Form(...),
+    compatibilidad: str = Form(""),
+    ubicacion_fisica: str = Form(...),
+    condicion: str = Form("Original Usada"),
+    cantidad_disponible: int = Form(1),
+    dueno_id: int = Form(...),
+    precio_real: float = Form(...),
+    precio_afiliado: str = Form(""),
+    precio_taller: str = Form(""),
+    precio_sugerido: float = Form(...),
+    fotos_eliminar: str = Form(""),
+    nuevas_fotos: str = Form(""),
+    procedencia_nota: str = Form(""),
+    procedencia_archivo: str = Form(""),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    prod = db.query(models.Producto).filter(models.Producto.id == prod_id).with_for_update().first()
+    if not prod:
+        return RedirectResponse(
+            url="/mostrador?error=Pieza+no+encontrada", status_code=status.HTTP_303_SEE_OTHER
+        )
+
+    costo_dec = max(Decimal("0.00"), a_decimal(precio_real))
+    pub_dec = max(Decimal("1.00"), a_decimal(precio_sugerido))
+    cambios = []
+    if prod.ubicacion_fisica != ubicacion_fisica.strip():
+        cambios.append(f"Ubicación ({prod.ubicacion_fisica} -> {ubicacion_fisica.strip()})")
+    if a_decimal(prod.precio_sugerido) != pub_dec:
+        cambios.append(f"Precio (${a_decimal(prod.precio_sugerido):,.2f} -> ${pub_dec:,.2f})")
+    if a_decimal(prod.precio_real) != costo_dec:
+        cambios.append(f"Costo (${a_decimal(prod.precio_real):,.2f} -> ${costo_dec:,.2f})")
+
+    prod.categoria = categoria
+    prod.nombre_refaccion = nombre_refaccion.strip()[:180]
+    prod.marca = marca.strip()[:80]
+    prod.modelo = modelo.strip()[:80]
+    prod.ano_grupo = ano_grupo.strip()[:40]
+    prod.compatibilidad = compatibilidad.strip()[:300] or None
+    prod.ubicacion_fisica = ubicacion_fisica.strip()[:150]
+    prod.condicion = condicion.strip()[:180]
+    prod.cantidad_disponible = max(1, cantidad_disponible)
+    prod.dueno_id = dueno_id
+    prod.precio_real = costo_dec
+    prod.precio_sugerido = pub_dec
+    prod.precio_afiliado = a_decimal(precio_afiliado) if precio_afiliado.strip() else None
+    prod.precio_taller = a_decimal(precio_taller) if precio_taller.strip() else None
+
+    if fotos_eliminar:
+        ids_borrar = [int(x) for x in fotos_eliminar.split(",") if x.strip().isdigit()]
+        if ids_borrar:
+            db.query(models.ImagenesPieza).filter(
+                models.ImagenesPieza.producto_id == prod.id,
+                models.ImagenesPieza.id.in_(ids_borrar),
+            ).delete(synchronize_session=False)
+            cambios.append(f"{len(ids_borrar)} foto(s) eliminada(s)")
+    if nuevas_fotos:
+        for u_img in subir_fotos_a_storage(nuevas_fotos, "piezas", 6):
+            db.add(models.ImagenesPieza(producto_id=prod.id, url_imagen=u_img))
+        cambios.append("Fotos nuevas agregadas")
+    url_doc = subir_archivo_a_storage(procedencia_archivo, "procedencia") if procedencia_archivo else ""
+    if procedencia_nota.strip() or url_doc:
+        db.add(
+            models.BitacoraAuditoria(
+                usuario_id=admin.id,
+                accion_realizada=f"[PROCEDENCIA #{prod.id}] {procedencia_nota.strip()} | URL:{url_doc or ''}"[:500],
+            )
+        )
+        cambios.append("Procedencia actualizada")
+    db.add(
+        models.BitacoraAuditoria(
+            usuario_id=admin.id,
+            accion_realizada=f"[EDICIÓN] Pieza #{prod.id} ({prod.nombre_refaccion}): {', '.join(cambios) if cambios else 'Actualización general'}"[:500],
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?msg=Refacción+actualizada+correctamente",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/productos/eliminar/{prod_id}")
+def eliminar_producto_admin(
+    prod_id: int,
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    prod = db.query(models.Producto).filter(models.Producto.id == prod_id).with_for_update().first()
+    if prod:
+        nombre_p = prod.nombre_refaccion
+        if db.query(models.HistorialVenta).filter(models.HistorialVenta.producto_id == prod.id).first():
+            prod.cantidad_disponible = 0
+        else:
+            db.delete(prod)
+        db.add(
+            models.BitacoraAuditoria(
+                usuario_id=admin.id,
+                accion_realizada=f"[BAJA] Pieza #{prod_id} ({nombre_p}) dada de baja"[:500],
+            )
+        )
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?msg=Refacción+dada+de+baja", status_code=status.HTTP_303_SEE_OTHER
+)
+
