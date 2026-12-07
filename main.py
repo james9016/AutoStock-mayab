@@ -2148,8 +2148,8 @@ def cerrar_solicitud_urgente(
     return RedirectResponse(
         url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+marcada+como+conseguida",
         status_code=status.HTTP_303_SEE_OTHER,
-)
- @app.post("/diagnostico/crear")
+    )
+@app.post("/diagnostico/crear")
 def crear_diagnostico_foro(
     vehiculo: str = Form(...),
     sintoma: str = Form(...),
@@ -2318,39 +2318,6 @@ async def generar_pdf_cotizacion(
         headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
         )
     
-@app.post("/urgente/crear")
-def crear_solicitud_urgente(
-    titulo: str = Form(...),
-    vehiculo: str = Form(...),
-    detalles: str = Form(...),
-    zona_cancun: str = Form("Cancún"),
-    url_imagen: str = Form(""),
-    db: Session = Depends(database.get_db),
-    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
-):
-    if not u:
-        return RedirectResponse(
-            url="/mostrador?tab=mercado&sub=busco&error=Inicia+sesión",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    url_foto = subir_archivo_a_storage(url_imagen, "urgentes") if url_imagen else None
-    db.add(
-        models.SolicitudUrgente(
-            usuario_id=u.id,
-            titulo=titulo.strip()[:160],
-            vehiculo=vehiculo.strip()[:120],
-            detalles=detalles.strip()[:1000],
-            zona_cancun=zona_cancun.strip()[:120] or "Cancún",
-            url_imagen=url_foto,
-        )
-    )
-    db.commit()
-    return RedirectResponse(
-        url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+publicada",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
 @app.post("/urgente/responder/{sol_id}")
 def responder_solicitud_urgente(
     sol_id: int,
