@@ -428,7 +428,7 @@ def vista_mostrador(
             .all()
         )
         solicitudes_ids = [r[0] for r in regs]
-        anuncios_mercado = []
+    anuncios_mercado = []
     for a in anuncios_raw:
         autor = usuarios_map.get(a.usuario_id)
         ganador = usuarios_map.get(a.ganador_id) if a.ganador_id else None
