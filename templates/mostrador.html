@@ -2661,7 +2661,8 @@
 
             const precioMostrar = modoClienteActivo ? p.precio_sugerido * (1 + MARGEN_TALLER / 100) : p.precio_sugerido;
             document.getElementById('pieza-det-precio').textContent = `$${precioMostrar.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            document.getElementById('pieza-det-cant').textContent = `Existencia: ${p.cantidad_disponible} unidad(es)`;
+            const elCantDet = document.getElementById('pieza-det-cant');
+            if (elCantDet) elCantDet.textContent = `Existencia: ${p.cantidad_disponible} unidad(es)`;
 
             const contEtiq = document.getElementById('pieza-det-etiquetas');
             contEtiq.innerHTML = '';
