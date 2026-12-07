@@ -353,4 +353,147 @@ def vista_mostrador(
         .all()
     )
     strikes_map = {uid: cnt for uid, cnt in strikes_regs}
-    
+      productos_sanitizados = []
+    for prod in productos_raw:
+        precio_publico = a_decimal(prod.precio_sugerido)
+        costo_dueno = a_decimal(prod.precio_real)
+        ganancia = max(Decimal("0.00"), precio_publico - costo_dueno)
+
+        tarifa_taller = (
+            a_decimal(prod.precio_taller)
+            if prod.precio_taller is not None
+            else (precio_publico - (ganancia * Decimal("0.15"))).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+        )
+        tarifa_afiliado = (
+            a_decimal(prod.precio_afiliado)
+            if prod.precio_afiliado is not None
+            else (costo_dueno + (ganancia * Decimal("0.35"))).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+        )
+
+        precio_final = precio_publico
+        tiene_descuento_taller = False
+
+        if es_mecanico:
+            precio_final = tarifa_taller
+            tiene_descuento_taller = True
+        elif es_vendedor:
+            precio_final = tarifa_afiliado
+            tiene_descuento_taller = True
+
+        f_ing = a_utc_aware(prod.fecha_ingreso)
+        dias_almacen = max(0, (ahora - f_ing).days) if f_ing else 0
+        f_ap = a_utc_aware(prod.apartado_hasta)
+        dueno_obj = usuarios_map.get(prod.dueno_id)
+        cat_val = prod.categoria.value if hasattr(prod.categoria, "value") else str(prod.categoria)
+        proc_info = procedencias_map.get(prod.id, {"nota": "", "url": ""})
+
+        productos_sanitizados.append({
+            "id": prod.id,
+            "categoria": cat_val,
+            "nombre_refaccion": prod.nombre_refaccion,
+            "marca": prod.marca,
+            "modelo": prod.modelo,
+            "ano_grupo": prod.ano_grupo,
+            "compatibilidad": prod.compatibilidad or "",
+            "condicion": prod.condicion or "Original Usada - Excelente",
+            "cantidad_disponible": prod.cantidad_disponible,
+            "dias_almacen": dias_almacen,
+            "apartado": bool(f_ap and f_ap > ahora),
+            "precio_publico_original": float(precio_publico),
+            "precio_sugerido": float(precio_final),
+            "tiene_descuento_taller": tiene_descuento_taller,
+            "dueno_id": prod.dueno_id if es_operador else None,
+            "dueno_nombre": (dueno_obj.nombre if dueno_obj else "Bodega") if es_operador else "",
+            "precio_real": float(costo_dueno) if es_admin else None,
+            "precio_afiliado": float(tarifa_afiliado) if es_admin else None,
+            "precio_taller": float(tarifa_taller) if es_admin else None,
+            "ubicacion_fisica": prod.ubicacion_fisica
+            if es_operador
+            else "Disponible en Bodega Central",
+            "imagenes": [img.url_imagen for img in prod.imagenes] if prod.imagenes else [],
+            "imagenes_objs": [{"id": img.id, "url": img.url_imagen} for img in prod.imagenes]
+            if es_admin
+            else [],
+            "procedencia_nota": proc_info["nota"] if es_admin else "",
+            "procedencia_url": proc_info["url"] if es_admin else "",
+        })
+
+    solicitudes_ids = []
+    if es_admin:
+        regs = (
+            db.query(models.BitacoraAuditoria.usuario_id)
+            .filter(models.BitacoraAuditoria.accion_realizada == "SOLICITUD_VERIFICACION_ESPECIAL")
+            .all()
+        )
+        solicitudes_ids = [r[0] for r in regs]
+        anuncios_mercado = []
+    for a in anuncios_raw:
+        autor = usuarios_map.get(a.usuario_id)
+        ganador = usuarios_map.get(a.ganador_id) if a.ganador_id else None
+        cat_texto = a.categoria.value if hasattr(a.categoria, "value") else str(a.categoria)
+        rol_autor = (
+            (autor.rol.value if hasattr(autor.rol, "value") else str(autor.rol))
+            if autor
+            else "Publico_General"
+        )
+
+        fotos_anuncio = []
+        if a.url_imagen:
+            if a.url_imagen.startswith("["):
+                try:
+                    fotos_anuncio = json.loads(a.url_imagen)
+                except Exception:
+                    fotos_anuncio = [a.url_imagen]
+            else:
+                fotos_anuncio = [a.url_imagen]
+
+        fin_sub = a_utc_aware(a.subasta_fin)
+        subasta_expirada = bool(a.es_subasta and fin_sub and fin_sub <= ahora)
+
+        historial_pujas = []
+        if a.es_subasta:
+            pujas_ordenadas = sorted(a.pujas, key=lambda x: x.monto, reverse=True)[:5]
+            for pj in pujas_ordenadas:
+                u_pj = usuarios_map.get(pj.usuario_id)
+                historial_pujas.append({
+                    "usuario_id": pj.usuario_id,
+                    "nombre": u_pj.nombre if u_pj else "Postor",
+                    "monto": float(a_decimal(pj.monto)),
+                    "strikes": strikes_map.get(pj.usuario_id, 0),
+                    "hora": formatear_cancun(pj.fecha_puja, "%d/%m %H:%M"),
+                })
+
+        puede_ver_tel_ganador = bool(
+            ganador and usuario and (usuario.id == a.usuario_id or es_admin)
+        )
+        puede_ver_tel_autor = bool(autor and usuario and a.mostrar_whatsapp)
+
+        anuncios_mercado.append({
+            "id": a.id,
+            "titulo": a.titulo,
+            "categoria": cat_texto,
+            "precio": float(a_decimal(a.precio)),
+            "imagenes": fotos_anuncio,
+            "descripcion": a.descripcion,
+            "zona_cancun": a.zona_cancun,
+            "vendido": bool(a.vendido),
+            "es_subasta": bool(a.es_subasta),
+            "subasta_fin": fin_sub.isoformat() if fin_sub else None,
+            "subasta_expirada": subasta_expirada,
+            "puja_actual": float(a_decimal(a.puja_actual or a.precio)),
+            "ganador_id": a.ganador_id,
+            "ganador_nombre": ganador.nombre if ganador else None,
+            "ganador_telefono": ganador.telefono_celular if puede_ver_tel_ganador else "",
+            "historial_pujas": historial_pujas,
+            "usuario_id": a.usuario_id,
+            "mostrar_whatsapp": bool(a.mostrar_whatsapp),
+            "autor_nombre": autor.nombre if autor else "Usuario Cancún",
+            "autor_telefono": autor.telefono_celular if puede_ver_tel_autor else "",
+            "autor_rol": rol_autor,
+            "fecha": formatear_cancun(a.fecha_publicacion, "%d/%m/%Y"),
+        })
+        
