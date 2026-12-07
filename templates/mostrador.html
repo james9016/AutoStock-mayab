@@ -2912,6 +2912,29 @@
             return target >= min && target <= max;
         }
               // --- BUSCADOR INTELIGENTE, DICTADO POR VOZ Y ORDENAMIENTO ---
+             const TAMANO_PAGINA_CATALOGO = 24;
+     let limiteVisibleCatalogo = TAMANO_PAGINA_CATALOGO;
+
+     function aplicarPaginacionCatalogo() {
+         const coincidencias = Array.from(document.querySelectorAll('.card-refaccion[data-match="1"]'));
+         coincidencias.forEach((card, idx) => {
+             card.classList.toggle('hidden', idx >= limiteVisibleCatalogo);
+         });
+         const boxPag = document.getElementById('box-paginacion-catalogo');
+         const txtPag = document.getElementById('texto-paginacion-catalogo');
+         if (boxPag) {
+             const hayMas = coincidencias.length > limiteVisibleCatalogo;
+             boxPag.classList.toggle('hidden', !hayMas);
+             if (txtPag && hayMas) {
+                 txtPag.textContent = `Mostrando ${Math.min(limiteVisibleCatalogo, coincidencias.length)} de ${coincidencias.length} refacciones`;
+             }
+         }
+     }
+
+     function cargarMasProductos() {
+         limiteVisibleCatalogo += TAMANO_PAGINA_CATALOGO;
+         aplicarPaginacionCatalogo();
+     }
         function filtrarProductos() {
             const q = (document.getElementById('buscador-principal')?.value || '').trim().toLowerCase();
             const fMarca = document.getElementById('filtro-marca')?.value || '';
