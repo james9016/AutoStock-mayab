@@ -1619,4 +1619,234 @@ async def verificar_pin_taller(
         return JSONResponse({"ok": True})
     INTENTOS_PIN_FALLIDOS.setdefault(u.id, []).append(ahora_ts)
     return JSONResponse({"ok": False})
+@app.post("/auth/foto-perfil")
+def actualizar_foto_perfil(
+    foto_perfil: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?error=Inicia+sesion", status_code=status.HTTP_303_SEE_OTHER
+        )
+    url_foto = subir_archivo_a_storage(foto_perfil, "perfiles")
+    if url_foto:
+        u.foto_perfil = url_foto
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?msg=Foto+de+perfil+actualizada", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@app.post("/garaje/agregar")
+def agregar_auto_garaje(
+    marca: str = Form(...),
+    modelo: str = Form(...),
+    ano: str = Form(...),
+    apodo: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?error=Inicia+sesión", status_code=status.HTTP_303_SEE_OTHER
+        )
+    db.add(
+        models.GarajeUsuario(
+            usuario_id=u.id,
+            marca=marca.strip()[:80],
+            modelo=modelo.strip()[:80],
+            ano=ano.strip()[:20],
+            apodo=apodo.strip()[:100] or None,
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=garaje&msg=Vehículo+guardado+en+Mi+Garaje",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/garaje/eliminar/{garaje_id}")
+def eliminar_auto_garaje(
+    garaje_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(url="/mostrador", status_code=status.HTTP_303_SEE_OTHER)
+    item = (
+        db.query(models.GarajeUsuario)
+        .filter(models.GarajeUsuario.id == garaje_id, models.GarajeUsuario.usuario_id == u.id)
+        .first()
+    )
+    if item:
+        db.delete(item)
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=garaje&msg=Vehículo+eliminado", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@app.post("/mercado/publicar")
+def publicar_en_mercado(
+    titulo: str = Form(...),
+    categoria: str = Form(...),
+    precio: float = Form(...),
+    zona_cancun: str = Form("Cancún Centro"),
+    descripcion: str = Form(...),
+    es_subasta: str = Form("no"),
+    mostrar_whatsapp: str = Form("no"),
+    url_imagen: str = Form(None),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&error=Inicia+sesión",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    precio_dec = a_decimal(precio)
+    if precio_dec <= Decimal("0.00"):
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&error=El+precio+debe+ser+mayor+a+0",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    es_sub = es_subasta == "si"
+    urls_subidas = subir_fotos_a_storage(url_imagen, "mercado", 10)
+    nuevo = models.AnuncioMercado(
+        titulo=titulo.strip()[:160],
+        categoria=categoria,
+        precio=precio_dec,
+        zona_cancun=zona_cancun.strip()[:120] or "Cancún Centro",
+        descripcion=descripcion.strip()[:2000],
+        mostrar_whatsapp=(mostrar_whatsapp == "si"),
+        url_imagen=json.dumps(urls_subidas) if urls_subidas else None,
+        es_subasta=es_sub,
+        subasta_fin=(ahora_utc() + timedelta(hours=24)) if es_sub else None,
+        puja_actual=precio_dec,
+        usuario_id=u.id,
+    )
+    db.add(nuevo)
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&msg=Publicación+activa+en+Cancún",
+        status_code=status.HTTP_303_SEE_OTHER,
+)
+@app.post("/mercado/pujar/{anuncio_id}")
+def pujar_subasta(
+    anuncio_id: int,
+    monto: float = Form(...),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&error=Inicia+sesión",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    strikes = (
+        db.query(models.BitacoraAuditoria)
+        .filter(
+            models.BitacoraAuditoria.usuario_id == u.id,
+            models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA",
+        )
+        .count()
+    )
+    if strikes >= 3:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&error=Cuenta+suspendida+para+subastas+(3+strikes)",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    anuncio = (
+        db.query(models.AnuncioMercado)
+        .filter(models.AnuncioMercado.id == anuncio_id)
+        .with_for_update()
+        .first()
+    )
+    ahora = ahora_utc()
+    fin_sub = a_utc_aware(anuncio.subasta_fin) if anuncio else None
+    monto_dec = a_decimal(monto)
+    min_requerido = (a_decimal(anuncio.puja_actual) + Decimal("50.00")) if anuncio else Decimal("0.00")
+
+    if (
+        anuncio
+        and anuncio.es_subasta
+        and not anuncio.vendido
+        and fin_sub
+        and fin_sub > ahora
+        and anuncio.usuario_id != u.id
+        and monto_dec >= min_requerido
+    ):
+        anuncio.puja_actual = monto_dec
+        anuncio.ganador_id = u.id
+        db.add(models.PujaSubasta(anuncio_id=anuncio.id, usuario_id=u.id, monto=monto_dec))
+        db.commit()
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&msg=Puja+registrada+con+éxito",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&error=Subasta+finalizada+o+puja+menor+al+mínimo",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/mercado/subasta-incumplida/{anuncio_id}")
+def subasta_incumplida(
+    anuncio_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(url="/mostrador?tab=mercado", status_code=status.HTTP_303_SEE_OTHER)
+    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
+    anuncio = (
+        db.query(models.AnuncioMercado)
+        .filter(models.AnuncioMercado.id == anuncio_id)
+        .with_for_update()
+        .first()
+    )
+    fin_sub = a_utc_aware(anuncio.subasta_fin) if anuncio else None
+    if (
+        anuncio
+        and anuncio.es_subasta
+        and anuncio.ganador_id
+        and (anuncio.usuario_id == u.id or rol_u == "Administrador")
+        and (fin_sub is None or fin_sub <= ahora_utc())
+    ):
+        incumplido_id = anuncio.ganador_id
+        db.add(
+            models.BitacoraAuditoria(
+                usuario_id=incumplido_id, accion_realizada="INCUMPLIMIENTO_SUBASTA"
+            )
+        )
+        db.query(models.PujaSubasta).filter(
+            models.PujaSubasta.anuncio_id == anuncio.id,
+            models.PujaSubasta.usuario_id == incumplido_id,
+        ).delete()
+        siguiente_puja = (
+            db.query(models.PujaSubasta)
+            .filter(models.PujaSubasta.anuncio_id == anuncio.id)
+            .order_by(models.PujaSubasta.monto.desc())
+            .first()
+        )
+        if siguiente_puja:
+            anuncio.ganador_id = siguiente_puja.usuario_id
+            anuncio.puja_actual = siguiente_puja.monto
+            msg = "Strike+aplicado+y+subasta+asignada+al+segundo+postor"
+        else:
+            anuncio.ganador_id = None
+            anuncio.puja_actual = anuncio.precio
+            anuncio.subasta_fin = ahora_utc() + timedelta(hours=24)
+            msg = "Strike+aplicado+y+subasta+reactivada+24h"
+        db.commit()
+        return RedirectResponse(
+            url=f"/mostrador?tab=mercado&msg={msg}", status_code=status.HTTP_303_SEE_OTHER
+        )
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&error=Aún+no+vence+el+plazo+de+la+subasta",
+        status_code=status.HTTP_303_SEE_OTHER,
+)
     
