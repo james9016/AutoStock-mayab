@@ -585,7 +585,7 @@ def vista_mostrador(
                 mis_ventas_socio.append(item_venta)
 
         resumen_caja_hoy["total"] = float(total_caja_hoy_dec)
-           mi_garaje = (
+    mi_garaje = (
         db.query(models.GarajeUsuario).filter(models.GarajeUsuario.usuario_id == usuario.id).all()
         if usuario
         else []
