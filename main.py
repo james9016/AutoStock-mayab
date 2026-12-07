@@ -1849,4 +1849,214 @@ def subasta_incumplida(
         url="/mostrador?tab=mercado&error=Aún+no+vence+el+plazo+de+la+subasta",
         status_code=status.HTTP_303_SEE_OTHER,
 )
-    
+@app.post("/mercado/editar/{anuncio_id}")
+def editar_anuncio_mercado(
+    anuncio_id: int,
+    titulo: str = Form(...),
+    categoria: str = Form(...),
+    precio: float = Form(...),
+    zona_cancun: str = Form(...),
+    descripcion: str = Form(...),
+    nuevas_fotos: str = Form(""),
+    reemplazar_fotos: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(url="/mostrador?tab=mercado", status_code=status.HTTP_303_SEE_OTHER)
+    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
+    anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+    if anuncio and (anuncio.usuario_id == u.id or rol_u == "Administrador"):
+        anuncio.titulo = titulo.strip()[:160]
+        anuncio.categoria = categoria
+        anuncio.precio = max(Decimal("0.00"), a_decimal(precio))
+        anuncio.zona_cancun = zona_cancun.strip()[:120]
+        anuncio.descripcion = descripcion.strip()[:2000]
+        if nuevas_fotos:
+            urls_nuevas = subir_fotos_a_storage(nuevas_fotos, "mercado", 10)
+            if urls_nuevas:
+                if reemplazar_fotos == "si" or not anuncio.url_imagen:
+                    anuncio.url_imagen = json.dumps(urls_nuevas)
+                else:
+                    actuales = (
+                        json.loads(anuncio.url_imagen)
+                        if anuncio.url_imagen.startswith("[")
+                        else [anuncio.url_imagen]
+                    )
+                    anuncio.url_imagen = json.dumps((actuales + urls_nuevas)[:10])
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&msg=Publicación+actualizada",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/mercado/vendido/{anuncio_id}")
+def marcar_anuncio_vendido(
+    anuncio_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(url="/mostrador?tab=mercado", status_code=status.HTTP_303_SEE_OTHER)
+    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
+    anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+    if anuncio and (anuncio.usuario_id == u.id or rol_u == "Administrador"):
+        anuncio.vendido = True
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&msg=Anuncio+marcado+como+vendido",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/mercado/eliminar/{anuncio_id}")
+def eliminar_anuncio_mercado(
+    anuncio_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(url="/mostrador?tab=mercado", status_code=status.HTTP_303_SEE_OTHER)
+    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
+    anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+    if anuncio and (anuncio.usuario_id == u.id or rol_u == "Administrador"):
+        db.delete(anuncio)
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&msg=Publicación+eliminada",
+        status_code=status.HTTP_303_SEE_OTHER,
+        )
+    @app.get("/mercado/mensajes/bandeja")
+def bandeja_mensajes_mercado(
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return JSONResponse({"ok": False, "hilos": [], "no_leidos": 0})
+    msgs = (
+        db.query(models.MensajeMercado)
+        .filter(
+            (models.MensajeMercado.remitente_id == u.id)
+            | (models.MensajeMercado.destinatario_id == u.id)
+        )
+        .order_by(models.MensajeMercado.id.desc())
+        .limit(200)
+        .all()
+    )
+    ids_u = {u.id}
+    ids_a = set()
+    for m in msgs:
+        ids_u.update([m.remitente_id, m.destinatario_id])
+        ids_a.add(m.anuncio_id)
+    usuarios_map = {
+        x.id: x.nombre
+        for x in db.query(models.Usuario).filter(models.Usuario.id.in_(ids_u)).all()
+    }
+    anuncios_map = {
+        x.id: x.titulo
+        for x in db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id.in_(ids_a)).all()
+    }
+
+    hilos = {}
+    no_leidos = 0
+    for m in msgs:
+        if m.destinatario_id == u.id and not m.leido:
+            no_leidos += 1
+        otro_id = m.destinatario_id if m.remitente_id == u.id else m.remitente_id
+        clave = f"{m.anuncio_id}_{otro_id}"
+        if clave not in hilos:
+            hilos[clave] = {
+                "anuncio_id": m.anuncio_id,
+                "anuncio_titulo": anuncios_map.get(m.anuncio_id, f"Publicación #{m.anuncio_id}"),
+                "otro_id": otro_id,
+                "otro_nombre": usuarios_map.get(otro_id, "Usuario"),
+                "ultimo_texto": m.texto,
+                "sin_leer": bool(m.destinatario_id == u.id and not m.leido),
+                "fecha": formatear_cancun(m.fecha_envio, "%d/%m %H:%M"),
+            }
+    return JSONResponse({"ok": True, "hilos": list(hilos.values()), "no_leidos": no_leidos})
+
+
+@app.get("/mercado/mensajes/hilo/{anuncio_id}/{otro_id}")
+def obtener_hilo_mercado(
+    anuncio_id: int,
+    otro_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return JSONResponse({"ok": False, "mensajes": []})
+    msgs = (
+        db.query(models.MensajeMercado)
+        .filter(
+            models.MensajeMercado.anuncio_id == anuncio_id,
+            (
+                (models.MensajeMercado.remitente_id == u.id)
+                & (models.MensajeMercado.destinatario_id == otro_id)
+            )
+            | (
+                (models.MensajeMercado.remitente_id == otro_id)
+                & (models.MensajeMercado.destinatario_id == u.id)
+            ),
+        )
+        .order_by(models.MensajeMercado.id.asc())
+        .limit(100)
+        .all()
+    )
+    hubo_cambios = False
+    for m in msgs:
+        if m.destinatario_id == u.id and not m.leido:
+            m.leido = True
+            hubo_cambios = True
+    if hubo_cambios:
+        db.commit()
+    return JSONResponse({
+        "ok": True,
+        "mensajes": [
+            {
+                "id": m.id,
+                "es_mio": m.remitente_id == u.id,
+                "texto": m.texto,
+                "hora": formatear_cancun(m.fecha_envio, "%d/%m %H:%M"),
+            }
+            for m in msgs
+        ],
+    })
+
+
+@app.post("/mercado/mensajes/enviar")
+async def enviar_mensaje_mercado(
+    request: Request,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return JSONResponse({"ok": False}, status_code=401)
+    data = await request.json()
+    anuncio_id = int(data.get("anuncio_id", 0))
+    dest_id = int(data.get("destinatario_id", 0))
+    texto = str(data.get("texto", "")).strip()[:500]
+    if not texto or dest_id == u.id:
+        return JSONResponse({"ok": False}, status_code=400)
+
+    anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+    if not anuncio:
+        return JSONResponse({"ok": False, "error": "Anuncio no encontrado"}, status_code=404)
+
+    # Solo se permite iniciar conversación con el dueño del anuncio, o que el dueño responda a un interesado
+    if u.id != anuncio.usuario_id and dest_id != anuncio.usuario_id:
+        return JSONResponse({"ok": False, "error": "Destinatario no válido"}, status_code=403)
+
+    dest_user = db.query(models.Usuario).filter(models.Usuario.id == dest_id).first()
+    if not dest_user:
+        return JSONResponse({"ok": False, "error": "Usuario no existe"}, status_code=404)
+
+    db.add(
+        models.MensajeMercado(
+            anuncio_id=anuncio_id, remitente_id=u.id, destinatario_id=dest_id, texto=texto
+        )
+    )
+    db.commit()
+    return JSONResponse({"ok": True})
+        
