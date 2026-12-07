@@ -1354,7 +1354,7 @@ def rechazar_venta_pendiente(
 
 
 @app.post("/ventas/devolver/{venta_id}")
-    def devolver_venta(
+def devolver_venta(
     venta_id: int,
     db: Session = Depends(database.get_db),
     admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
@@ -1689,7 +1689,7 @@ def eliminar_auto_garaje(
 
 
 @app.post("/mercado/publicar")
-    def publicar_en_mercado(
+def publicar_en_mercado(
     titulo: str = Form(...),
     categoria: str = Form(...),
     precio: float = Form(...),
@@ -1794,7 +1794,7 @@ def pujar_subasta(
 
 
 @app.post("/mercado/subasta-incumplida/{anuncio_id}")
-    def subasta_incumplida(
+def subasta_incumplida(
     anuncio_id: int,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
@@ -1911,7 +1911,7 @@ def marcar_anuncio_vendido(
 
 
 @app.post("/mercado/eliminar/{anuncio_id}")
-    def eliminar_anuncio_mercado(
+def eliminar_anuncio_mercado(
     anuncio_id: int,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
