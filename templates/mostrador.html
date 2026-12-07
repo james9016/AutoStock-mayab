@@ -2943,6 +2943,7 @@
 
             const esBusquedaId = /^#?\d+$/.test(q);
             document.getElementById('badge-modo-id')?.classList.toggle('hidden', !esBusquedaId);
+            limiteVisibleCatalogo = TAMANO_PAGINA_CATALOGO;
 
             let visibles = 0;
             document.querySelectorAll('.card-refaccion').forEach(card => {
