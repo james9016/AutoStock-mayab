@@ -2318,44 +2318,6 @@ async def generar_pdf_cotizacion(
         headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
         )
     
-@app.post("/urgente/responder/{sol_id}")
-def responder_solicitud_urgente(
-    sol_id: int,
-    mensaje: str = Form(...),
-    precio_ofrecido: str = Form(""),
-    db: Session = Depends(database.get_db),
-    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
-):
-    if not u:
-        return RedirectResponse(
-            url="/mostrador?tab=mercado&sub=busco&error=Inicia+sesión",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    sol = db.query(models.SolicitudUrgente).filter(models.SolicitudUrgente.id == sol_id).first()
-    if not sol or sol.resuelto:
-        return RedirectResponse(
-            url="/mostrador?tab=mercado&sub=busco&error=Solicitud+cerrada+o+inexistente",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-    precio_val = a_decimal(precio_ofrecido) if precio_ofrecido.strip() else None
-    if precio_val is not None and precio_val < Decimal("0.00"):
-        precio_val = None
-
-    db.add(
-        models.RespuestaUrgente(
-            solicitud_id=sol_id,
-            usuario_id=u.id,
-            mensaje=mensaje.strip()[:500],
-            precio_ofrecido=precio_val,
-        )
-    )
-    db.commit()
-    return RedirectResponse(
-        url="/mostrador?tab=mercado&sub=busco&msg=Respuesta+enviada",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
 @app.post("/urgente/cerrar/{sol_id}")
 def cerrar_solicitud_urgente(
     sol_id: int,
