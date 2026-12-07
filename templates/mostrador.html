@@ -3534,9 +3534,44 @@
             mostrarToast('Imagen descargada');
         }
 
-        function exportarCotizacionPDF() {
-            recalcularCotizadorModal();
-            window.print();
+             async function exportarCotizacionPDF() {
+         recalcularCotizadorModal();
+         const partidas = construirPartidasCotizacion();
+         if (!partidas.length) {
+             mostrarToast('Agrega al menos un concepto o pieza para generar el PDF', 'err');
+             return;
+         }
+         mostrarToast('⏳ Generando PDF formal...');
+         try {
+             const resp = await fetch('/cotizacion/pdf', {
+                 method: 'POST',
+                 headers: { 'Content-Type': 'application/json' },
+                 body: JSON.stringify({
+                     emisor: EMISOR_COTIZACION.nombre,
+                     zona: EMISOR_COTIZACION.zona,
+                     telefono: EMISOR_COTIZACION.telefono,
+                     folio: folioCotizacionActual,
+                     fecha: document.getElementById('pdf-fecha')?.textContent || '',
+                     cliente: (document.getElementById('cotiz-cliente')?.value || '').trim(),
+                     vehiculo: (document.getElementById('cotiz-vehiculo')?.value || '').trim(),
+                     con_iva: Boolean(document.getElementById('cotiz-con-iva')?.checked),
+                     partidas
+                 })
+             });
+             if (!resp.ok) throw new Error('Error en servidor');
+             const blob = await resp.blob();
+             const urlBlob = URL.createObjectURL(blob);
+             const link = document.createElement('a');
+             link.href = urlBlob;
+             link.download = `Cotizacion_${folioCotizacionActual}.pdf`;
+             document.body.appendChild(link);
+             link.click();
+             link.remove();
+             setTimeout(() => URL.revokeObjectURL(urlBlob), 4000);
+             mostrarToast('✅ PDF Formal descargado');
+         } catch (_) {
+             window.print();
+         }
         }
 
         function enviarCotizacionClienteWhatsApp() {
