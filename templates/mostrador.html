@@ -2967,8 +2967,10 @@
                     if (ok && categoriaSeleccionada && catCard !== categoriaSeleccionada) ok = false;
                 }
 
-                card.classList.toggle('hidden', !ok);
-                if (ok) visibles++;
+                card.dataset.match = ok ? '1' : '0';
+           if (ok) visibles++;
+           else card.classList.add('hidden');
+        
             });
 
             const cont = document.getElementById('contador-resultados');
