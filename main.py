@@ -1397,4 +1397,226 @@ def devolver_venta(
         url="/mostrador?tab=ventas&msg=Devolución+procesada+y+stock+restaurado",
         status_code=status.HTTP_303_SEE_OTHER,
 )
+ @app.post("/liquidaciones/procesar/{dueno_id}")
+def procesar_liquidacion(
+    dueno_id: int,
+    ids_ventas: str = Form(""),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    ids_lista = [int(x) for x in ids_ventas.split(",") if x.strip().isdigit()]
+    if not ids_lista:
+        return RedirectResponse(
+            url="/mostrador?tab=ventas&error=No+se+seleccionaron+movimientos+válidos",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    ventas = (
+        db.query(models.HistorialVenta)
+        .join(models.Producto, models.HistorialVenta.producto_id == models.Producto.id)
+        .filter(
+            models.HistorialVenta.id.in_(ids_lista),
+            models.Producto.dueno_id == dueno_id,
+            models.HistorialVenta.liquidado_al_dueno == False,
+            models.HistorialVenta.estado_venta.in_(
+                [models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]
+            ),
+        )
+        .with_for_update()
+        .all()
+    )
+
+    if not ventas:
+        return RedirectResponse(
+            url="/mostrador?tab=ventas&error=Sin+partidas+elegibles+para+liquidar",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    saldo_neto = sum((a_decimal(v.saldo_por_cobrar) for v in ventas), Decimal("0.00"))
+    if saldo_neto < Decimal("0.00"):
+        return RedirectResponse(
+            url="/mostrador?tab=ventas&error=El+socio+tiene+saldo+deudor+negativo+pendiente+de+cubrir",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    for v in ventas:
+        v.liquidado_al_dueno = True
+        v.saldo_por_cobrar = Decimal("0.00")
+
+    dueno = db.query(models.Usuario).filter(models.Usuario.id == dueno_id).first()
+    db.add(
+        models.BitacoraAuditoria(
+            usuario_id=admin.id,
+            accion_realizada=f"[LIQUIDACIÓN] Corte liquidado a {dueno.nombre if dueno else f'Socio #{dueno_id}'} por ${saldo_neto:,.2f} ({len(ventas)} movs)"[:500],
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=ventas&msg=Liquidación+registrada+en+bitácora",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.get("/inventario/exportar/csv")
+def exportar_inventario_excel(
+    dueno_id: str = "todos",
+    db: Session = Depends(database.get_db),
+    operador: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor"])),
+):
+    rol_op = operador.rol.value if hasattr(operador.rol, "value") else str(operador.rol)
+    es_admin_op = rol_op == "Administrador"
+    query = db.query(models.Producto).filter(models.Producto.cantidad_disponible > 0)
+
+    if not es_admin_op or dueno_id == "mio":
+        query = query.filter(models.Producto.dueno_id == operador.id)
+    elif dueno_id.isdigit():
+        query = query.filter(models.Producto.dueno_id == int(dueno_id))
+
+    productos = query.order_by(models.Producto.id.asc()).all()
+    usuarios_map = {u.id: u.nombre for u in db.query(models.Usuario).all()}
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Inventario"
+    ws.append([
+        "Folio #ID",
+        "Categoría",
+        "Refacción",
+        "Marca",
+        "Modelo",
+        "Años",
+        "Cantidad",
+        "Ubicación",
+        "Propietario",
+        "Costo ($)",
+        "Público ($)",
+    ])
+    for p in productos:
+        cat_txt = p.categoria.value if hasattr(p.categoria, "value") else str(p.categoria)
+        ws.append([
+            p.id,
+            cat_txt,
+            p.nombre_refaccion,
+            p.marca,
+            p.modelo,
+            p.ano_grupo,
+            p.cantidad_disponible,
+            p.ubicacion_fisica,
+            usuarios_map.get(p.dueno_id, "Bodega"),
+            float(a_decimal(p.precio_real)) if es_admin_op else 0,
+            float(a_decimal(p.precio_sugerido)),
+        ])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    headers = {"Content-Disposition": 'attachment; filename="Inventario_AutoStock_Mayab.xlsx"'}
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=headers,
+    )
+ @app.get("/inventario/reporte/pdf", response_class=HTMLResponse)
+def exportar_inventario_pdf(
+    dueno_id: str = "todos",
+    db: Session = Depends(database.get_db),
+    operador: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor"])),
+):
+    rol_op = operador.rol.value if hasattr(operador.rol, "value") else str(operador.rol)
+    es_admin_op = rol_op == "Administrador"
+    query = db.query(models.Producto).filter(models.Producto.cantidad_disponible > 0)
+
+    titulo_dueno = "Inventario General"
+    if not es_admin_op or dueno_id == "mio":
+        query = query.filter(models.Producto.dueno_id == operador.id)
+        titulo_dueno = operador.nombre
+    elif dueno_id.isdigit():
+        query = query.filter(models.Producto.dueno_id == int(dueno_id))
+        u_d = db.query(models.Usuario).filter(models.Usuario.id == int(dueno_id)).first()
+        titulo_dueno = u_d.nombre if u_d else f"Afiliado #{dueno_id}"
+
+    productos = query.order_by(models.Producto.id.asc()).all()
+    total_costo = sum((a_decimal(p.precio_real) * p.cantidad_disponible for p in productos), Decimal("0.00"))
+    total_pub = sum((a_decimal(p.precio_sugerido) * p.cantidad_disponible for p in productos), Decimal("0.00"))
+    filas = "".join([
+        f"<tr><td>#{p.id}</td><td>{html.escape(p.nombre_refaccion)}</td><td>{html.escape(p.marca)} {html.escape(p.modelo)} ({html.escape(p.ano_grupo)})</td><td>{p.cantidad_disponible}</td><td>{html.escape(p.ubicacion_fisica)}</td><td>${a_decimal(p.precio_real):,.2f}</td><td>${a_decimal(p.precio_sugerido):,.2f}</td></tr>"
+        for p in productos
+    ])
+    fecha_gen = formatear_cancun(ahora_utc())
+    return HTMLResponse(
+        f"<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Inventario AutoStock Mayab</title><style>body{{font-family:Arial,sans-serif;padding:20px;color:#0f172a}}table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}}th,td{{border:1px solid #cbd5e1;padding:7px;text-align:left}}th{{background:#0f172a;color:#fff}}</style></head><body onload='window.print()'><h2>AutoStock Mayab Cancún — {html.escape(titulo_dueno)}</h2><p>Generado: {fecha_gen} (Hora Cancún) | Piezas: {len(productos)} | Valuación Costo: <b>${total_costo:,.2f}</b> | Valuación Público: <b>${total_pub:,.2f}</b></p><table><thead><tr><th>Folio</th><th>Refacción</th><th>Vehículo</th><th>Cant.</th><th>Ubicación</th><th>Costo</th><th>Público</th></tr></thead><tbody>{filas}</tbody></table></body></html>"
+    )
+
+
+@app.post("/taller/guardar-perfil")
+def guardar_perfil_taller(
+    nombre_taller: str = Form(...),
+    colonia_region: str = Form(...),
+    especialidad: str = Form("Mecánica General"),
+    margen_porcentaje: float = Form(15.0),
+    pin_seguridad: str = Form("1234"),
+    logo_taller: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Mecanico", "Administrador"])),
+):
+    pin_limpio = re.sub(r"\D", "", pin_seguridad)[:4]
+    if len(pin_limpio) != 4:
+        return RedirectResponse(
+            url="/mostrador?error=El+PIN+debe+ser+de+4+dígitos+numéricos",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    url_logo = subir_archivo_a_storage(logo_taller, "talleres") if logo_taller else None
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    if perfil:
+        perfil.nombre_taller = nombre_taller.strip()[:150]
+        perfil.colonia_region = colonia_region.strip()[:150]
+        perfil.especialidad = especialidad.strip()[:100]
+        perfil.margen_porcentaje = max(0.0, min(200.0, margen_porcentaje))
+        perfil.pin_seguridad = pin_limpio
+        if url_logo:
+            perfil.logo_taller = url_logo
+    else:
+        db.add(
+            models.PerfilTaller(
+                usuario_id=u.id,
+                nombre_taller=nombre_taller.strip()[:150],
+                colonia_region=colonia_region.strip()[:150],
+                especialidad=especialidad.strip()[:100],
+                margen_porcentaje=max(0.0, min(200.0, margen_porcentaje)),
+                pin_seguridad=pin_limpio,
+                logo_taller=url_logo,
+            )
+        )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?msg=Perfil+de+taller+actualizado", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@app.post("/taller/verificar-pin")
+async def verificar_pin_taller(
+    request: Request,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Mecanico", "Administrador"])),
+):
+    ahora_ts = datetime.now(timezone.utc).timestamp()
+    _limpiar_rate_limit_si_crece(INTENTOS_PIN_FALLIDOS, 300, ahora_ts)
+    recientes = [t for t in INTENTOS_PIN_FALLIDOS.get(u.id, []) if ahora_ts - t < 300]
+    INTENTOS_PIN_FALLIDOS[u.id] = recientes
+    if len(recientes) >= 5:
+        return JSONResponse(
+            {"ok": False, "error": "Demasiados intentos de PIN. Espera 5 minutos."},
+            status_code=429,
+        )
+
+    data = await request.json()
+    pin_ingresado = str(data.get("pin", "")).strip()
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    pin_real = perfil.pin_seguridad if perfil else "1234"
+    if pin_ingresado == pin_real:
+        INTENTOS_PIN_FALLIDOS.pop(u.id, None)
+        return JSONResponse({"ok": True})
+    INTENTOS_PIN_FALLIDOS.setdefault(u.id, []).append(ahora_ts)
+    return JSONResponse({"ok": False})
     
