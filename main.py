@@ -2318,3 +2318,262 @@ async def generar_pdf_cotizacion(
         headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
         )
     
+@app.post("/urgente/crear")
+def crear_solicitud_urgente(
+    titulo: str = Form(...),
+    vehiculo: str = Form(...),
+    detalles: str = Form(...),
+    zona_cancun: str = Form("Cancún"),
+    url_imagen: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&sub=busco&error=Inicia+sesión",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    url_foto = subir_archivo_a_storage(url_imagen, "urgentes") if url_imagen else None
+    db.add(
+        models.SolicitudUrgente(
+            usuario_id=u.id,
+            titulo=titulo.strip()[:160],
+            vehiculo=vehiculo.strip()[:120],
+            detalles=detalles.strip()[:1000],
+            zona_cancun=zona_cancun.strip()[:120] or "Cancún",
+            url_imagen=url_foto,
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+publicada",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/urgente/responder/{sol_id}")
+def responder_solicitud_urgente(
+    sol_id: int,
+    mensaje: str = Form(...),
+    precio_ofrecido: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&sub=busco&error=Inicia+sesión",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    sol = db.query(models.SolicitudUrgente).filter(models.SolicitudUrgente.id == sol_id).first()
+    if not sol or sol.resuelto:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&sub=busco&error=Solicitud+cerrada+o+inexistente",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    precio_val = a_decimal(precio_ofrecido) if precio_ofrecido.strip() else None
+    if precio_val is not None and precio_val < Decimal("0.00"):
+        precio_val = None
+
+    db.add(
+        models.RespuestaUrgente(
+            solicitud_id=sol_id,
+            usuario_id=u.id,
+            mensaje=mensaje.strip()[:500],
+            precio_ofrecido=precio_val,
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&sub=busco&msg=Respuesta+enviada",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/urgente/cerrar/{sol_id}")
+def cerrar_solicitud_urgente(
+    sol_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&sub=busco", status_code=status.HTTP_303_SEE_OTHER
+        )
+    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
+    sol = db.query(models.SolicitudUrgente).filter(models.SolicitudUrgente.id == sol_id).first()
+    if sol and (sol.usuario_id == u.id or rol_u == "Administrador"):
+        sol.resuelto = True
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+marcada+como+conseguida",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+@app.post("/diagnostico/crear")
+def crear_diagnostico_foro(
+    vehiculo: str = Form(...),
+    sintoma: str = Form(...),
+    descripcion: str = Form(...),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=comunidad&error=Inicia+sesión",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    db.add(
+        models.DiagnosticoForo(
+            usuario_id=u.id,
+            vehiculo=vehiculo.strip()[:120],
+            sintoma=sintoma.strip()[:200],
+            descripcion=descripcion.strip()[:1500],
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=comunidad&msg=Consulta+publicada",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/diagnostico/comentar/{foro_id}")
+def comentar_diagnostico_foro(
+    foro_id: int,
+    comentario: str = Form(...),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(
+            url="/mostrador?tab=comunidad&error=Inicia+sesión",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    foro = db.query(models.DiagnosticoForo).filter(models.DiagnosticoForo.id == foro_id).first()
+    if not foro:
+        return RedirectResponse(
+            url="/mostrador?tab=comunidad&error=Consulta+no+encontrada",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    db.add(
+        models.ComentarioDiagnostico(
+            diagnostico_id=foro_id,
+            usuario_id=u.id,
+            comentario=comentario.strip()[:1000],
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=comunidad&msg=Aporte+publicado",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/diagnostico/solucionado/{foro_id}")
+def marcar_diagnostico_solucionado(
+    foro_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not u:
+        return RedirectResponse(url="/mostrador?tab=comunidad", status_code=status.HTTP_303_SEE_OTHER)
+    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
+    foro = db.query(models.DiagnosticoForo).filter(models.DiagnosticoForo.id == foro_id).first()
+    if foro and (foro.usuario_id == u.id or rol_u == "Administrador"):
+        foro.solucionado = True
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=comunidad&msg=Marcado+como+solucionado",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/diagnostico/eliminar/{foro_id}")
+def eliminar_diagnostico_foro(
+    foro_id: int,
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    foro = db.query(models.DiagnosticoForo).filter(models.DiagnosticoForo.id == foro_id).first()
+    if foro:
+        db.delete(foro)
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=comunidad&msg=Consulta+eliminada",
+        status_code=status.HTTP_303_SEE_OTHER,
+        )
+@app.post("/cotizacion/pdf")
+async def generar_pdf_cotizacion(
+    request: Request,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor", "Mecanico"])),
+):
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet
+
+    data = await request.json()
+    items = data.get("items", [])
+    if not isinstance(items, list) or len(items) > 50:
+        raise HTTPException(status_code=400, detail="Máximo 50 partidas por cotización")
+
+    cliente = str(data.get("cliente", "Mostrador Cancún")).strip()[:100] or "Mostrador Cancún"
+    vehiculo = str(data.get("vehiculo", "")).strip()[:100]
+    nombre_negocio = "AutoStock Mayab - Cancún"
+    subtitulo_negocio = "Refacciones Verificadas • Zona Metropolitana Cancún, Q. Roo"
+
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    if perfil:
+        nombre_negocio = perfil.nombre_taller
+        subtitulo_negocio = f"{perfil.colonia_region} • {perfil.especialidad} • Tel: {u.telefono_celular}"
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    styles = getSampleStyleSheet()
+    elementos = [
+        Paragraph(f"<b>{html.escape(nombre_negocio)}</b>", styles["Title"]),
+        Paragraph(html.escape(subtitulo_negocio), styles["Normal"]),
+        Spacer(1, 12),
+        Paragraph(
+            f"<b>Cliente:</b> {html.escape(cliente)} &nbsp;&nbsp;&nbsp; <b>Fecha:</b> {formatear_cancun(ahora_utc())}",
+            styles["Normal"],
+        ),
+    ]
+    if vehiculo:
+        elementos.append(Paragraph(f"<b>Vehículo:</b> {html.escape(vehiculo)}", styles["Normal"]))
+    elementos.append(Spacer(1, 14))
+
+    tabla_datos = [["Cant.", "Folio", "Descripción de Refacción", "P. Unitario", "Importe"]]
+    total_general = Decimal("0.00")
+    for it in items:
+        cant = max(1, min(999, int(it.get("cantidad", 1))))
+        precio_u = max(Decimal("0.00"), a_decimal(it.get("precio", 0)))
+        importe = (precio_u * cant).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_general += importe
+        tabla_datos.append([
+            str(cant),
+            f"#{html.escape(str(it.get('id', 'MAN')))}",
+            html.escape(str(it.get("nombre", "Refacción")))[:80],
+            f"${precio_u:,.2f}",
+            f"${importe:,.2f}",
+        ])
+    tabla_datos.append(["", "", "", "TOTAL MXN:", f"${total_general:,.2f}"])
+
+    t = Table(tabla_datos, colWidths=[45, 55, 250, 85, 85])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, -2), 0.5, colors.grey),
+        ("FONTNAME", (3, -1), (-1, -1), "Helvetica-Bold"),
+        ("BACKGROUND", (3, -1), (-1, -1), colors.HexColor("#f1f5f9")),
+    ]))
+    elementos.append(t)
+    doc.build(elementos)
+    buffer.seek(0)
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
+    )
+    
