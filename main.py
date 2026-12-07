@@ -162,7 +162,7 @@ def obtener_catalogo_vehiculos():
     return JSONResponse(
         content={"vehiculos": seed.DICCIONARIO_VEHICULOS, "rangos": seed.RANGOS_MODELOS_MX},
         headers={"Cache-Control": "public, max-age=86400"},
-)
+    )
 def subir_archivo_a_storage(data_url: str, carpeta: str) -> str | None:
     if not data_url:
         return None
@@ -722,7 +722,7 @@ def vista_mostrador(
             "mis_strikes": strikes_map.get(usuario.id, 0) if usuario else 0,
             "og_meta": og_meta,
         },
-        )
+    )
 @app.post("/auth/login")
 def login(
     request: Request,
@@ -889,7 +889,7 @@ def resetear_password_admin(
         return RedirectResponse(
             url="/mostrador?tab=afiliados&error=La+clave+temporal+debe+tener+mínimo+8+caracteres",
             status_code=status.HTTP_303_SEE_OTHER,
-        )
+    )
     user_target = db.query(models.Usuario).filter(models.Usuario.id == user_id).first()
     if user_target:
         user_target.contrasena_hash = security.obtener_password_hash(nueva_clave.strip())
@@ -1171,5 +1171,4 @@ def eliminar_producto_admin(
         db.commit()
     return RedirectResponse(
         url="/mostrador?msg=Refacción+dada+de+baja", status_code=status.HTTP_303_SEE_OTHER
-)
-
+    )
