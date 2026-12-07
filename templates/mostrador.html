@@ -3009,6 +3009,7 @@
                 return parseInt(b.dataset.id, 10) - parseInt(a.dataset.id, 10);
             });
             cards.forEach(c => grid.appendChild(c));
+            aplicarPaginacionCatalogo();
         }
 
         const btnVoz = document.getElementById('btn-voz');
