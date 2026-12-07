@@ -300,4 +300,124 @@ class MensajeMercado(Base):
     )
 
     anuncio = relationship("AnuncioMercado", back_populates="mensajes")
-    
+   class GarajeUsuario(Base):
+    __tablename__ = "garaje_usuarios"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    marca = Column(String(80), nullable=False)
+    modelo = Column(String(80), nullable=False)
+    ano = Column(String(20), nullable=False)
+    apodo = Column(String(100), nullable=True)
+
+    usuario = relationship("Usuario", back_populates="garaje")
+
+
+class PerfilTaller(Base):
+    __tablename__ = "perfiles_taller"
+    __table_args__ = (
+        CheckConstraint("margen_porcentaje >= 0", name="ck_taller_margen_no_negativo"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    nombre_taller = Column(String(150), nullable=False)
+    colonia_region = Column(String(150), nullable=False)
+    especialidad = Column(String(100), nullable=False, default="Mecánica General")
+    margen_porcentaje = Column(Float, nullable=False, default=15.0)
+    pin_seguridad = Column(String(4), nullable=False, default="1234")
+    logo_taller = Column(String, nullable=True)
+
+    usuario = relationship("Usuario", back_populates="perfil_taller")
+
+
+class SolicitudUrgente(Base):
+    __tablename__ = "solicitudes_urgentes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    titulo = Column(String(160), nullable=False)
+    vehiculo = Column(String(120), nullable=False)
+    detalles = Column(String(1000), nullable=False)
+    zona_cancun = Column(String(120), nullable=False, default="Cancún")
+    url_imagen = Column(String, nullable=True)
+    resuelto = Column(Boolean, default=False, nullable=False, index=True)
+    fecha_creacion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    respuestas = relationship(
+        "RespuestaUrgente", back_populates="solicitud", cascade="all, delete-orphan"
+    )
+
+
+class RespuestaUrgente(Base):
+    __tablename__ = "respuestas_urgentes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    solicitud_id = Column(
+        Integer, ForeignKey("solicitudes_urgentes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    mensaje = Column(String(500), nullable=False)
+    precio_ofrecido = Column(Numeric(12, 2), nullable=True)
+    fecha_respuesta = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    solicitud = relationship("SolicitudUrgente", back_populates="respuestas")
+
+
+class DiagnosticoForo(Base):
+    __tablename__ = "diagnosticos_foro"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    vehiculo = Column(String(120), nullable=False)
+    sintoma = Column(String(200), nullable=False)
+    descripcion = Column(String(1500), nullable=False)
+    solucionado = Column(Boolean, default=False, nullable=False, index=True)
+    fecha_creacion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    comentarios = relationship(
+        "ComentarioDiagnostico", back_populates="diagnostico", cascade="all, delete-orphan"
+    )
+
+
+class ComentarioDiagnostico(Base):
+    __tablename__ = "comentarios_diagnostico"
+
+    id = Column(Integer, primary_key=True, index=True)
+    diagnostico_id = Column(
+        Integer, ForeignKey("diagnosticos_foro.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    comentario = Column(String(1000), nullable=False)
+    fecha_comentario = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    diagnostico = relationship("DiagnosticoForo", back_populates="comentarios")
+
+
+# Modifica la secuencia de PostgreSQL para arrancar folios de productos desde 1000
+event.listen(
+    Producto.__table__,
+    "after_create",
+    DDL("ALTER SEQUENCE productos_id_seq RESTART WITH 1000;").execute_if(dialect="postgresql"),
+    )
+
