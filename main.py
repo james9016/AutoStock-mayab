@@ -496,4 +496,233 @@ def vista_mostrador(
             "autor_rol": rol_autor,
             "fecha": formatear_cancun(a.fecha_publicacion, "%d/%m/%Y"),
         })
-        
+    liquidaciones_pendientes = {}
+    ventas_detalle = []
+    ventas_pendientes = []
+    mis_ventas_socio = []
+    resumen_caja_hoy = {"efectivo": 0.0, "transferencia": 0.0, "total": 0.0}
+    total_caja_hoy_dec = Decimal("0.00")
+    hoy_cancun_str = ahora.astimezone(TZ_CANCUN).strftime("%d/%m/%Y")
+
+    if es_operador:
+        ultimas_ventas = (
+            db.query(models.HistorialVenta)
+            .options(selectinload(models.HistorialVenta.producto))
+            .order_by(models.HistorialVenta.id.desc())
+            .limit(80)
+            .all()
+        )
+        ids_extra_ventas = set()
+        for v in ultimas_ventas:
+            ids_extra_ventas.add(v.vendedor_id)
+            if v.producto:
+                ids_extra_ventas.add(v.producto.dueno_id)
+        faltantes = ids_extra_ventas - set(usuarios_map.keys())
+        if faltantes:
+            for u_ext in db.query(models.Usuario).filter(models.Usuario.id.in_(faltantes)).all():
+                usuarios_map[u_ext.id] = u_ext
+
+        if es_admin:
+            pendientes_raw = (
+                db.query(models.HistorialVenta)
+                .options(selectinload(models.HistorialVenta.producto))
+                .filter(
+                    models.HistorialVenta.liquidado_al_dueno == False,
+                    models.HistorialVenta.estado_venta == models.EstadoVentaEnum.Completada,
+                )
+                .all()
+            )
+            for v in pendientes_raw:
+                prod = v.producto
+                dueno = usuarios_map.get(prod.dueno_id) if prod else None
+                if prod and dueno:
+                    if dueno.id not in liquidaciones_pendientes:
+                        liquidaciones_pendientes[dueno.id] = {
+                            "dueno": dueno.nombre,
+                            "saldo_dec": Decimal("0.00"),
+                            "items": [],
+                        }
+                    liquidaciones_pendientes[dueno.id]["saldo_dec"] += a_decimal(
+                        v.saldo_por_cobrar
+                    )
+                    liquidaciones_pendientes[dueno.id]["items"].append(v.id)
+            for d_id, data_liq in liquidaciones_pendientes.items():
+                data_liq["saldo"] = float(data_liq.pop("saldo_dec"))
+
+        for v in ultimas_ventas:
+            prod = v.producto
+            vendedor = usuarios_map.get(v.vendedor_id)
+            dueno = usuarios_map.get(prod.dueno_id) if prod else None
+            estado_val = (
+                v.estado_venta.value if hasattr(v.estado_venta, "value") else str(v.estado_venta)
+            )
+            fecha_str = formatear_cancun(v.fecha_venta)
+
+            if es_admin and estado_val == "Completada" and fecha_str.startswith(hoy_cancun_str):
+                total_caja_hoy_dec += a_decimal(v.precio_venta_publico)
+
+            item_venta = {
+                "id": v.id,
+                "producto_id": v.producto_id,
+                "pieza": prod.nombre_refaccion if prod else f"Pieza #{v.producto_id}",
+                "vehiculo": f"{prod.marca} {prod.modelo}" if prod else "",
+                "ubicacion": prod.ubicacion_fisica if prod else "",
+                "vendedor": vendedor.nombre if vendedor else "Sistema",
+                "vendedor_tel": vendedor.telefono_celular if es_admin and vendedor else "",
+                "vendedor_id": v.vendedor_id,
+                "dueno": dueno.nombre if dueno else "Bodega",
+                "dueno_id": prod.dueno_id if prod else None,
+                "precio_venta": float(a_decimal(v.precio_venta_publico)),
+                "costo_dueno": float(a_decimal(v.precio_costo_dueno)),
+                "saldo_por_cobrar": float(a_decimal(v.saldo_por_cobrar)),
+                "estado": estado_val,
+                "fecha": fecha_str,
+                "liquidado": bool(v.liquidado_al_dueno),
+            }
+            if es_admin:
+                ventas_detalle.append(item_venta)
+                if estado_val == "Pendiente":
+                    ventas_pendientes.append(item_venta)
+            if usuario and ((prod and prod.dueno_id == usuario.id) or v.vendedor_id == usuario.id):
+                mis_ventas_socio.append(item_venta)
+
+        resumen_caja_hoy["total"] = float(total_caja_hoy_dec)
+           mi_garaje = (
+        db.query(models.GarajeUsuario).filter(models.GarajeUsuario.usuario_id == usuario.id).all()
+        if usuario
+        else []
+    )
+    mi_taller = (
+        db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == usuario.id).first()
+        if usuario
+        else None
+    )
+
+    talleres_directorio = []
+    for t in talleres_raw:
+        u_taller = usuarios_map.get(t.usuario_id)
+        if u_taller:
+            talleres_directorio.append({
+                "id": t.id,
+                "nombre_taller": t.nombre_taller,
+                "colonia_region": t.colonia_region,
+                "especialidad": t.especialidad,
+                "telefono": u_taller.telefono_celular if usuario else "",
+                "encargado": u_taller.nombre,
+            })
+
+    solicitudes_urgentes = []
+    for s in solicitudes_raw:
+        u_sol = usuarios_map.get(s.usuario_id)
+        resps = [
+            {
+                "id": r.id,
+                "autor": usuarios_map[r.usuario_id].nombre
+                if r.usuario_id in usuarios_map
+                else "Usuario",
+                "telefono": (
+                    usuarios_map[r.usuario_id].telefono_celular
+                    if (r.usuario_id in usuarios_map and usuario)
+                    else ""
+                ),
+                "mensaje": r.mensaje,
+                "precio_ofrecido": float(a_decimal(r.precio_ofrecido))
+                if r.precio_ofrecido is not None
+                else None,
+            }
+            for r in s.respuestas
+        ]
+        solicitudes_urgentes.append({
+            "id": s.id,
+            "usuario_id": s.usuario_id,
+            "autor": u_sol.nombre if u_sol else "Usuario",
+            "titulo": s.titulo,
+            "vehiculo": s.vehiculo,
+            "detalles": s.detalles,
+            "zona_cancun": s.zona_cancun,
+            "url_imagen": s.url_imagen,
+            "resuelto": bool(s.resuelto),
+            "respuestas": resps,
+        })
+
+    diagnosticos_foro = []
+    for f in foros_raw:
+        u_foro = usuarios_map.get(f.usuario_id)
+        coms = []
+        for c in f.comentarios:
+            u_com = usuarios_map.get(c.usuario_id)
+            rol_com = (
+                (u_com.rol.value if hasattr(u_com.rol, "value") else str(u_com.rol))
+                if u_com
+                else ""
+            )
+            coms.append({
+                "id": c.id,
+                "autor": u_com.nombre if u_com else "Usuario",
+                "es_mecanico": rol_com in ["Mecanico", "Administrador"],
+                "comentario": c.comentario,
+            })
+        diagnosticos_foro.append({
+            "id": f.id,
+            "usuario_id": f.usuario_id,
+            "autor": u_foro.nombre if u_foro else "Usuario",
+            "vehiculo": f.vehiculo,
+            "sintoma": f.sintoma,
+            "descripcion": f.descripcion,
+            "solucionado": bool(f.solucionado),
+            "comentarios": coms,
+        })
+
+    og_meta = {
+        "title": "AutoStock Mayab - Cancún",
+        "description": "Catálogo de refacciones verificadas y mercado automotriz en Cancún, Q. Roo.",
+        "image": f"{str(request.base_url).rstrip('/')}/static/logo.png",
+        "url": str(request.url),
+    }
+    pieza_param = request.query_params.get("pieza", "").strip()
+    if pieza_param.isdigit():
+        p_og = next(
+            (item for item in productos_sanitizados if item["id"] == int(pieza_param)), None
+        )
+        if p_og:
+            auto_txt = (
+                "Universal / Multimarca"
+                if p_og["marca"].lower() == "universal"
+                else f"{p_og['marca']} {p_og['modelo']} ({p_og['ano_grupo']})"
+            )
+            og_meta["title"] = (
+                f"#{p_og['id']} {p_og['nombre_refaccion']} - ${p_og['precio_publico_original']:,.0f} MXN"
+            )
+            og_meta["description"] = (
+                f"{auto_txt} • {p_og['condicion']} • AutoStock Mayab Cancún"
+            )
+            if p_og["imagenes"] and p_og["imagenes"][0].startswith("http"):
+                og_meta["image"] = p_og["imagenes"][0]
+
+    return templates.TemplateResponse(
+        "mostrador.html",
+        {
+            "request": request,
+            "usuario": usuario,
+            "productos": productos_sanitizados,
+            "usuarios": usuarios_admin_lista,
+            "solicitudes_ids": solicitudes_ids,
+            "anuncios_mercado": anuncios_mercado,
+            "anuncios_json": json.dumps(anuncios_mercado, ensure_ascii=False),
+            "liquidaciones": liquidaciones_pendientes,
+            "ventas_detalle": ventas_detalle,
+            "ventas_pendientes": ventas_pendientes,
+            "mis_ventas_socio": mis_ventas_socio,
+            "resumen_caja_hoy": resumen_caja_hoy,
+            "bitacora": bitacora_lista,
+            "mi_garaje": mi_garaje,
+            "mi_taller": mi_taller,
+            "talleres_directorio": talleres_directorio,
+            "solicitudes_urgentes": solicitudes_urgentes,
+            "diagnosticos_foro": diagnosticos_foro,
+            "whatsapp_mostrador": WHATSAPP_MOSTRADOR,
+            "mis_strikes": strikes_map.get(usuario.id, 0) if usuario else 0,
+            "og_meta": og_meta,
+        },
+        )
+            
