@@ -725,4 +725,261 @@ def vista_mostrador(
             "og_meta": og_meta,
         },
         )
-            
+@app.post("/auth/login")
+def login(
+    request: Request,
+    usuario: str = Form(...),
+    contrasena: str = Form(...),
+    db: Session = Depends(database.get_db),
+):
+    ahora_ts = datetime.now(timezone.utc).timestamp()
+    _limpiar_rate_limit_si_crece(INTENTOS_LOGIN_FALLIDOS, 300, ahora_ts)
+    ip_cliente = (
+        request.headers.get("x-forwarded-for")
+        or (request.client.host if request.client else "anon")
+    ).split(",")[0].strip()
+    clave_intento = f"{ip_cliente}:{usuario.strip().lower()[:60]}"
+    recientes = [t for t in INTENTOS_LOGIN_FALLIDOS.get(clave_intento, []) if ahora_ts - t < 300]
+    INTENTOS_LOGIN_FALLIDOS[clave_intento] = recientes
+    if len(recientes) >= 5:
+        return RedirectResponse(
+            url="/mostrador?error=Demasiados+intentos.+Espera+5+minutos+e+intenta+de+nuevo",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    identificador = usuario.strip().lstrip("@").lower()
+    user = (
+        db.query(models.Usuario)
+        .filter(
+            (func.lower(models.Usuario.usuario) == identificador)
+            | (models.Usuario.telefono_celular == usuario.strip())
+        )
+        .first()
+    )
+    if not user or not security.verificar_password(contrasena.strip(), user.contrasena_hash):
+        INTENTOS_LOGIN_FALLIDOS.setdefault(clave_intento, []).append(ahora_ts)
+        return RedirectResponse(
+            url="/mostrador?error=Usuario+o+clave+incorrectos",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    INTENTOS_LOGIN_FALLIDOS.pop(clave_intento, None)
+    token = security.crear_token_acceso(data={"sub": user.usuario}, usuario=user)
+    response = RedirectResponse(
+        url="/mostrador?msg=Bienvenido+de+nuevo", status_code=status.HTTP_303_SEE_OTHER
+    )
+    response.set_cookie(
+        key="access_token",
+        value=f"Bearer {token}",
+        httponly=True,
+        secure=security.es_entorno_seguro(request),
+        samesite="lax",
+        max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    return response
+
+
+@app.post("/auth/registro")
+def registrar_usuario_publico(
+    request: Request,
+    nombre: str = Form(...),
+    usuario: str = Form(...),
+    telefono_celular: str = Form(...),
+    contrasena: str = Form(...),
+    solicitar_especial: str = Form(None),
+    db: Session = Depends(database.get_db),
+):
+    user_norm = re.sub(r"[^a-z0-9._-]", "", usuario.strip().lower())[:60]
+    tel_limpio = re.sub(r"[^\d+]", "", telefono_celular.strip())[:25]
+    if len(user_norm) < 3:
+        return RedirectResponse(
+            url="/mostrador?error=El+usuario+debe+tener+al+menos+3+caracteres",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if len(contrasena) < 8:
+        return RedirectResponse(
+            url="/mostrador?error=La+contraseña+debe+tener+mínimo+8+caracteres",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if len(re.sub(r"\D", "", tel_limpio)) < 10:
+        return RedirectResponse(
+            url="/mostrador?error=Ingresa+un+número+celular+válido+a+10+dígitos",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if db.query(models.Usuario).filter(models.Usuario.usuario == user_norm).first():
+        return RedirectResponse(
+            url="/mostrador?error=Ese+nombre+de+usuario+ya+está+en+uso",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    nuevo_usuario = models.Usuario(
+        nombre=nombre.strip()[:120],
+        usuario=user_norm,
+        contrasena_hash=security.obtener_password_hash(contrasena),
+        rol=models.RolEnum.Publico_General,
+        telefono_celular=tel_limpio,
+    )
+    db.add(nuevo_usuario)
+    db.commit()
+    db.refresh(nuevo_usuario)
+    if solicitar_especial == "si":
+        db.add(
+            models.BitacoraAuditoria(
+                usuario_id=nuevo_usuario.id, accion_realizada="SOLICITUD_VERIFICACION_ESPECIAL"
+            )
+        )
+        db.commit()
+    token = security.crear_token_acceso(data={"sub": nuevo_usuario.usuario}, usuario=nuevo_usuario)
+    response = RedirectResponse(
+        url="/mostrador?msg=Cuenta+creada+exitosamente", status_code=status.HTTP_303_SEE_OTHER
+    )
+    response.set_cookie(
+        key="access_token",
+        value=f"Bearer {token}",
+        httponly=True,
+        secure=security.es_entorno_seguro(request),
+        samesite="lax",
+        max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    return response
+
+
+@app.get("/auth/logout")
+def logout():
+    response = RedirectResponse(url="/mostrador", status_code=status.HTTP_303_SEE_OTHER)
+    response.delete_cookie("access_token")
+    return response
+@app.post("/usuarios/aprobar/{user_id}")
+def aprobar_usuario(
+    user_id: int,
+    nuevo_rol: str = Form(...),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    user_target = db.query(models.Usuario).filter(models.Usuario.id == user_id).first()
+    if not user_target:
+        return RedirectResponse(
+            url="/mostrador?tab=afiliados&error=Usuario+no+encontrado",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if nuevo_rol in ["Vendedor", "Mecanico", "Administrador", "Publico_General"]:
+        user_target.rol = getattr(models.RolEnum, nuevo_rol)
+    db.query(models.BitacoraAuditoria).filter(
+        models.BitacoraAuditoria.usuario_id == user_target.id,
+        models.BitacoraAuditoria.accion_realizada == "SOLICITUD_VERIFICACION_ESPECIAL",
+    ).delete()
+    db.add(
+        models.BitacoraAuditoria(
+            usuario_id=admin.id,
+            accion_realizada=f"[ROL] Asignación de rol {nuevo_rol} a @{user_target.usuario}",
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=afiliados&msg=Rol+actualizado", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@app.post("/usuarios/reset-password/{user_id}")
+def resetear_password_admin(
+    user_id: int,
+    nueva_clave: str = Form(...),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    if len(nueva_clave.strip()) < 8:
+        return RedirectResponse(
+            url="/mostrador?tab=afiliados&error=La+clave+temporal+debe+tener+mínimo+8+caracteres",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    user_target = db.query(models.Usuario).filter(models.Usuario.id == user_id).first()
+    if user_target:
+        user_target.contrasena_hash = security.obtener_password_hash(nueva_clave.strip())
+        db.add(
+            models.BitacoraAuditoria(
+                usuario_id=admin.id,
+                accion_realizada=f"[SEGURIDAD] Reseteo de contraseña a @{user_target.usuario}",
+            )
+        )
+        db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=afiliados&msg=Contraseña+temporal+asignada",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/auth/cambiar-clave")
+def cambiar_clave_propia(
+    request: Request,
+    clave_actual: str = Form(...),
+    nueva_clave: str = Form(...),
+    confirmar_clave: str = Form(...),
+    db: Session = Depends(database.get_db),
+    usuario: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not usuario:
+        return RedirectResponse(
+            url="/mostrador?error=Inicia+sesion+primero", status_code=status.HTTP_303_SEE_OTHER
+        )
+    if not security.verificar_password(clave_actual, usuario.contrasena_hash):
+        return RedirectResponse(
+            url="/mostrador?error=La+clave+actual+es+incorrecta",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    nueva_limpia = nueva_clave.strip()
+    if len(nueva_limpia) < 8:
+        return RedirectResponse(
+            url="/mostrador?error=La+nueva+clave+debe+tener+al+menos+8+caracteres",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if nueva_limpia != confirmar_clave.strip():
+        return RedirectResponse(
+            url="/mostrador?error=Las+nuevas+claves+no+coinciden",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    usuario.contrasena_hash = security.obtener_password_hash(nueva_limpia)
+    db.add(
+        models.BitacoraAuditoria(
+            usuario_id=usuario.id,
+            accion_realizada=f"[SEGURIDAD] @{usuario.usuario} actualizó su propia contraseña",
+        )
+    )
+    db.commit()
+    nuevo_token = security.crear_token_acceso(data={"sub": usuario.usuario}, usuario=usuario)
+    resp = RedirectResponse(
+        url="/mostrador?msg=Clave+actualizada+correctamente", status_code=status.HTTP_303_SEE_OTHER
+    )
+    resp.set_cookie(
+        key="access_token",
+        value=f"Bearer {nuevo_token}",
+        httponly=True,
+        secure=security.es_entorno_seguro(request),
+        samesite="lax",
+        max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    return resp
+
+
+@app.post("/usuarios/quitar-strikes/{user_id}")
+def quitar_strikes_admin(
+    user_id: int,
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    db.query(models.BitacoraAuditoria).filter(
+        models.BitacoraAuditoria.usuario_id == user_id,
+        models.BitacoraAuditoria.accion_realizada == "INCUMPLIMIENTO_SUBASTA",
+    ).delete()
+    db.add(
+        models.BitacoraAuditoria(
+            usuario_id=admin.id,
+            accion_realizada=f"[SUBASTA] Strikes limpiados al usuario #{user_id}",
+        )
+    )
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=afiliados&msg=Strikes+restablecidos",
+        status_code=status.HTTP_303_SEE_OTHER,
+        )
+    
