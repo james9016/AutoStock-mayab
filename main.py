@@ -126,7 +126,6 @@ def get_manifest():
         }
     )
 
-
 @app.get("/static/sw.js")
 def get_serviceworker():
     ruta = os.path.join(os.path.dirname(__file__), "static", "sw.js")
@@ -214,7 +213,6 @@ def subir_archivo_a_storage(data_url: str, carpeta: str) -> str | None:
     except Exception as e:
         print(f"[STORAGE ERROR] No se pudo subir archivo: {e}")
     return None
-
 
 def subir_fotos_a_storage(url_imagen_raw: str | None, carpeta: str, limite: int) -> list[str]:
     if not url_imagen_raw:
@@ -353,7 +351,7 @@ def vista_mostrador(
         .all()
     )
     strikes_map = {uid: cnt for uid, cnt in strikes_regs}
-      productos_sanitizados = []
+    productos_sanitizados = []
     for prod in productos_raw:
         precio_publico = a_decimal(prod.precio_sugerido)
         costo_dueno = a_decimal(prod.precio_real)
