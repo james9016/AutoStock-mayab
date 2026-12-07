@@ -178,4 +178,126 @@ class HistorialVenta(Base):
 
     producto = relationship("Producto", back_populates="ventas")
     vendedor = relationship("Usuario", back_populates="ventas")
+    class ListaEspera(Base):
+    __tablename__ = "lista_espera"
+
+    id = Column(Integer, primary_key=True, index=True)
+    refaccion_buscada = Column(String(200), nullable=False)
+    vendedor_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    fecha_registro = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    vendedor = relationship("Usuario", back_populates="lista_espera")
+
+
+class BitacoraAuditoria(Base):
+    __tablename__ = "bitacora_auditoria"
+    __table_args__ = (
+        Index("ix_bitacora_usuario_accion", "usuario_id", "accion_realizada"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    accion_realizada = Column(String(500), nullable=False)
+    fecha_hora = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    usuario = relationship("Usuario", back_populates="auditorias")
+
+
+class AnuncioMercado(Base):
+    __tablename__ = "anuncios_mercado"
+    __table_args__ = (
+        CheckConstraint("precio >= 0", name="ck_anuncio_precio_no_negativo"),
+        CheckConstraint("puja_actual >= 0", name="ck_anuncio_puja_no_negativa"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    titulo = Column(String(160), nullable=False, index=True)
+    categoria = Column(
+        Enum(
+            CategoriaMercadoEnum,
+            native_enum=False,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        index=True,
+    )
+    precio = Column(Numeric(12, 2), nullable=False, default=0)
+    descripcion = Column(String(2000), nullable=False)
+    zona_cancun = Column(String(120), nullable=False, default="Cancún Centro")
+    mostrar_whatsapp = Column(Boolean, default=True, nullable=False)
+    url_imagen = Column(String, nullable=True)
+    vendido = Column(Boolean, default=False, nullable=False, index=True)
+    es_subasta = Column(Boolean, default=False, nullable=False, index=True)
+    subasta_fin = Column(DateTime(timezone=True), nullable=True)
+    puja_actual = Column(Numeric(12, 2), default=0, nullable=False)
+    ganador_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    fecha_publicacion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    autor = relationship("Usuario", back_populates="anuncios", foreign_keys=[usuario_id])
+    ganador = relationship("Usuario", foreign_keys=[ganador_id])
+    pujas = relationship(
+        "PujaSubasta", back_populates="anuncio", cascade="all, delete-orphan"
+    )
+    mensajes = relationship(
+        "MensajeMercado", back_populates="anuncio", cascade="all, delete-orphan"
+    )
+
+
+class PujaSubasta(Base):
+    __tablename__ = "pujas_subasta"
+    __table_args__ = (CheckConstraint("monto > 0", name="ck_puja_monto_positivo"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    anuncio_id = Column(
+        Integer, ForeignKey("anuncios_mercado.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    monto = Column(Numeric(12, 2), nullable=False)
+    fecha_puja = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    anuncio = relationship("AnuncioMercado", back_populates="pujas")
+
+
+class MensajeMercado(Base):
+    __tablename__ = "mensajes_mercado"
+    __table_args__ = (
+        Index("ix_mensajes_hilo", "anuncio_id", "remitente_id", "destinatario_id"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    anuncio_id = Column(
+        Integer, ForeignKey("anuncios_mercado.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    remitente_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    destinatario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    texto = Column(String(500), nullable=False)
+    leido = Column(Boolean, default=False, nullable=False, index=True)
+    fecha_envio = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    anuncio = relationship("AnuncioMercado", back_populates="mensajes")
     
