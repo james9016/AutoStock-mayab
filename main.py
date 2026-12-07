@@ -1354,7 +1354,7 @@ def rechazar_venta_pendiente(
 
 
 @app.post("/ventas/devolver/{venta_id}")
-def devolver_venta(
+    def devolver_venta(
     venta_id: int,
     db: Session = Depends(database.get_db),
     admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
@@ -1397,7 +1397,7 @@ def devolver_venta(
         url="/mostrador?tab=ventas&msg=Devolución+procesada+y+stock+restaurado",
         status_code=status.HTTP_303_SEE_OTHER,
 )
- @app.post("/liquidaciones/procesar/{dueno_id}")
+@app.post("/liquidaciones/procesar/{dueno_id}")
 def procesar_liquidacion(
     dueno_id: int,
     ids_ventas: str = Form(""),
@@ -1516,7 +1516,7 @@ def exportar_inventario_excel(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers=headers,
     )
- @app.get("/inventario/reporte/pdf", response_class=HTMLResponse)
+@app.get("/inventario/reporte/pdf", response_class=HTMLResponse)
 def exportar_inventario_pdf(
     dueno_id: str = "todos",
     db: Session = Depends(database.get_db),
@@ -1689,7 +1689,7 @@ def eliminar_auto_garaje(
 
 
 @app.post("/mercado/publicar")
-def publicar_en_mercado(
+    def publicar_en_mercado(
     titulo: str = Form(...),
     categoria: str = Form(...),
     precio: float = Form(...),
@@ -1794,7 +1794,7 @@ def pujar_subasta(
 
 
 @app.post("/mercado/subasta-incumplida/{anuncio_id}")
-def subasta_incumplida(
+    def subasta_incumplida(
     anuncio_id: int,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
@@ -1911,7 +1911,7 @@ def marcar_anuncio_vendido(
 
 
 @app.post("/mercado/eliminar/{anuncio_id}")
-def eliminar_anuncio_mercado(
+    def eliminar_anuncio_mercado(
     anuncio_id: int,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
@@ -1927,7 +1927,7 @@ def eliminar_anuncio_mercado(
         url="/mostrador?tab=mercado&msg=Publicación+eliminada",
         status_code=status.HTTP_303_SEE_OTHER,
         )
-    @app.get("/mercado/mensajes/bandeja")
+@app.get("/mercado/mensajes/bandeja")
 def bandeja_mensajes_mercado(
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
