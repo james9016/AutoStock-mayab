@@ -177,8 +177,8 @@ class HistorialVenta(Base):
     saldo_por_cobrar = Column(Numeric(12, 2), nullable=False)
 
     producto = relationship("Producto", back_populates="ventas")
-    vendedor = relationship("Usuario", back_populates="ventas")
-    class ListaEspera(Base):
+    vendedor = relationship("Usuario", back_populates="ventas") 
+class ListaEspera(Base):
     __tablename__ = "lista_espera"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -300,7 +300,7 @@ class MensajeMercado(Base):
     )
 
     anuncio = relationship("AnuncioMercado", back_populates="mensajes")
-   class GarajeUsuario(Base):
+class GarajeUsuario(Base):
     __tablename__ = "garaje_usuarios"
 
     id = Column(Integer, primary_key=True, index=True)
