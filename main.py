@@ -40,7 +40,6 @@ INTENTOS_LOGIN_FALLIDOS: dict[str, list[float]] = {}
 INTENTOS_PIN_FALLIDOS: dict[int, list[float]] = {}
 MAX_ENTRADAS_RATE_LIMIT = 5000
 
-
 def _limpiar_rate_limit_si_crece(diccionario: dict, ventana_seg: int, ahora_ts: float):
     if len(diccionario) > MAX_ENTRADAS_RATE_LIMIT:
         expiradas = [
@@ -51,10 +50,8 @@ def _limpiar_rate_limit_si_crece(diccionario: dict, ventana_seg: int, ahora_ts: 
         for k in expiradas:
             diccionario.pop(k, None)
 
-
 def ahora_utc() -> datetime:
     return datetime.now(timezone.utc)
-
 
 def a_utc_aware(dt: datetime | None) -> datetime | None:
     if not dt:
@@ -69,7 +66,6 @@ def formatear_cancun(dt: datetime | None, fmt: str = "%d/%m/%Y %H:%M") -> str:
     if not aware:
         return "Reciente"
     return aware.astimezone(TZ_CANCUN).strftime(fmt)
-
 
 def a_decimal(valor, default: str = "0.00") -> Decimal:
     if valor is None:
@@ -92,7 +88,6 @@ def _es_origen_valido(request: Request) -> bool:
     parsed = urllib.parse.urlparse(fuente)
     return (parsed.hostname or "").lower() == host
 
-
 @app.middleware("http")
 async def agregar_cabeceras_seguridad(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
@@ -108,7 +103,6 @@ async def agregar_cabeceras_seguridad(request: Request, call_next):
     if security.es_entorno_seguro(request):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
-
 
 @app.get("/static/manifest.json")
 def get_manifest():
@@ -135,7 +129,6 @@ def get_serviceworker():
         "self.addEventListener('fetch', () => {});", media_type="application/javascript"
     )
 
-
 @app.on_event("startup")
 def on_startup():
     import seed
@@ -147,13 +140,11 @@ def on_startup():
     finally:
         db.close()
 
-
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 if os.path.exists(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 templates = Jinja2Templates(directory="templates")
-
 
 @app.get("/api/vehiculos.json")
 def obtener_catalogo_vehiculos():
@@ -236,7 +227,6 @@ def subir_fotos_a_storage(url_imagen_raw: str | None, carpeta: str, limite: int)
 
 async def enviar_alerta_whatsapp_task(telefono: str, producto_id: int, nombre_pieza: str):
     print(f"[NOTIFICACION] Afiliado ({telefono}): Refacción #{producto_id} ({nombre_pieza}) vendida.")
-
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/mostrador", response_class=HTMLResponse)
@@ -2318,25 +2308,6 @@ async def generar_pdf_cotizacion(
         headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
         )
     
-@app.post("/urgente/cerrar/{sol_id}")
-def cerrar_solicitud_urgente(
-    sol_id: int,
-    db: Session = Depends(database.get_db),
-    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
-):
-    if not u:
-        return RedirectResponse(
-            url="/mostrador?tab=mercado&sub=busco", status_code=status.HTTP_303_SEE_OTHER
-        )
-    rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
-    sol = db.query(models.SolicitudUrgente).filter(models.SolicitudUrgente.id == sol_id).first()
-    if sol and (sol.usuario_id == u.id or rol_u == "Administrador"):
-        sol.resuelto = True
-        db.commit()
-    return RedirectResponse(
-        url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+marcada+como+conseguida",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
 @app.post("/diagnostico/crear")
 def crear_diagnostico_foro(
     vehiculo: str = Form(...),
