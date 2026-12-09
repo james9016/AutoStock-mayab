@@ -406,7 +406,7 @@ def vista_mostrador(
             "tiene_descuento_taller": tiene_descuento_taller,
             "dueno_id": prod.dueno_id if es_operador else None,
             "dueno_nombre": (dueno_obj.nombre if dueno_obj else "Bodega") if es_operador else "",
-            "precio_real": float(costo_dueno) if es_admin else None,
+            "precio_real": float(costo_dueno) if es_operador else None,
             "precio_afiliado": float(tarifa_afiliado) if es_admin else None,
             "precio_taller": float(tarifa_taller) if es_admin else None,
             "ubicacion_fisica": prod.ubicacion_fisica
