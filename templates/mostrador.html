@@ -576,7 +576,7 @@
                                 <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
                                     <div>
                                         {% if p.tiene_descuento_taller %}
-                                            <span class="etiqueta-precio-taller block text-[9px] text-emerald-600 font-extrabold uppercase">Precio Taller</span>
+                                            <span class="etiqueta-precio-taller block text-[9px] text-emerald-600 font-extrabold uppercase">{{ 'Tarifa Socio' if es_vendedor else 'Precio Taller' }}</span>
                                             <span class="precio-dinamico text-sm sm:text-base font-black text-emerald-700" data-precio-base="{{ p.precio_sugerido }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
                                         {% else %}
                                             <span class="precio-dinamico text-sm sm:text-base font-black text-slate-900" data-precio-base="{{ p.precio_sugerido }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
