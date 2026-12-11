@@ -1,17 +1,26 @@
 import os
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import declarative_base, sessionmaker
 
-servidor = os.getenv("DB_HOST", "aws-1-us-west-2" + ".pooler" + ".supabase" + ".com")
+DB_HOST = os.getenv("DB_HOST", "").strip()
+DB_USER = os.getenv("DB_USER", "").strip()
+DB_PASSWORD = os.getenv("DB_PASSWORD", "").strip()
+DB_PORT = int(os.getenv("DB_PORT", 5432))
+DB_NAME = os.getenv("DB_NAME", "postgres").strip()
+
+if not (DB_HOST and DB_USER and DB_PASSWORD):
+    raise RuntimeError(
+        "CRÍTICO: Faltan variables obligatorias de base de datos (DB_HOST, DB_USER o DB_PASSWORD)."
+    )
 
 url_conexion = URL.create(
     drivername="postgresql",
-    username=os.getenv("DB_USER", "postgres.grnqhgctjjahvhkjckxa"),
-    password=os.getenv("DB_PASSWORD"),
-    host=servidor,
-    port=int(os.getenv("DB_PORT", 5432)),
-    database=os.getenv("DB_NAME", "postgres")
+    username=DB_USER,
+    password=DB_PASSWORD,
+    host=DB_HOST,
+    port=DB_PORT,
+    database=DB_NAME,
 )
 
 engine = create_engine(
@@ -21,7 +30,7 @@ engine = create_engine(
     max_overflow=10,
     pool_timeout=30,
     pool_pre_ping=True,
-    pool_recycle=300
+    pool_recycle=300,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -33,4 +42,4 @@ def get_db():
         yield db
     finally:
         db.close()
-        
+
