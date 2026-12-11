@@ -254,7 +254,7 @@ class AnuncioMercado(Base):
     mensajes = relationship(
         "MensajeMercado", back_populates="anuncio", cascade="all, delete-orphan"
     )
-    class PujaSubasta(Base):
+class PujaSubasta(Base):
     __tablename__ = "pujas_subasta"
     __table_args__ = (CheckConstraint("monto > 0", name="ck_puja_monto_positivo"),)
 
