@@ -8,7 +8,6 @@ from sqlalchemy import (
     DateTime,
     DDL,
     Enum,
-    Float,
     ForeignKey,
     Index,
     Integer,
@@ -58,8 +57,6 @@ class CategoriaMercadoEnum(str, enum.Enum):
     herramientas = "Herramientas y Equipo de Taller"
     rines_llantas = "Rines, Llantas y Accesorios"
     otros = "Otros"
-
-
 class Usuario(Base):
     __tablename__ = "usuarios"
 
@@ -149,8 +146,6 @@ class ImagenesPieza(Base):
     url_imagen = Column(String, nullable=False)
 
     producto = relationship("Producto", back_populates="imagenes")
-
-
 class HistorialVenta(Base):
     __tablename__ = "historial_ventas"
     __table_args__ = (
@@ -167,7 +162,7 @@ class HistorialVenta(Base):
         Integer, ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     fecha_venta = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
     )
     estado_venta = Column(Enum(EstadoVentaEnum, native_enum=False), nullable=False, index=True)
     precio_costo_dueno = Column(Numeric(12, 2), nullable=False)
@@ -177,7 +172,9 @@ class HistorialVenta(Base):
     saldo_por_cobrar = Column(Numeric(12, 2), nullable=False)
 
     producto = relationship("Producto", back_populates="ventas")
-    vendedor = relationship("Usuario", back_populates="ventas") 
+    vendedor = relationship("Usuario", back_populates="ventas")
+
+
 class ListaEspera(Base):
     __tablename__ = "lista_espera"
 
@@ -197,6 +194,7 @@ class BitacoraAuditoria(Base):
     __tablename__ = "bitacora_auditoria"
     __table_args__ = (
         Index("ix_bitacora_usuario_accion", "usuario_id", "accion_realizada"),
+        Index("ix_bitacora_accion_usuario", "accion_realizada", "usuario_id"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -256,9 +254,7 @@ class AnuncioMercado(Base):
     mensajes = relationship(
         "MensajeMercado", back_populates="anuncio", cascade="all, delete-orphan"
     )
-
-
-class PujaSubasta(Base):
+    class PujaSubasta(Base):
     __tablename__ = "pujas_subasta"
     __table_args__ = (CheckConstraint("monto > 0", name="ck_puja_monto_positivo"),)
 
@@ -300,6 +296,8 @@ class MensajeMercado(Base):
     )
 
     anuncio = relationship("AnuncioMercado", back_populates="mensajes")
+
+
 class GarajeUsuario(Base):
     __tablename__ = "garaje_usuarios"
 
@@ -328,8 +326,8 @@ class PerfilTaller(Base):
     nombre_taller = Column(String(150), nullable=False)
     colonia_region = Column(String(150), nullable=False)
     especialidad = Column(String(100), nullable=False, default="Mecánica General")
-    margen_porcentaje = Column(Float, nullable=False, default=15.0)
-    pin_seguridad = Column(String(4), nullable=False, default="1234")
+    margen_porcentaje = Column(Numeric(6, 2), nullable=False, default=15.00)
+    pin_hash = Column(String(255), nullable=True)
     logo_taller = Column(String, nullable=True)
 
     usuario = relationship("Usuario", back_populates="perfil_taller")
@@ -420,4 +418,3 @@ event.listen(
     "after_create",
     DDL("ALTER SEQUENCE productos_id_seq RESTART WITH 1000;").execute_if(dialect="postgresql"),
     )
-
