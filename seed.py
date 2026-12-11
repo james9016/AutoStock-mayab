@@ -940,24 +940,34 @@ RANGOS_MODELOS_MX = {
 
 GRUPOS_ANOS = [str(anio) for anio in range(2026, 1966, -1)]
 
-
 def seed_database(db: Session):
-    """Inicializa el Administrador raíz de forma segura"""
+    """Inicializa el Administrador raíz de forma segura sin contraseñas hardcodeadas."""
     try:
         admin = db.query(models.Usuario).filter(models.Usuario.usuario == "admin").first()
         if not admin:
-            password_segura = os.getenv("ADMIN_INITIAL_PASSWORD", "AdminCorp2026*")
+            env_actual = os.getenv("ENV", "production").strip().lower()
+            password_segura = os.getenv("ADMIN_INITIAL_PASSWORD", "").strip()
+            if not password_segura:
+                if env_actual != "development":
+                    raise RuntimeError(
+                        "CRÍTICO: Define ADMIN_INITIAL_PASSWORD antes de inicializar la base de datos en producción."
+                    )
+                password_segura = "AdminDev2026*"
+
             new_admin = models.Usuario(
                 nombre="Administrador General",
                 usuario="admin",
                 contrasena_hash=obtener_password_hash(password_segura[:72]),
                 rol=models.RolEnum.Administrador,
-                telefono_celular="+529980000000"
+                telefono_celular="+529980000000",
             )
             db.add(new_admin)
             db.commit()
             print("[SEED] Usuario Administrador raíz creado exitosamente.")
     except Exception as e:
         db.rollback()
+        print(f"[SEED ERROR] Fallo durante la precarga: {str(e)}")
+        raise e
+        
         print(f"[SEED ERROR] Fallo durante la precarga: {str(e)}")
         raise e
