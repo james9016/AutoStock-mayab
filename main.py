@@ -515,6 +515,23 @@ def vista_mostrador(
                 usuarios_map[u_ext.id] = u_ext
 
         if es_admin:
+            inicio_dia_cancun = datetime.now(TZ_CANCUN).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            inicio_dia_utc = inicio_dia_cancun.astimezone(timezone.utc)
+            fin_dia_utc = inicio_dia_utc + timedelta(days=1)
+
+            suma_hoy = (
+                db.query(func.coalesce(func.sum(models.HistorialVenta.precio_venta_publico), 0))
+                .filter(
+                    models.HistorialVenta.estado_venta == models.EstadoVentaEnum.Completada,
+                    models.HistorialVenta.fecha_venta >= inicio_dia_utc,
+                    models.HistorialVenta.fecha_venta < fin_dia_utc,
+                )
+                .scalar()
+            )
+            total_caja_hoy_dec = a_decimal(suma_hoy)
+
             pendientes_raw = (
                 db.query(models.HistorialVenta)
                 .options(selectinload(models.HistorialVenta.producto))
