@@ -686,7 +686,7 @@ def vista_mostrador(
         "title": "AutoStock Mayab - Cancún",
         "description": "Catálogo de refacciones verificadas y mercado automotriz en Cancún, Q. Roo.",
         "image": f"{str(request.base_url).rstrip('/')}/static/logo.png",
-        "url": str(request.url),
+        "url": f"{str(request.base_url).rstrip('/')}{request.url.path}",
     }
     pieza_param = request.query_params.get("pieza", "").strip()
     if pieza_param.isdigit():
