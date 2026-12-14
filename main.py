@@ -1239,8 +1239,6 @@ def procesar_venta_producto(
 
     rol_v = vendedor.rol.value if hasattr(vendedor.rol, "value") else str(vendedor.rol)
     es_admin_v = rol_v == "Administrador"
-    rol_v = vendedor.rol.value if hasattr(vendedor.rol, "value") else str(vendedor.rol)
-    es_admin_v = rol_v == "Administrador"
     ahora = ahora_utc()
     f_ap = a_utc_aware(prod.apartado_hasta)
     if (
@@ -1256,7 +1254,6 @@ def procesar_venta_producto(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    precio_pub = a_decimal(prod.precio_sugerido)
     precio_pub = a_decimal(prod.precio_sugerido)
     costo_dueno = a_decimal(prod.precio_real)
     ganancia = max(Decimal("0.00"), precio_pub - costo_dueno)
