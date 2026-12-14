@@ -4035,7 +4035,7 @@
             if (!cont || !hid) return;
             cont.innerHTML = tagsCompatExtra.map((t, idx) => `
                 <span class="bg-slate-800 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5">
-                    ${t} <button type="button" onclick="tagsCompatExtra.splice(${idx}, 1); renderizarTagsCompat();" class="text-orange-400 font-black">&times;</button>
+                    ${escaparHTML(t)} <button type="button" onclick="tagsCompatExtra.splice(${idx}, 1); renderizarTagsCompat();" class="text-orange-400 font-black">&times;</button>
                 </span>
             `).join('');
             hid.value = tagsCompatExtra.join(' / ');
