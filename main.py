@@ -76,17 +76,20 @@ def a_decimal(valor, default: str = "0.00") -> Decimal:
         return Decimal(str(valor).strip()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     except (InvalidOperation, ValueError):
         return Decimal(default)
+DUMMY_HASH = "$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.5g5.5g5.5g5.5g5.5g5.5g5."
+
 def _es_origen_valido(request: Request) -> bool:
-    host = (request.headers.get("host") or "").split(":")[0].lower()
-    if not host:
+    host_header = (request.headers.get("host") or "").lower()
+    if not host_header:
         return False
     origin = request.headers.get("origin")
     referer = request.headers.get("referer")
     fuente = origin or referer
     if not fuente:
-        return not bool(request.cookies.get("access_token"))
+        return request.headers.get("x-requested-with") == "XMLHttpRequest"
     parsed = urllib.parse.urlparse(fuente)
-    return (parsed.hostname or "").lower() == host
+    netloc = (parsed.netloc or "").lower()
+    return netloc == host_header and parsed.scheme in ("http", "https")
 
 @app.middleware("http")
 async def agregar_cabeceras_seguridad(request: Request, call_next):
