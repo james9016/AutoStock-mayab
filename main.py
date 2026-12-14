@@ -1939,7 +1939,6 @@ def editar_anuncio_mercado(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-
 @app.post("/mercado/vendido/{anuncio_id}")
 def marcar_anuncio_vendido(
     anuncio_id: int,
@@ -1957,7 +1956,6 @@ def marcar_anuncio_vendido(
         url="/mostrador?tab=mercado&msg=Anuncio+marcado+como+vendido",
         status_code=status.HTTP_303_SEE_OTHER,
     )
-
 
 @app.post("/mercado/eliminar/{anuncio_id}")
 def eliminar_anuncio_mercado(
@@ -2025,7 +2023,6 @@ def bandeja_mensajes_mercado(
                 "fecha": formatear_cancun(m.fecha_envio, "%d/%m %H:%M"),
             }
     return JSONResponse({"ok": True, "hilos": list(hilos.values()), "no_leidos": no_leidos})
-
 
 @app.get("/mercado/mensajes/hilo/{anuncio_id}/{otro_id}")
 def obtener_hilo_mercado(
@@ -2281,7 +2278,6 @@ def marcar_diagnostico_solucionado(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-
 @app.post("/diagnostico/eliminar/{foro_id}")
 def eliminar_diagnostico_foro(
     foro_id: int,
@@ -2297,23 +2293,27 @@ def eliminar_diagnostico_foro(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 @app.post("/cotizacion/pdf")
-async def generar_pdf_cotizacion(
-    request: Request,
+def generar_pdf_cotizacion(
+    data: dict,
     db: Session = Depends(database.get_db),
     u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor", "Mecanico"])),
 ):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
     from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-    data = await request.json()
-    items = data.get("items", [])
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="Payload JSON inválido")
+
+    items = data.get("items") or data.get("partidas") or []
     if not isinstance(items, list) or len(items) > 50:
         raise HTTPException(status_code=400, detail="Máximo 50 partidas por cotización")
 
     cliente = str(data.get("cliente", "Mostrador Cancún")).strip()[:100] or "Mostrador Cancún"
     vehiculo = str(data.get("vehiculo", "")).strip()[:100]
+    con_iva = bool(data.get("con_iva", False))
+
     nombre_negocio = "AutoStock Mayab - Cancún"
     subtitulo_negocio = "Refacciones Verificadas • Zona Metropolitana Cancún, Q. Roo"
 
@@ -2339,28 +2339,45 @@ async def generar_pdf_cotizacion(
     elementos.append(Spacer(1, 14))
 
     tabla_datos = [["Cant.", "Folio", "Descripción de Refacción", "P. Unitario", "Importe"]]
-    total_general = Decimal("0.00")
+    subtotal_general = Decimal("0.00")
+
     for it in items:
-        cant = max(1, min(999, int(it.get("cantidad", 1))))
-        precio_u = max(Decimal("0.00"), a_decimal(it.get("precio", 0)))
+        if not isinstance(it, dict):
+            continue
+        try:
+            cant = max(1, min(999, int(it.get("cantidad") or it.get("cant") or 1)))
+        except (ValueError, TypeError):
+            cant = 1
+        precio_u = max(Decimal("0.00"), a_decimal(it.get("precio") or it.get("unitario") or 0))
+        nombre_it = str(it.get("nombre") or it.get("desc") or "Refacción").strip()[:80]
         importe = (precio_u * cant).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        total_general += importe
+        subtotal_general += importe
         tabla_datos.append([
             str(cant),
             f"#{html.escape(str(it.get('id', 'MAN')))}",
-            html.escape(str(it.get("nombre", "Refacción")))[:80],
+            html.escape(nombre_it),
             f"${precio_u:,.2f}",
             f"${importe:,.2f}",
         ])
-    tabla_datos.append(["", "", "", "TOTAL MXN:", f"${total_general:,.2f}"])
+
+    if con_iva:
+        iva_monto = (subtotal_general * Decimal("0.16")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_final = subtotal_general + iva_monto
+        tabla_datos.append(["", "", "", "SUBTOTAL:", f"${subtotal_general:,.2f}"])
+        tabla_datos.append(["", "", "", "IVA (16%):", f"${iva_monto:,.2f}"])
+        tabla_datos.append(["", "", "", "TOTAL MXN:", f"${total_final:,.2f}"])
+        fila_inicio_resumen = -3
+    else:
+        tabla_datos.append(["", "", "", "TOTAL MXN:", f"${subtotal_general:,.2f}"])
+        fila_inicio_resumen = -1
 
     t = Table(tabla_datos, colWidths=[45, 55, 250, 85, 85])
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, -2), 0.5, colors.grey),
-        ("FONTNAME", (3, -1), (-1, -1), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, fila_inicio_resumen - 1), 0.5, colors.grey),
+        ("FONTNAME", (3, fila_inicio_resumen), (-1, -1), "Helvetica-Bold"),
         ("BACKGROUND", (3, -1), (-1, -1), colors.HexColor("#f1f5f9")),
     ]))
     elementos.append(t)
@@ -2370,4 +2387,5 @@ async def generar_pdf_cotizacion(
         buffer,
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
-        )
+    )
+    
