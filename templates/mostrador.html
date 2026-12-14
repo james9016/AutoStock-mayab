@@ -1593,7 +1593,7 @@
                     </div>
                     <div>
                         <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">PIN Vista Cliente (4 dígitos)</label>
-                        <input type="text" maxlength="4" pattern="\d{4}" name="pin_seguridad" value="{{ mi_taller.pin_seguridad if mi_taller else '1234' }}" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold text-center tracking-widest">
+                        <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" name="pin_seguridad" placeholder="{{ '•••• (Opcional para cambiar)' if (mi_taller and mi_taller.pin_hash) else 'Define 4 dígitos' }}" {{ '' if (mi_taller and mi_taller.pin_hash) else 'required' }} class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold text-center tracking-widest">
                     </div>
                 </div>
                                 <div>
