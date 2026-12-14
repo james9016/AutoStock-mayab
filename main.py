@@ -1119,7 +1119,13 @@ def editar_producto(
     prod.compatibilidad = compatibilidad.strip()[:300] or None
     prod.ubicacion_fisica = ubicacion_fisica.strip()[:150]
     prod.condicion = condicion.strip()[:180]
-    prod.cantidad_disponible = max(1, cantidad_disponible)
+    dueno_nuevo = db.query(models.Usuario).filter(models.Usuario.id == dueno_id).first()
+    if not dueno_nuevo:
+        return RedirectResponse(
+            url="/mostrador?error=El+afiliado+dueño+seleccionado+no+existe",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    prod.cantidad_disponible = max(0, cantidad_disponible)
     prod.dueno_id = dueno_id
     prod.precio_real = costo_dec
     prod.precio_sugerido = pub_dec
