@@ -1450,11 +1450,12 @@ def procesar_liquidacion(
             models.HistorialVenta.id.in_(ids_lista),
             models.Producto.dueno_id == dueno_id,
             models.HistorialVenta.liquidado_al_dueno == False,
+            models.HistorialVenta.saldo_por_cobrar != Decimal("0.00"),
             models.HistorialVenta.estado_venta.in_(
                 [models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]
             ),
         )
-        .with_for_update()
+        .with_for_update(of=models.HistorialVenta)
         .all()
     )
 
