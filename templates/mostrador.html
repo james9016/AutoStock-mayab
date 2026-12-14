@@ -3740,7 +3740,7 @@
                 card.classList.toggle('hidden', !ok);
             });
         }
-            function abrirDetalleMercado(idAnuncio) {
+        function abrirDetalleMercado(idAnuncio) {
             const a = ANUNCIOS_MAP[String(idAnuncio)];
             if (!a) return;
 
@@ -3770,8 +3770,8 @@
             document.getElementById('detalle-titulo').textContent = a.titulo;
             const precioAct = a.es_subasta ? a.puja_actual : a.precio;
             document.getElementById('detalle-precio').textContent = `$${Number(precioAct).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            document.getElementById('detalle-zona').innerHTML = `<i data-lucide="map-pin" class="w-3.5 h-3.5 text-orange-500"></i> ${a.zona_cancun}`;
-            document.getElementById('detalle-autor').innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i> ${a.autor_nombre}`;
+            document.getElementById('detalle-zona').innerHTML = `<i data-lucide="map-pin" class="w-3.5 h-3.5 text-orange-500"></i> ${escaparHTML(a.zona_cancun)}`;
+            document.getElementById('detalle-autor').innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i> ${escaparHTML(a.autor_nombre)}`;
             document.getElementById('detalle-fecha').textContent = a.fecha;
             document.getElementById('detalle-descripcion').textContent = a.descripcion;
 
