@@ -388,7 +388,11 @@ def vista_mostrador(
             "ano_grupo": prod.ano_grupo,
             "compatibilidad": prod.compatibilidad or "",
             "condicion": prod.condicion or "Original Usada - Excelente",
-            "cantidad_disponible": prod.cantidad_disponible,
+            "cantidad_disponible": (
+                prod.cantidad_disponible
+                if (es_operador or es_mecanico)
+                else (1 if prod.cantidad_disponible > 0 else 0)
+            ),
             "dias_almacen": dias_almacen,
             "apartado": bool(f_ap and f_ap > ahora),
             "precio_publico_original": float(precio_publico),
