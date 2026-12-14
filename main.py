@@ -1580,33 +1580,43 @@ def exportar_inventario_pdf(
         f"<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Inventario AutoStock Mayab</title><style>body{{font-family:Arial,sans-serif;padding:20px;color:#0f172a}}table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}}th,td{{border:1px solid #cbd5e1;padding:7px;text-align:left}}th{{background:#0f172a;color:#fff}}</style></head><body onload='window.print()'><h2>AutoStock Mayab Cancún — {html.escape(titulo_dueno)}</h2><p>Generado: {fecha_gen} (Hora Cancún) | Piezas: {len(productos)} | Valuación Costo: <b>${total_costo:,.2f}</b> | Valuación Público: <b>${total_pub:,.2f}</b></p><table><thead><tr><th>Folio</th><th>Refacción</th><th>Vehículo</th><th>Cant.</th><th>Ubicación</th><th>Costo</th><th>Público</th></tr></thead><tbody>{filas}</tbody></table></body></html>"
     )
 
-
 @app.post("/taller/guardar-perfil")
 def guardar_perfil_taller(
     nombre_taller: str = Form(...),
     colonia_region: str = Form(...),
     especialidad: str = Form("Mecánica General"),
     margen_porcentaje: float = Form(15.0),
-    pin_seguridad: str = Form("1234"),
+    pin_seguridad: str = Form(""),
     logo_taller: str = Form(""),
     db: Session = Depends(database.get_db),
     u: models.Usuario = Depends(security.PermisoRol(["Mecanico", "Administrador"])),
 ):
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
     pin_limpio = re.sub(r"\D", "", pin_seguridad)[:4]
-    if len(pin_limpio) != 4:
+
+    if not perfil and len(pin_limpio) != 4:
         return RedirectResponse(
-            url="/mostrador?error=El+PIN+debe+ser+de+4+dígitos+numéricos",
+            url="/mostrador?error=Debes+definir+un+PIN+numérico+de+4+dígitos",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    if pin_limpio and len(pin_limpio) != 4:
+        return RedirectResponse(
+            url="/mostrador?error=El+PIN+debe+ser+de+exactamente+4+dígitos",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
     url_logo = subir_archivo_a_storage(logo_taller, "talleres") if logo_taller else None
-    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    margen_dec = Decimal(str(max(0.0, min(200.0, margen_porcentaje)))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
     if perfil:
         perfil.nombre_taller = nombre_taller.strip()[:150]
         perfil.colonia_region = colonia_region.strip()[:150]
         perfil.especialidad = especialidad.strip()[:100]
-        perfil.margen_porcentaje = max(0.0, min(200.0, margen_porcentaje))
-        perfil.pin_seguridad = pin_limpio
+        perfil.margen_porcentaje = margen_dec
+        if len(pin_limpio) == 4:
+            perfil.pin_hash = security.obtener_password_hash(pin_limpio)
         if url_logo:
             perfil.logo_taller = url_logo
     else:
@@ -1616,8 +1626,8 @@ def guardar_perfil_taller(
                 nombre_taller=nombre_taller.strip()[:150],
                 colonia_region=colonia_region.strip()[:150],
                 especialidad=especialidad.strip()[:100],
-                margen_porcentaje=max(0.0, min(200.0, margen_porcentaje)),
-                pin_seguridad=pin_limpio,
+                margen_porcentaje=margen_dec,
+                pin_hash=security.obtener_password_hash(pin_limpio),
                 logo_taller=url_logo,
             )
         )
@@ -1628,8 +1638,8 @@ def guardar_perfil_taller(
 
 
 @app.post("/taller/verificar-pin")
-async def verificar_pin_taller(
-    request: Request,
+def verificar_pin_taller(
+    data: dict,
     db: Session = Depends(database.get_db),
     u: models.Usuario = Depends(security.PermisoRol(["Mecanico", "Administrador"])),
 ):
@@ -1643,15 +1653,21 @@ async def verificar_pin_taller(
             status_code=429,
         )
 
-    data = await request.json()
-    pin_ingresado = str(data.get("pin", "")).strip()
+    pin_ingresado = str(data.get("pin", "")).strip() if isinstance(data, dict) else ""
     perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
-    pin_real = perfil.pin_seguridad if perfil else "1234"
-    if pin_ingresado == pin_real:
+    if not perfil or not perfil.pin_hash:
+        return JSONResponse(
+            {"ok": False, "error": "Configura primero tu PIN de 4 dígitos en Mi Taller."},
+            status_code=400,
+        )
+
+    if len(pin_ingresado) == 4 and security.verificar_password(pin_ingresado, perfil.pin_hash):
         INTENTOS_PIN_FALLIDOS.pop(u.id, None)
         return JSONResponse({"ok": True})
+
     INTENTOS_PIN_FALLIDOS.setdefault(u.id, []).append(ahora_ts)
-    return JSONResponse({"ok": False})
+    return JSONResponse({"ok": False, "error": "PIN incorrecto"}, status_code=401)
+        
 @app.post("/auth/foto-perfil")
 def actualizar_foto_perfil(
     foto_perfil: str = Form(""),
