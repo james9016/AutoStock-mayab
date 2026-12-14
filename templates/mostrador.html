@@ -3858,6 +3858,9 @@
             }
 
             acc.innerHTML = html;
+            document.getElementById('btn-chat-mercado-det')?.addEventListener('click', () => {
+                abrirChatMercado(a.id, a.usuario_id, a.autor_nombre, a.titulo);
+            });
             abrirModalPorId('modal-detalle-mercado');
             activarSpinnersFormularios();
         }
