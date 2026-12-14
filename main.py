@@ -746,10 +746,13 @@ def login(
 ):
     ahora_ts = datetime.now(timezone.utc).timestamp()
     _limpiar_rate_limit_si_crece(INTENTOS_LOGIN_FALLIDOS, 300, ahora_ts)
+    ip_directa = request.client.host if request.client else "anon"
+    xff = request.headers.get("x-forwarded-for")
     ip_cliente = (
-        request.headers.get("x-forwarded-for")
-        or (request.client.host if request.client else "anon")
-    ).split(",")[0].strip()
+        xff.split(",")[-1].strip()
+        if (xff and ip_directa in ("127.0.0.1", "::1"))
+        else ip_directa
+    )
     clave_intento = f"{ip_cliente}:{usuario.strip().lower()[:60]}"
     recientes = [t for t in INTENTOS_LOGIN_FALLIDOS.get(clave_intento, []) if ahora_ts - t < 300]
     INTENTOS_LOGIN_FALLIDOS[clave_intento] = recientes
@@ -768,7 +771,9 @@ def login(
         )
         .first()
     )
-    if not user or not security.verificar_password(contrasena.strip(), user.contrasena_hash):
+    hash_a_verificar = user.contrasena_hash if user else DUMMY_HASH
+    password_ok = security.verificar_password(contrasena.strip(), hash_a_verificar)
+    if not user or not password_ok:
         INTENTOS_LOGIN_FALLIDOS.setdefault(clave_intento, []).append(ahora_ts)
         return RedirectResponse(
             url="/mostrador?error=Usuario+o+clave+incorrectos",
@@ -789,7 +794,6 @@ def login(
         max_age=security.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
     return response
-
 
 @app.post("/auth/registro")
 def registrar_usuario_publico(
