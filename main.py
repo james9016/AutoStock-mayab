@@ -2075,16 +2075,22 @@ def obtener_hilo_mercado(
 
 
 @app.post("/mercado/mensajes/enviar")
-async def enviar_mensaje_mercado(
-    request: Request,
+def enviar_mensaje_mercado(
+    data: dict,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
 ):
     if not u:
         return JSONResponse({"ok": False}, status_code=401)
-    data = await request.json()
-    anuncio_id = int(data.get("anuncio_id", 0))
-    dest_id = int(data.get("destinatario_id", 0))
+    if not isinstance(data, dict):
+        return JSONResponse({"ok": False, "error": "Payload inválido"}, status_code=400)
+
+    try:
+        anuncio_id = int(data.get("anuncio_id", 0))
+        dest_id = int(data.get("destinatario_id", 0))
+    except (ValueError, TypeError):
+        return JSONResponse({"ok": False, "error": "IDs inválidos"}, status_code=400)
+
     texto = str(data.get("texto", "")).strip()[:500]
     if not texto or dest_id == u.id:
         return JSONResponse({"ok": False}, status_code=400)
@@ -2093,7 +2099,6 @@ async def enviar_mensaje_mercado(
     if not anuncio:
         return JSONResponse({"ok": False, "error": "Anuncio no encontrado"}, status_code=404)
 
-    # Solo se permite iniciar conversación con el dueño del anuncio, o que el dueño responda a un interesado
     if u.id != anuncio.usuario_id and dest_id != anuncio.usuario_id:
         return JSONResponse({"ok": False, "error": "Destinatario no válido"}, status_code=403)
 
@@ -2108,6 +2113,7 @@ async def enviar_mensaje_mercado(
     )
     db.commit()
     return JSONResponse({"ok": True})
+
 @app.post("/urgente/crear")
 def crear_solicitud_urgente(
     titulo: str = Form(...),
@@ -2139,7 +2145,6 @@ def crear_solicitud_urgente(
         url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+publicada",
         status_code=status.HTTP_303_SEE_OTHER,
     )
-
 
 @app.post("/urgente/responder/{sol_id}")
 def responder_solicitud_urgente(
