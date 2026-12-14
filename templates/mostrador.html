@@ -3820,7 +3820,7 @@
             const acc = document.getElementById('detalle-acciones-usuario');
             let html = '';
             if (!USUARIO_ID) {
-                html += `<button type="button" onclick="cerrarModalActivo(); abrirModalPorId('modal-login')" class="w-full bg-slate-900 text-orange-400 font-extrabold py-3 rounded-xl text-xs uppercase">Inicia sesión para enviar mensaje o pujar</button>`;
+                html += `<button type="button" id="btn-chat-mercado-det" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
             } else if (USUARIO_ID !== a.usuario_id && !a.vendido) {
                 html += `<button type="button" onclick="abrirChatMercado(${a.id}, ${a.usuario_id}, '${escaparHTML(a.autor_nombre)}', '${escaparHTML(a.titulo)}')" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
                 const telAutor = (a.autor_telefono || '').replace(/\D/g, '');
