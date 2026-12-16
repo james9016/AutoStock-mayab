@@ -968,6 +968,3 @@ def seed_database(db: Session):
         db.rollback()
         print(f"[SEED ERROR] Fallo durante la precarga: {str(e)}")
         raise e
-        
-        print(f"[SEED ERROR] Fallo durante la precarga: {str(e)}")
-        raise e
