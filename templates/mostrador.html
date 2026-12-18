@@ -1654,12 +1654,16 @@
     </div>
     {% endif %}
      <!-- MODAL DETALLE DE REFACCIÓN (AL TOCAR TARJETA DEL CATÁLOGO) -->
-     <div id="modal-detalle-pieza" class="fixed inset-0 bg-slate-950/80 hidden z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) cerrarModalActivo()">
-        <div class="bg-white w-full max-w-lg lg:max-w-4xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col lg:flex-row">
-            <div class="relative bg-slate-900 lg:w-1/2 flex flex-col justify-center">
-                <button type="button" onclick="cerrarModalActivo()" class="absolute top-3 right-3 z-10 bg-slate-900/80 text-white w-9 h-9 rounded-full font-black text-lg flex items-center justify-center border border-slate-700">&times;</button>
-                <div id="pieza-carrusel-fotos" class="flex overflow-x-auto snap-x snap-mandatory h-64 sm:h-72 lg:h-[440px] scroll-smooth"></div>
-                <div id="pieza-puntos-indicadores" class="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 pointer-events-none"></div>
+     <div class="relative bg-slate-900 lg:w-1/2 flex flex-col justify-center group">
+                <button type="button" onclick="cerrarModalActivo()" class="absolute top-3 right-3 z-20 bg-slate-900/80 hover:bg-slate-800 text-white w-9 h-9 rounded-full font-black text-lg flex items-center justify-center border border-slate-700">&times;</button>
+                <button type="button" id="btn-prev-pieza" onclick="moverCarrusel('pieza-carrusel-fotos', -1)" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-orange-500 hover:text-slate-950 text-white border border-slate-700 items-center justify-center shadow-lg transition">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <div id="pieza-carrusel-fotos" class="flex overflow-x-auto snap-x snap-mandatory h-64 sm:h-72 lg:h-[440px] scroll-smooth no-scrollbar"></div>
+                <button type="button" id="btn-next-pieza" onclick="moverCarrusel('pieza-carrusel-fotos', 1)" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-orange-500 hover:text-slate-950 text-white border border-slate-700 items-center justify-center shadow-lg transition">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+                <div id="pieza-puntos-indicadores" class="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 pointer-events-none"></div>
             </div>
         
             <div class="p-5 overflow-y-auto space-y-3 flex-1">
