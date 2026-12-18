@@ -88,31 +88,34 @@
                     </span>
                 </div>
             </div>
-            <!-- NAVEGACIÓN EMPRESARIAL SUPERIOR (SOLO PC) -->
-            <nav class="hidden lg:flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700">
-                <button type="button" onclick="cambiarVista('inicio')" id="nav-desk-inicio" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950 transition flex items-center gap-1.5">
+    <!-- NAVEGACIÓN EMPRESARIAL SUPERIOR (PC Y TABLET) -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="cambiarVista('inicio')" id="nav-desk-inicio" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950 transition flex items-center gap-1 shrink-0">
                     <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Catálogo
                 </button>
-                <button type="button" onclick="cambiarVista('garaje')" id="nav-desk-garaje" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1.5">
-                    <i data-lucide="car" class="w-3.5 h-3.5"></i> Mi Garaje
+                <button type="button" onclick="cambiarVista('garaje')" id="nav-desk-garaje" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
+                    <i data-lucide="car" class="w-3.5 h-3.5"></i> Garaje
                 </button>
-                <button type="button" onclick="cambiarVista('mercado')" id="nav-desk-mercado" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1.5">
-                    <i data-lucide="store" class="w-3.5 h-3.5"></i> Mercado Local
+                <button type="button" onclick="cambiarVista('mercado')" id="nav-desk-mercado" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
+                    <i data-lucide="store" class="w-3.5 h-3.5"></i> Mercado
                 </button>
-                <button type="button" onclick="cambiarVista('comunidad')" id="nav-desk-comunidad" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1.5">
-                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Talleres y Foro
+                <button type="button" onclick="cambiarVista('comunidad')" id="nav-desk-comunidad" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Talleres
+                </button>
+                <button type="button" onclick="cambiarVista('favoritos')" id="nav-desk-favoritos" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
+                    <i data-lucide="heart" class="w-3.5 h-3.5 text-red-400"></i> Favoritos
                 </button>
                 {% if es_operador %}
-                <button type="button" onclick="cambiarVista('ventas')" id="nav-desk-ventas" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-bold text-amber-300 hover:bg-slate-700/70 transition flex items-center gap-1.5">
-                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Ventas y Caja
+                <button type="button" onclick="cambiarVista('ventas')" id="nav-desk-ventas" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Ventas
                 </button>
                 {% endif %}
                 {% if es_admin %}
-                <button type="button" onclick="cambiarVista('afiliados')" id="nav-desk-afiliados" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-bold text-orange-300 hover:bg-slate-700/70 transition flex items-center gap-1.5">
+                <button type="button" onclick="cambiarVista('afiliados')" id="nav-desk-afiliados" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-orange-300 hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
                     <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Admin
                 </button>
                 {% endif %}
-                <button type="button" onclick="cambiarVista('carrito')" id="nav-desk-carrito" class="nav-desk-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1.5">
+                <button type="button" onclick="cambiarVista('carrito')" id="nav-desk-carrito" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
                     <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Carrito
                     <span id="badge-cart-desk" class="hidden bg-orange-500 text-slate-950 text-[10px] font-black px-1.5 rounded-full">0</span>
                 </button>
