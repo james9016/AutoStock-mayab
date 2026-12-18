@@ -2531,7 +2531,8 @@
         }
 
         // --- VISTA CLIENTE BLINDADA CON PIN EN SERVIDOR ---
-        let modoClienteActivo = localStorage.getItem('autostock_modo_cliente') === '1';
+        const TIENE_PIN_CONFIGURADO = {{ 'true' if (mi_taller and mi_taller.pin_hash) else 'false' }};
+        let modoClienteActivo = TIENE_PIN_CONFIGURADO && (localStorage.getItem('autostock_modo_cliente') === '1');
 
         let categoriaSeleccionada = '';
 
