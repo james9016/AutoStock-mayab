@@ -2476,7 +2476,16 @@
                 navActivo.classList.remove('text-slate-500', 'font-bold');
                 navActivo.classList.add('text-orange-600', 'font-extrabold');
             }
-
+            document.querySelectorAll('.nav-desk-btn').forEach(btn => {
+                btn.classList.remove('bg-orange-500', 'text-slate-950', 'font-extrabold');
+                btn.classList.add('text-slate-300', 'font-bold');
+            });
+            const navDeskActivo = document.getElementById('nav-desk-' + vista);
+            if (navDeskActivo) {
+                navDeskActivo.classList.remove('text-slate-300', 'font-bold', 'text-amber-300', 'text-orange-300');
+                navDeskActivo.classList.add('bg-orange-500', 'text-slate-950', 'font-extrabold');
+            }
+            
             if (vista === 'favoritos') renderizarFavoritos();
             if (vista === 'carrito') renderizarCarrito();
             if (vista === 'garaje') renderizarVistaGaraje();
