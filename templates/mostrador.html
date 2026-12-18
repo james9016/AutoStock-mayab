@@ -4329,6 +4329,19 @@
                 if (e.persisted) window.location.reload();
             });
             filtrarProductos();
+            document.addEventListener('keydown', (e) => {
+                const tag = (document.activeElement?.tagName || '').toLowerCase();
+                const escribiendo = ['input', 'textarea', 'select'].includes(tag);
+                if (e.key === 'Escape' && pilaModales.length > 0) {
+                    cerrarModalActivo();
+                } else if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !escribiendo)) {
+                    e.preventDefault();
+                    if (vistaActual !== 'inicio') cambiarVista('inicio');
+                    const busq = document.getElementById('buscador-principal');
+                    busq?.focus();
+                    busq?.select();
+                }
+            });
             document.body.style.opacity = '1';
         });
     </script>
