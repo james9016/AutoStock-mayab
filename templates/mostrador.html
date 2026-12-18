@@ -264,8 +264,59 @@
         </div>
     </div>
       <main class="max-w-7xl mx-auto p-4 space-y-5">
-        <div id="vista-inicio" class="vista-seccion space-y-4">
-            <!-- BUSCADOR Y FILTROS ALFABÉTICOS CON AÑOS REALES -->
+                <div id="vista-inicio" class="vista-seccion space-y-4">
+            <div class="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-4 lg:space-y-0">
+            <!-- COLUMNA IZQUIERDA (SIDEBAR FIJO EN PC / BARRA SUPERIOR EN MÓVIL) -->
+            <aside class="lg:col-span-3 lg:sticky lg:top-20 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex gap-2 items-center">
+                    <div class="relative flex-1">
+                        <input type="text" id="buscador-principal" oninput="filtrarProductos()" placeholder="Buscar pieza, auto o #ID..." 
+                               class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white text-xs sm:text-sm font-semibold">
+                        <button type="button" id="btn-voz" title="Buscar por voz" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-orange-600 transition">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button type="button" id="btn-limpiar" onclick="limpiarFiltrosBusqueda()" class="lg:hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-3 py-2.5 rounded-xl transition text-xs uppercase">Limpiar</button>
+                </div>
+
+                <div class="hidden lg:flex items-center justify-between border-t border-slate-100 pt-2.5">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-orange-500"></i> Filtros de Vehículo
+                    </span>
+                    <button type="button" onclick="limpiarFiltrosBusqueda()" class="text-[11px] font-extrabold text-orange-600 hover:underline">Limpiar</button>
+                </div>
+
+                <div class="grid grid-cols-3 lg:grid-cols-1 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Marca</label>
+                        <select id="filtro-marca" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-orange-500"><option value="">Todas</option></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Modelo</label>
+                        <select id="filtro-modelo" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-orange-500 disabled:opacity-50" disabled><option value="">--</option></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Año</label>
+                        <select id="filtro-ano" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs font-semibold focus:ring-2 focus:ring-orange-500 disabled:opacity-50" disabled><option value="">--</option></select>
+                    </div>
+                </div>
+
+                <!-- PÍLDORAS HORIZONTALES EN MÓVIL / LISTA VERTICAL EN PC -->
+                <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                    <span class="hidden lg:block text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1.5">Categorías</span>
+                    <div id="barra-categorias-rapidas" class="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 no-scrollbar">
+                        <button type="button" onclick="seleccionarCategoriaRapida('', this)" class="cat-pill shrink-0 lg:w-full lg:text-left px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-extrabold bg-slate-900 text-white transition">Todas las categorías</button>
+                        {% for cat in ['Motor y Componentes', 'Suspensión y Dirección', 'Sistema de Frenos', 'Eléctrica y Módulos', 'Carrocería y Colisión', 'Iluminación', 'Enfriamiento y Calefacción', 'Transmisión y Tren Motriz', 'Llantas y Rines'] %}
+                            <button type="button" onclick="seleccionarCategoriaRapida('{{ cat }}', this)" class="cat-pill shrink-0 lg:w-full lg:text-left px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-bold bg-slate-100 lg:bg-slate-50 text-slate-700 hover:bg-orange-100 hover:text-orange-800 transition">
+                                {{ cat.split(' y ')[0] }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </aside>
+
+            <!-- COLUMNA DERECHA (RESULTADOS, ALERTAS, ALTA Y GRID) -->
+            <div class="lg:col-span-9 space-y-4">
             <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
                 <div class="flex gap-2 items-center">
                     <div class="relative flex-1">
