@@ -3205,6 +3205,8 @@
             const totalUnidades = carrito.reduce((acc, item) => acc + (item.qty || 1), 0);
             const bCart = document.getElementById('badge-cart');
             if (bCart) { bCart.textContent = totalUnidades; bCart.classList.toggle('hidden', totalUnidades === 0); }
+            const bCartDesk = document.getElementById('badge-cart-desk');
+            if (bCartDesk) { bCartDesk.textContent = totalUnidades; bCartDesk.classList.toggle('hidden', totalUnidades === 0); }
             const bFav = document.getElementById('badge-fav-menu');
             if (bFav) {
                 bFav.textContent = favoritos.length;
