@@ -185,13 +185,15 @@
                         </div>
                         <form action="/auth/foto-perfil" method="POST" id="form-avatar-perfil" class="pt-1">
                             <input type="hidden" name="foto_perfil" id="input-avatar-hidden">
-                            <label class="block text-center bg-slate-700 hover:bg-slate-600 text-[10px] font-extrabold text-slate-200 py-1.5 rounded-lg cursor-pointer transition">
-                                📷 Cambiar Foto de Perfil
+                            <label class="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-[10px] font-extrabold text-slate-200 py-1.5 rounded-lg cursor-pointer transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Cambiar Foto de Perfil
                                 <input type="file" id="file-avatar-perfil" accept="image/*" class="hidden">
                             </label>
                         </form>
                         {% if mis_strikes > 0 %}
-                            <span class="block text-[10px] font-bold text-red-400">⚠️ {{ mis_strikes }} strike(s)</span>
+                            <span class="flex items-center gap-1 text-[10px] font-bold text-red-400">
+                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i> {{ mis_strikes }} strike(s)
+                            </span>
                         {% endif %}
                                         </div>                                                                                            
 
