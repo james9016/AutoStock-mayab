@@ -2701,7 +2701,46 @@
                 mostrarToast('No se pudo copiar el enlace', 'err');
             });
         }
+        function moverCarrusel(carruselId, direccion) {
+            const el = document.getElementById(carruselId);
+            if (!el) return;
+            const ancho = el.clientWidth || 300;
+            const maxScroll = el.scrollWidth - ancho;
+            if (direccion > 0 && el.scrollLeft >= maxScroll - 10) {
+                el.scrollTo({ left: 0, behavior: 'smooth' });
+            } else if (direccion < 0 && el.scrollLeft <= 10) {
+                el.scrollTo({ left: maxScroll, behavior: 'smooth' });
+            } else {
+                el.scrollBy({ left: direccion * ancho, behavior: 'smooth' });
+            }
+        }
 
+        function configurarCarruselInteractivo(carruselId, puntosId, prevBtnId, nextBtnId, totalFotos) {
+            const carrusel = document.getElementById(carruselId);
+            const puntos = document.getElementById(puntosId);
+            const btnPrev = document.getElementById(prevBtnId);
+            const btnNext = document.getElementById(nextBtnId);
+            const hayVarias = totalFotos > 1;
+
+            [btnPrev, btnNext].forEach(b => {
+                if (!b) return;
+                b.classList.toggle('hidden', !hayVarias);
+                b.classList.toggle('flex', hayVarias);
+            });
+
+            if (!carrusel || !puntos || !hayVarias) return;
+            const actualizarDots = () => {
+                const ancho = carrusel.clientWidth || 1;
+                const idx = Math.round(carrusel.scrollLeft / ancho);
+                Array.from(puntos.children).forEach((dot, i) => {
+                    dot.className = i === idx
+                        ? 'w-4 h-2 rounded-full bg-orange-500 shadow transition-all'
+                        : 'w-2 h-2 rounded-full bg-white/60 shadow transition-all';
+                });
+            };
+            carrusel.onscroll = actualizarDots;
+            actualizarDots();
+        }
         function abrirDetallePieza(idPieza) {
             const p = PRODUCTOS_MAP[String(idPieza)];
             if (!p) return;
