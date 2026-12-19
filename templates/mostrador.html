@@ -2848,6 +2848,8 @@
 
             acciones.innerHTML = htmlAcc;
             abrirModalPorId('modal-detalle-pieza');
+            configurarCarruselInteractivo('pieza-carrusel-fotos', 'pieza-puntos-indicadores', 'btn-prev-pieza', 'btn-next-pieza', (p.imagenes || []).length);
+            if (window.lucide) lucide.createIcons();
             activarSpinnersFormularios();
         }
            function toggleChipEtiqueta(inputId, etiqueta, btn) {
