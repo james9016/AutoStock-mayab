@@ -231,6 +231,18 @@
                                 <i data-lucide="wrench" class="w-4 h-4 inline mr-1.5"></i> Configurar Mi Taller
                             </button>
                         {% endif %}
+                        
+                        <button type="button" onclick="cerrarModalActivo(); abrirModalPorId('modal-planes-suite');" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-orange-500/40 text-xs font-extrabold text-orange-300 flex items-center justify-between transition">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="award" class="w-4 h-4 text-orange-400"></i>
+                                <span>{{ 'Suite Taller Activa' if es_suite_activa else 'Activar Suite Taller' }}</span>
+                            </span>
+                            {% if es_suite_activa %}
+                                <span class="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded font-black uppercase tracking-wider">Activa</span>
+                            {% else %}
+                                <span class="text-[9px] bg-orange-500 text-slate-950 px-2 py-0.5 rounded font-black uppercase tracking-wider">Planes</span>
+                            {% endif %}
+                        </button>
 
                         <button type="button" onclick="cerrarModalActivo(); cambiarVista('favoritos');" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center justify-between">
                             <span><i data-lucide="heart" class="w-4 h-4 inline mr-1.5 text-red-400"></i> Mis Favoritos</span>
