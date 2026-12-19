@@ -256,6 +256,18 @@ def vista_mostrador(
     es_vendedor = rol_str == "Vendedor"
     es_mecanico = rol_str == "Mecanico"
     es_operador = es_admin or es_vendedor
+    plan_membresia_actual = getattr(usuario, "plan_membresia", "gratuito") if usuario else "gratuito"
+    f_mem = a_utc_aware(getattr(usuario, "membresia_hasta", None)) if usuario else None
+    es_suite_activa = bool(
+        es_admin
+        or (usuario and plan_membresia_actual == "vitalicio")
+        or (usuario and f_mem and f_mem > ahora)
+    )
+    membresia_vence_str = (
+        "Vitalicio — Un solo pago"
+        if plan_membresia_actual == "vitalicio"
+        else (formatear_cancun(f_mem, "%d/%m/%Y") if (f_mem and f_mem > ahora) else "")
+    )
     productos_raw = (
         db.query(models.Producto)
         .options(selectinload(models.Producto.imagenes))
