@@ -137,6 +137,14 @@ def on_startup():
     import seed
 
     models.Base.metadata.create_all(bind=database.engine)
+    with database.engine.begin() as conn:
+        conn.execute(
+            text(
+                "ALTER TABLE usuarios "
+                "ADD COLUMN IF NOT EXISTS plan_membresia VARCHAR(30) NOT NULL DEFAULT 'gratuito', "
+                "ADD COLUMN IF NOT EXISTS membresia_hasta TIMESTAMPTZ NULL;"
+            )
+        )
     db = database.SessionLocal()
     try:
         seed.seed_database(db)
