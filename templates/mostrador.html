@@ -846,26 +846,30 @@
                 {% endif %}
             </div>
         </div>
-           <!-- VISTA VENTAS, CORTE DE CAJA Y LIQUIDACIONES (OPERADORES) -->
+        <!-- VISTA VENTAS, CORTE DE CAJA Y LIQUIDACIONES (OPERADORES) -->
         {% if es_operador %}
         <div id="vista-ventas" class="vista-seccion hidden space-y-4">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-900 uppercase">💰 Ventas y Liquidaciones</h2>
+                    <h2 class="text-base font-extrabold text-slate-900 uppercase flex items-center gap-1.5">
+                        <i data-lucide="wallet" class="w-5 h-5 text-emerald-600"></i> Ventas y Liquidaciones
+                    </h2>
                     <p class="text-xs text-slate-500">Control de salidas de inventario, corte del día y pagos a socios</p>
                 </div>
-                <button type="button" onclick="abrirModalPorId('modal-mi-inventario')" class="bg-slate-900 text-orange-400 text-[11px] font-extrabold px-3 py-2 rounded-xl uppercase">📦 Inventario</button>
+                <button type="button" onclick="abrirModalPorId('modal-mi-inventario')" class="bg-slate-900 text-orange-400 text-[11px] font-extrabold px-3 py-2 rounded-xl uppercase flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="package" class="w-3.5 h-3.5"></i> Inventario
+                </button>
             </div>
 
             {% if es_admin %}
                 <!-- RESUMEN DE CAJA HOY (CANCÚN) -->
-                <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-md border-b-4 border-emerald-500 flex items-center justify-between">
+                <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-md border-b-4 border-emerald-500 flex items-center justify-between gap-2">
                     <div>
                         <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Ventas Completadas Hoy (Hora Cancún)</span>
                         <span class="text-2xl font-black text-emerald-400">${{ "{:,.2f}".format(resumen_caja_hoy.total) }}</span>
                     </div>
-                    <a href="/inventario/exportar/csv?dueno_id=todos" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl uppercase">
-                        📊 Excel Almacén
+                    <a href="/inventario/exportar/csv?dueno_id=todos" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl uppercase flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel Almacén
                     </a>
                 </div>
 
