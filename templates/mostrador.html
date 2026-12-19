@@ -3976,6 +3976,8 @@
                 abrirChatMercado(a.id, a.usuario_id, a.autor_nombre, a.titulo);
             });
             abrirModalPorId('modal-detalle-mercado');
+            configurarCarruselInteractivo('detalle-carrusel-fotos', 'detalle-puntos-indicadores', 'btn-prev-mercado', 'btn-next-mercado', (a.imagenes || []).length);
+            if (window.lucide) lucide.createIcons();
             activarSpinnersFormularios();
         }
 
