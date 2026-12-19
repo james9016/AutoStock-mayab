@@ -755,6 +755,9 @@ def vista_mostrador(
             "whatsapp_mostrador": WHATSAPP_MOSTRADOR,
             "mis_strikes": strikes_map.get(usuario.id, 0) if usuario else 0,
             "og_meta": og_meta,
+            "es_suite_activa": es_suite_activa,
+            "plan_membresia_actual": plan_membresia_actual,
+            "membresia_vence_str": membresia_vence_str,
         },
     )
 @app.post("/auth/login")
