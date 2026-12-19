@@ -918,6 +918,62 @@ def aprobar_usuario(
         url="/mostrador?tab=afiliados&msg=Rol+actualizado", status_code=status.HTTP_303_SEE_OTHER
     )
 
+@app.post("/usuarios/activar-plan/{user_id}")
+def activar_plan_suite_admin(
+    user_id: int,
+    tipo_plan: str = Form(...),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    user_target = db.query(models.Usuario).filter(models.Usuario.id == user_id).first()
+    if not user_target:
+        return RedirectResponse(
+            url="/mostrador?tab=afiliados&error=Usuario+no+encontrado",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    ahora = ahora_utc()
+    f_actual = a_utc_aware(getattr(user_target, "membresia_hasta", None))
+    base_tiempo = f_actual if (f_actual and f_actual > ahora) else ahora
+
+    planes_dias = {
+        "mensual": (30, "Mensual (30 días)"),
+        "trimestral": (90, "Trimestral (90 días)"),
+        "semestral": (180, "Semestral (180 días)"),
+        "anual": (365, "Anual (365 días)"),
+    }
+
+    if tipo_plan == "revocar":
+        user_target.plan_membresia = "gratuito"
+        user_target.membresia_hasta = None
+        detalle_log = f"[LICENCIA] Suite Taller pausada a @{user_target.usuario}"
+    elif tipo_plan == "vitalicio":
+        user_target.plan_membresia = "vitalicio"
+        user_target.membresia_hasta = None
+        if user_target.rol == models.RolEnum.Publico_General:
+            user_target.rol = models.RolEnum.Mecanico
+        detalle_log = f"[LICENCIA] Suite Taller Vitalicio (Un solo pago) activada a @{user_target.usuario}"
+    elif tipo_plan in planes_dias:
+        dias, etiqueta = planes_dias[tipo_plan]
+        nueva_fecha = base_tiempo + timedelta(days=dias)
+        user_target.plan_membresia = tipo_plan
+        user_target.membresia_hasta = nueva_fecha
+        if user_target.rol == models.RolEnum.Publico_General:
+            user_target.rol = models.RolEnum.Mecanico
+        vence_txt = formatear_cancun(nueva_fecha, "%d/%m/%Y")
+        detalle_log = f"[LICENCIA] Suite Taller {etiqueta} activada a @{user_target.usuario} (Vence: {vence_txt})"
+    else:
+        return RedirectResponse(
+            url="/mostrador?tab=afiliados&error=Plan+no+válido",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    db.add(models.BitacoraAuditoria(usuario_id=admin.id, accion_realizada=detalle_log[:500]))
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=afiliados&msg=Licencia+Suite+Taller+actualizada",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 @app.post("/usuarios/reset-password/{user_id}")
 def resetear_password_admin(
