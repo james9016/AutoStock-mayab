@@ -320,14 +320,20 @@
                 
             <!-- NOTIFICACIONES DE SERVIDOR -->
             {% if request.query_params.get('error') %}
-                <div id="alerta-servidor-err" class="bg-red-50 border-l-4 border-red-600 text-red-800 p-3.5 rounded-r-xl shadow-sm flex items-center justify-between">
-                    <span class="font-bold text-xs">⚠️ {{ request.query_params.get('error') }}</span>
+                <div id="alerta-servidor-err" class="bg-red-50 border-l-4 border-red-600 text-red-800 p-3.5 rounded-r-xl shadow-sm flex items-center justify-between gap-2">
+                    <span class="font-bold text-xs flex items-center gap-1.5">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-600"></i>
+                        <span>{{ request.query_params.get('error') }}</span>
+                    </span>
                     <button type="button" onclick="this.parentElement.remove(); limpiarQueryURL();" class="text-red-900 font-black text-lg leading-none px-1">&times;</button>
                 </div>
             {% endif %}
             {% if request.query_params.get('msg') %}
-                <div id="alerta-servidor-msg" class="bg-emerald-50 border-l-4 border-emerald-600 text-emerald-900 p-3.5 rounded-r-xl shadow-sm flex items-center justify-between">
-                    <span class="font-bold text-xs">✅ {{ request.query_params.get('msg') }}</span>
+                <div id="alerta-servidor-msg" class="bg-emerald-50 border-l-4 border-emerald-600 text-emerald-900 p-3.5 rounded-r-xl shadow-sm flex items-center justify-between gap-2">
+                    <span class="font-bold text-xs flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+                        <span>{{ request.query_params.get('msg') }}</span>
+                    </span>
                     <button type="button" onclick="this.parentElement.remove(); limpiarQueryURL();" class="text-emerald-900 font-black text-lg leading-none px-1">&times;</button>
                 </div>
             {% endif %}
