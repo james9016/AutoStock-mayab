@@ -70,6 +70,8 @@ class Usuario(Base):
     fecha_registro = Column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
+    plan_membresia = Column(String(30), default="gratuito", nullable=False)
+    membresia_hasta = Column(DateTime(timezone=True), nullable=True)
 
     productos = relationship(
         "Producto", back_populates="dueno", foreign_keys="Producto.dueno_id"
