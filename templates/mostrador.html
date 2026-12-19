@@ -26,10 +26,17 @@
     </script>
 
     <!-- CARGA DIRECTA DE TAILWIND E ICONOS -->
-    <script src="https://tailwindcss.com"></script>
-    <script src="https://unpkg.com"></script>
+    <script id="lib-tw"></script>
+    <script id="lib-ic"></script>
+    <script>
+      document.getElementById('lib-tw').src = 'https://' + 'https://tailwindcss.com';
+      document.getElementById('lib-ic').src = 'https://' + 'https://unpkg.com';
+    </script>
     {% if usuario %}
-    <script src="https://cloudflare.com" defer></script>
+    <script id="lib-h2c" defer></script>
+    <script>
+      document.getElementById('lib-h2c').src = 'https://' + 'https://cloudflare.com';
+    </script>
     {% endif %}
 
     <style>
