@@ -4772,6 +4772,155 @@
             const msg = `Hola AutoStock Mayab Cancún, quiero activar la licencia *${nombrePlan}* (${precioPlan}) para mi cuenta ${usrTxt}${tallerTxt}. ¿Me compartes los datos para transferir?`;
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
         }
+                let zonasDanadasRec = [];
+        let inventarioSeleccionadoRec = [];
+        let firmaModificada = false;
+
+        function inicializarSuiteRecepcion() {
+            const d = new Date();
+            const folio = `REC-${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(100 + Math.random() * 900)}`;
+            const badge = document.getElementById('badge-folio-recepcion');
+            const inpFolio = document.getElementById('rec-input-folio');
+            if (badge) badge.textContent = `FOLIO: #${folio}`;
+            if (inpFolio) inpFolio.value = folio;
+
+            conectarInputFotos('rec-fotos-file', 'rec-input-fotos', 'rec-contador-fotos', 6);
+
+            const canvas = document.getElementById('canvas-firma-recepcion');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                let dibujando = false;
+
+                const obtenerPos = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    return {
+                        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+                    };
+                };
+
+                canvas.addEventListener('pointerdown', (e) => {
+                    dibujando = true;
+                    firmaModificada = true;
+                    const p = obtenerPos(e);
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                });
+                canvas.addEventListener('pointermove', (e) => {
+                    if (!dibujando) return;
+                    const p = obtenerPos(e);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                });
+                window.addEventListener('pointerup', () => { dibujando = false; });
+            }
+        }
+
+        function limpiarFirmaRecepcion() {
+            const canvas = document.getElementById('canvas-firma-recepcion');
+            if (canvas) {
+                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                firmaModificada = false;
+            }
+        }
+
+        function activarModuloSuite(modulo, btn) {
+            document.getElementById('modulo-suite-checklist')?.classList.toggle('hidden', modulo !== 'checklist');
+            document.getElementById('modulo-suite-diagramas')?.classList.toggle('hidden', modulo !== 'diagramas');
+        }
+
+        function activarSubtabRecepcion(sub) {
+            const esNueva = sub === 'nueva';
+            document.getElementById('panel-recepcion-nueva')?.classList.toggle('hidden', !esNueva);
+            document.getElementById('panel-recepcion-historial')?.classList.toggle('hidden', esNueva);
+            const btnN = document.getElementById('btn-rec-sub-nueva');
+            const btnH = document.getElementById('btn-rec-sub-historial');
+            if (btnN && btnH) {
+                btnN.className = esNueva
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white flex items-center gap-1.5 transition'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
+                btnH.className = !esNueva
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white flex items-center gap-1.5 transition'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
+            }
+        }
+
+        function seleccionarGasolinaRec(btn, nivel) {
+            document.getElementById('rec-input-gasolina').value = nivel;
+            document.getElementById('rec-label-gas').textContent = `Tanque: ${nivel}`;
+            document.querySelectorAll('.btn-gas-rec').forEach(b => {
+                b.className = 'btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition text-slate-600 hover:bg-white';
+            });
+            btn.className = 'btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition bg-blue-600 text-white shadow-sm';
+        }
+
+        function toggleZonaAuto(el) {
+            const zona = el.dataset.zona;
+            if (!zona) return;
+            if (zonasDanadasRec.includes(zona)) {
+                zonasDanadasRec = zonasDanadasRec.filter(z => z !== zona);
+                el.classList.remove('fill-amber-200', 'stroke-amber-600');
+                el.classList.add('fill-white', 'stroke-slate-500');
+            } else {
+                zonasDanadasRec.push(zona);
+                el.classList.remove('fill-white', 'stroke-slate-500');
+                el.classList.add('fill-amber-200', 'stroke-amber-600');
+            }
+            const cont = document.getElementById('rec-zonas-activas');
+            if (cont) {
+                cont.innerHTML = zonasDanadasRec.length
+                    ? zonasDanadasRec.map(z => `<span class="bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-md">${escaparHTML(z)}</span>`).join('')
+                    : '<span class="text-[11px] text-slate-400">Sin daños exteriores marcados</span>';
+            }
+        }
+
+        function toggleChipInventarioRec(btn, item) {
+            if (inventarioSeleccionadoRec.includes(item)) {
+                inventarioSeleccionadoRec = inventarioSeleccionadoRec.filter(i => i !== item);
+                btn.className = 'chip-inv-rec px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-600 hover:border-blue-500 transition flex items-center gap-1.5';
+                btn.querySelector('i').setAttribute('data-lucide', 'square');
+            } else {
+                inventarioSeleccionadoRec.push(item);
+                btn.className = 'chip-inv-rec px-3 py-1.5 rounded-lg text-[11px] font-extrabold border border-blue-600 bg-blue-50 text-blue-800 transition flex items-center gap-1.5';
+                btn.querySelector('i').setAttribute('data-lucide', 'check-square');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function prepararEnvioRecepcion(e) {
+            document.getElementById('rec-input-inventario').value = inventarioSeleccionadoRec.join(' • ');
+            document.getElementById('rec-input-danos').value = zonasDanadasRec.join(' • ');
+            const canvas = document.getElementById('canvas-firma-recepcion');
+            if (canvas && firmaModificada) {
+                document.getElementById('rec-input-firma').value = canvas.toDataURL('image/png');
+            }
+        }
+
+        function filtrarHistorialRecepciones() {
+            const q = (document.getElementById('filtro-historial-rec')?.value || '').trim().toLowerCase();
+            document.querySelectorAll('.card-recepcion-item').forEach(c => {
+                c.classList.toggle('hidden', q && !(c.dataset.texto || '').toLowerCase().includes(q));
+            });
+        }
+
+        function enviarRecepcionWhatsApp(rec) {
+            const tel = (rec.cliente_telefono || '').replace(/\D/g, '');
+            let lineas = [
+                `*COMPROBANTE DE RECEPCIÓN — ${rec.folio}*`,
+                `*${EMISOR_COTIZACION.nombre.toUpperCase()}*`,
+                `Cliente: ${rec.cliente_nombre}`,
+                `Vehículo: ${rec.vehiculo}${rec.placas ? ' (Placas: ' + rec.placas + ')' : ''}`,
+                `Combustible: ${rec.nivel_gasolina}${rec.kilometraje ? ' • Km: ' + rec.kilometraje : ''}`,
+                `\n*Motivo de ingreso:* ${rec.motivo_ingreso}`
+            ];
+            if (rec.danos_carroceria) lineas.push(`*Observaciones exteriores:* ${rec.danos_carroceria}`);
+            if (rec.inventario_unidad) lineas.push(`*Inventario:* ${rec.inventario_unidad}`);
+            const urlWa = tel ? `https://wa.me{tel}?text=${encodeURIComponent(lineas.join('\n'))}` : `https://wa.me{encodeURIComponent(lineas.join('\n'))}`;
+            window.open(urlWa, '_blank');
+        }
         // --- INICIALIZACIÓN GENERAL ---
             document.addEventListener('DOMContentLoaded', async () => {
             if (window.lucide) lucide.createIcons();
