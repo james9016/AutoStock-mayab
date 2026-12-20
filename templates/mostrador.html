@@ -4918,7 +4918,7 @@
             ];
             if (rec.danos_carroceria) lineas.push(`*Observaciones exteriores:* ${rec.danos_carroceria}`);
             if (rec.inventario_unidad) lineas.push(`*Inventario:* ${rec.inventario_unidad}`);
-            const urlWa = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(lineas.join('\n'))}` : `https://wa.metext=${encodeURIComponent(lineas.join('\n'))}`;
+            const urlWa = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(lineas.join('\n'))}` : `https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`;
             window.open(urlWa, '_blank');
         }
         // --- INICIALIZACIÓN GENERAL ---
