@@ -1618,6 +1618,48 @@
                             <textarea name="motivo_ingreso" rows="2" required placeholder="Describe síntomas, códigos de escáner o servicio solicitado..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none"></textarea>
                         </div>
                     </div>
+                                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">3. Inspección Exterior de Carrocería</h3>
+                            <span class="text-[10px] font-bold text-amber-600">Toca las zonas con daño previo</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                            <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3 text-center">
+                                <svg viewBox="0 0 360 170" class="w-full max-w-[330px] mx-auto h-auto select-none">
+                                    <rect x="22" y="55" width="34" height="60" rx="8" data-zona="Defensa / Frente" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="39" y="88" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Frente</text>
+                                    <rect x="60" y="52" width="72" height="66" rx="5" data-zona="Cofre" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="96" y="88" font-size="9" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Cofre</text>
+                                    <rect x="136" y="52" width="90" height="66" rx="4" data-zona="Toldo / Parabrisas" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="181" y="88" font-size="9" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Toldo</text>
+                                    <rect x="230" y="52" width="74" height="66" rx="5" data-zona="Cajuela / Batea" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="267" y="88" font-size="9" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Cajuela</text>
+                                    <rect x="308" y="55" width="30" height="60" rx="8" data-zona="Defensa Trasera" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="323" y="88" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Atrás</text>
+                                    <rect x="65" y="14" width="115" height="32" rx="6" data-zona="Costado / Puertas Izq." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="122" y="33" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Puertas Izq.</text>
+                                    <rect x="185" y="14" width="115" height="32" rx="6" data-zona="Salpicadera Tras. Izq." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="242" y="33" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Salpicadera Izq.</text>
+                                    <rect x="65" y="124" width="115" height="32" rx="6" data-zona="Costado / Puertas Der." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="122" y="143" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Puertas Der.</text>
+                                    <rect x="185" y="124" width="115" height="32" rx="6" data-zona="Salpicadera Tras. Der." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
+                                    <text x="242" y="143" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Salpicadera Der.</text>
+                                </svg>
+                            </div>
+                            <div class="space-y-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Zonas Marcadas en Diagrama</label>
+                                    <div id="rec-zonas-activas" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
+                                        <span class="text-[11px] text-slate-400">Sin daños exteriores marcados</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Descripción de Rayones, Golpes o Testigos</label>
+                                    <input type="text" name="observaciones" placeholder="Ej: Testigo Check Engine encendido, rayón en fascia..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
       </main>
       <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (5 BOTONES ESPACIADOS) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-40">
