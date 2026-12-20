@@ -5011,7 +5011,9 @@
             if (tabUrl && document.getElementById('vista-' + tabUrl)) {
                 cambiarVista(tabUrl, true);
                 if (tabUrl === 'mercado' && subUrl) activarSubtabMercado(subUrl);
+                if (tabUrl === 'suite' && subUrl) activarSubtabRecepcion(subUrl);
             }
+            inicializarSuiteRecepcion();
             const piezaUrl = params.get('pieza');
             if (piezaUrl && PRODUCTOS_MAP[piezaUrl]) abrirDetallePieza(piezaUrl);
             actualizarPillGaraje();
