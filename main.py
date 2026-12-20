@@ -2428,12 +2428,16 @@ def generar_pdf_cotizacion(
     if not isinstance(items, list) or len(items) > 50:
         raise HTTPException(status_code=400, detail="Máximo 50 partidas por cotización")
 
-    cliente = str(data.get("cliente", "Mostrador Cancún")).strip()[:100] or "Mostrador Cancún"
-    vehiculo = str(data.get("vehiculo", "")).strip()[:100]
+    folio_cot = (
+        str(data.get("folio", "")).strip()[:30]
+        or f"COT-{datetime.now(TZ_CANCUN).strftime('%m%d')}-{uuid.uuid4().hex[:3].upper()}"
+    )
+    cliente = str(data.get("cliente", "Público en General")).strip()[:100] or "Público en General"
+    vehiculo = str(data.get("vehiculo", "No especificado")).strip()[:100] or "No especificado"
     con_iva = bool(data.get("con_iva", False))
 
-    nombre_negocio = "AutoStock Mayab - Cancún"
-    subtitulo_negocio = "Refacciones Verificadas • Zona Metropolitana Cancún, Q. Roo"
+    nombre_negocio = u.nombre
+    subtitulo_negocio = f"Cancún, Quintana Roo • Tel: {u.telefono_celular}"
 
     perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
     if perfil:
@@ -2441,22 +2445,46 @@ def generar_pdf_cotizacion(
         subtitulo_negocio = f"{perfil.colonia_region} • {perfil.especialidad} • Tel: {u.telefono_celular}"
 
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=36, bottomMargin=36)
     styles = getSampleStyleSheet()
-    elementos = [
-        Paragraph(f"<b>{html.escape(nombre_negocio)}</b>", styles["Title"]),
-        Paragraph(html.escape(subtitulo_negocio), styles["Normal"]),
-        Spacer(1, 12),
-        Paragraph(
-            f"<b>Cliente:</b> {html.escape(cliente)} &nbsp;&nbsp;&nbsp; <b>Fecha:</b> {formatear_cancun(ahora_utc())}",
-            styles["Normal"],
-        ),
-    ]
-    if vehiculo:
-        elementos.append(Paragraph(f"<b>Vehículo:</b> {html.escape(vehiculo)}", styles["Normal"]))
-    elementos.append(Spacer(1, 14))
 
-    tabla_datos = [["Cant.", "Folio", "Descripción de Refacción", "P. Unitario", "Importe"]]
+    elementos = [
+        Paragraph(f"<b>{html.escape(nombre_negocio.upper())}</b>", styles["Title"]),
+        Paragraph(html.escape(subtitulo_negocio), styles["Normal"]),
+        Spacer(1, 10),
+    ]
+
+    t_banner = Table(
+        [["COTIZACIÓN DE SERVICIO Y REFACCIONES", f"FOLIO: {html.escape(folio_cot)}"]],
+        colWidths=[370, 150],
+    )
+    t_banner.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, -1), colors.white),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 10),
+        ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+        ("PADDING", (0, 0), (-1, -1), 8),
+    ]))
+    elementos.extend([t_banner, Spacer(1, 8)])
+
+    datos_cli = [
+        ["CLIENTE:", html.escape(cliente), "FECHA:", formatear_cancun(ahora_utc(), "%d/%m/%Y")],
+        ["VEHÍCULO:", html.escape(vehiculo), "VIGENCIA:", "5 días naturales"],
+    ]
+    t_cli = Table(datos_cli, colWidths=[80, 210, 115, 115])
+    t_cli.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f1f5f9")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#f1f5f9")),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t_cli, Spacer(1, 12)])
+
+    tabla_datos = [["Cant.", "Descripción de Concepto / Refacción", "P. Unitario", "Importe"]]
     subtotal_general = Decimal("0.00")
 
     for it in items:
@@ -2467,43 +2495,252 @@ def generar_pdf_cotizacion(
         except (ValueError, TypeError):
             cant = 1
         precio_u = max(Decimal("0.00"), a_decimal(it.get("precio") or it.get("unitario") or 0))
-        nombre_it = str(it.get("nombre") or it.get("desc") or "Refacción").strip()[:80]
+        nombre_it = str(it.get("nombre") or it.get("desc") or "Servicio / Refacción").strip()[:90]
         importe = (precio_u * cant).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         subtotal_general += importe
-        tabla_datos.append([
-            str(cant),
-            f"#{html.escape(str(it.get('id', 'MAN')))}",
-            html.escape(nombre_it),
-            f"${precio_u:,.2f}",
-            f"${importe:,.2f}",
-        ])
+        tabla_datos.append([str(cant), html.escape(nombre_it), f"${precio_u:,.2f}", f"${importe:,.2f}"])
 
     if con_iva:
         iva_monto = (subtotal_general * Decimal("0.16")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         total_final = subtotal_general + iva_monto
-        tabla_datos.append(["", "", "", "SUBTOTAL:", f"${subtotal_general:,.2f}"])
-        tabla_datos.append(["", "", "", "IVA (16%):", f"${iva_monto:,.2f}"])
-        tabla_datos.append(["", "", "", "TOTAL MXN:", f"${total_final:,.2f}"])
+        tabla_datos.append(["", "", "SUBTOTAL:", f"${subtotal_general:,.2f}"])
+        tabla_datos.append(["", "", "IVA (16%):", f"${iva_monto:,.2f}"])
+        tabla_datos.append(["", "", "TOTAL MXN:", f"${total_final:,.2f}"])
         fila_inicio_resumen = -3
     else:
-        tabla_datos.append(["", "", "", "TOTAL MXN:", f"${subtotal_general:,.2f}"])
+        tabla_datos.append(["", "", "TOTAL MXN:", f"${subtotal_general:,.2f}"])
         fila_inicio_resumen = -1
 
-    t = Table(tabla_datos, colWidths=[45, 55, 250, 85, 85])
+    t = Table(tabla_datos, colWidths=[45, 295, 90, 90])
     t.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, fila_inicio_resumen - 1), 0.5, colors.grey),
-        ("FONTNAME", (3, fila_inicio_resumen), (-1, -1), "Helvetica-Bold"),
-        ("BACKGROUND", (3, -1), (-1, -1), colors.HexColor("#f1f5f9")),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("ALIGN", (0, 0), (0, -1), "CENTER"),
+        ("ALIGN", (2, 0), (-1, -1), "RIGHT"),
+        ("GRID", (0, 0), (-1, fila_inicio_resumen - 1), 0.5, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (2, fila_inicio_resumen), (-1, -1), "Helvetica-Bold"),
+        ("BACKGROUND", (2, -1), (-1, -1), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (2, -1), (-1, -1), colors.white),
+        ("PADDING", (0, 0), (-1, -1), 6),
     ]))
-    elementos.append(t)
+    elementos.extend([t, Spacer(1, 14)])
+
+    terminos_tabla = [
+        ["TÉRMINOS Y CONDICIONES DE LA COTIZACIÓN"],
+        [
+            "1. Esta cotización tiene una validez de cinco (5) días naturales a partir de su fecha de expedición.\n"
+            "2. Si durante el desarme o revisión se detectan daños ocultos adicionales, se notificará al cliente para su previa autorización.\n"
+            "3. Los precios de refacciones están sujetos a disponibilidad al momento de confirmar el anticipo."
+        ],
+    ]
+    t_term = Table(terminos_tabla, colWidths=[520])
+    t_term.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, 0), colors.HexColor("#f1f5f9")),
+        ("FONTNAME", (0, 0), (0, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (0, 0), 8),
+        ("FONTSIZE", (0, 1), (0, 1), 7.5),
+        ("TEXTCOLOR", (0, 0), (-1, -1), colors.HexColor("#334155")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t_term, Spacer(1, 26)])
+
+    t_firmas_cot = Table(
+        [
+            ["________________________________________", "________________________________________"],
+            ["FIRMA DE AUTORIZACIÓN DEL CLIENTE", "SELLO Y FIRMA DEL TALLER"],
+        ],
+        colWidths=[260, 260],
+    )
+    t_firmas_cot.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 1), (-1, 1), 8),
+        ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#475569")),
+    ]))
+    elementos.append(t_firmas_cot)
+
     doc.build(elementos)
     buffer.seek(0)
     return StreamingResponse(
         buffer,
         media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="Cotizacion_AutoStock.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="Cotizacion_{folio_cot}.pdf"'},
     )
+def _validar_licencia_suite(usuario: models.Usuario) -> bool:
+    rol_u = usuario.rol.value if hasattr(usuario.rol, "value") else str(usuario.rol)
+    if rol_u == "Administrador":
+        return True
+    if getattr(usuario, "plan_membresia", "gratuito") == "vitalicio":
+        return True
+    f_mem = a_utc_aware(getattr(usuario, "membresia_hasta", None))
+    return bool(f_mem and f_mem > ahora_utc())
+
+
+@app.post("/suite/recepcion/crear")
+def crear_recepcion_taller(
+    folio: str = Form(""),
+    cliente_nombre: str = Form(...),
+    cliente_telefono: str = Form(""),
+    vehiculo: str = Form(...),
+    placas: str = Form(""),
+    kilometraje: str = Form(""),
+    nivel_gasolina: str = Form("1/2"),
+    motivo_ingreso: str = Form(...),
+    inventario_unidad: str = Form(""),
+    danos_carroceria: str = Form(""),
+    observaciones: str = Form(""),
+    fotos_json: str = Form(""),
+    firma_data_url: str = Form(""),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Mecanico", "Vendedor"])),
+):
+    if not _validar_licencia_suite(u):
+        return RedirectResponse(
+            url="/mostrador?tab=suite&error=Activa+tu+licencia+Suite+Taller+para+guardar+recepciones",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    folio_limpio = (
+        folio.strip()[:30]
+        or f"REC-{datetime.now(TZ_CANCUN).strftime('%m%d')}-{uuid.uuid4().hex[:3].upper()}"
+    )
+    urls_fotos = subir_fotos_a_storage(fotos_json, "recepciones", 6)
+    url_firma = subir_archivo_a_storage(firma_data_url, "firmas") if firma_data_url else None
+
+    nueva_rec = models.RecepcionTaller(
+        usuario_id=u.id,
+        folio=folio_limpio,
+        cliente_nombre=cliente_nombre.strip()[:120],
+        cliente_telefono=re.sub(r"[^\d+]", "", cliente_telefono.strip())[:25] or None,
+        vehiculo=vehiculo.strip()[:120],
+        placas=placas.strip().upper()[:30] or None,
+        kilometraje=kilometraje.strip()[:30] or None,
+        nivel_gasolina=nivel_gasolina.strip()[:20] or "1/2",
+        motivo_ingreso=motivo_ingreso.strip()[:500],
+        inventario_unidad=inventario_unidad.strip()[:1000] or None,
+        danos_carroceria=danos_carroceria.strip()[:1500] or None,
+        observaciones=observaciones.strip()[:1000] or None,
+        fotos_urls=json.dumps(urls_fotos) if urls_fotos else None,
+        firma_cliente=url_firma,
+    )
+    db.add(nueva_rec)
+    db.commit()
+    return RedirectResponse(
+        url="/mostrador?tab=suite&sub=historial&msg=Recepción+guardada+correctamente",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.get("/suite/recepcion/{rec_id}/pdf")
+def generar_pdf_recepcion(
+    rec_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Mecanico", "Vendedor"])),
+):
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    rec = (
+        db.query(models.RecepcionTaller)
+        .filter(models.RecepcionTaller.id == rec_id, models.RecepcionTaller.usuario_id == u.id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=404, detail="Orden de recepción no encontrada")
+
+    nombre_negocio = u.nombre
+    subtitulo_negocio = f"Tel: {u.telefono_celular}"
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    if perfil:
+        nombre_negocio = perfil.nombre_taller
+        subtitulo_negocio = f"{perfil.colonia_region} • {perfil.especialidad} • Tel: {u.telefono_celular}"
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=36, bottomMargin=36)
+    styles = getSampleStyleSheet()
+
+    elementos = [
+        Paragraph(f"<b>{html.escape(nombre_negocio.upper())}</b>", styles["Title"]),
+        Paragraph(html.escape(subtitulo_negocio), styles["Normal"]),
+        Spacer(1, 10),
+        Paragraph(
+            f"<b>ORDEN DE RECEPCIÓN Y CHECKLIST DE UNIDAD — FOLIO: {html.escape(rec.folio)}</b>",
+            styles["Heading3"],
+        ),
+        Spacer(1, 8),
+    ]
+
+    datos_unidad = [
+        ["PROPIETARIO:", html.escape(rec.cliente_nombre), "FECHA INGRESO:", formatear_cancun(rec.fecha_recepcion)],
+        ["TELÉFONO:", html.escape(rec.cliente_telefono or "No registrado"), "PLACAS:", html.escape(rec.placas or "N/A")],
+        ["VEHÍCULO:", html.escape(rec.vehiculo), "KILOMETRAJE:", html.escape(rec.kilometraje or "N/A")],
+        ["COMBUSTIBLE:", html.escape(rec.nivel_gasolina), "ESTATUS:", "RECIBIDO EN TALLER"],
+    ]
+    t_info = Table(datos_unidad, colWidths=[95, 180, 105, 140])
+    t_info.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f1f5f9")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#f1f5f9")),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t_info, Spacer(1, 12)])
+
+    detalles_tabla = [
+        ["MOTIVO DE INGRESO / FALLA REPORTADA"],
+        [Paragraph(html.escape(rec.motivo_ingreso), styles["Normal"])],
+        ["INVENTARIO DE ACCESORIOS Y PERTENENCIAS"],
+        [Paragraph(html.escape(rec.inventario_unidad or "Sin accesorios marcados"), styles["Normal"])],
+        ["INSPECCIÓN EXTERIOR / ZONAS CON OBSERVACIÓN PREVIA"],
+        [Paragraph(html.escape(rec.danos_carroceria or "Sin daños exteriores reportados al ingreso"), styles["Normal"])],
+        ["OBSERVACIONES ADICIONALES / TESTIGOS EN TABLERO"],
+        [Paragraph(html.escape(rec.observaciones or "Ninguna"), styles["Normal"])],
+    ]
+    t_det = Table(detalles_tabla, colWidths=[520])
+    t_det.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, 0), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 2), (0, 2), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 4), (0, 4), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 6), (0, 6), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (0, 0), colors.white),
+        ("TEXTCOLOR", (0, 2), (0, 2), colors.white),
+        ("TEXTCOLOR", (0, 4), (0, 4), colors.white),
+        ("TEXTCOLOR", (0, 6), (0, 6), colors.white),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 7),
+    ]))
+    elementos.extend([t_det, Spacer(1, 24)])
+
+    t_firmas = Table(
+        [
+            ["________________________________________", "________________________________________"],
+            ["FIRMA DE CONFORMIDAD DEL CLIENTE", "FIRMA DE RECEPCIÓN DEL TALLER"],
+        ],
+        colWidths=[260, 260],
+    )
+    t_firmas.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 1), (-1, 1), 8),
+        ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#475569")),
+    ]))
+    elementos.append(t_firmas)
+
+    doc.build(elementos)
+    buffer.seek(0)
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Recepcion_{rec.folio}.pdf"'},
+    )
+
     
