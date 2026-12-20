@@ -1103,6 +1103,34 @@
                                 </select>
                                 <button type="submit" class="text-[11px] bg-slate-900 hover:bg-slate-800 text-orange-400 font-extrabold px-3 py-1.5 rounded-lg uppercase">Rol</button>
                             </form>
+                        
+                            <div class="pt-2.5 border-t border-slate-100 space-y-1.5">
+                                <div class="flex items-center justify-between text-[10px] font-extrabold">
+                                    <span class="text-slate-500 uppercase flex items-center gap-1">
+                                        <i data-lucide="award" class="w-3.5 h-3.5 text-orange-500"></i> Licencia Suite Taller:
+                                    </span>
+                                    {% if u.plan_membresia == 'vitalicio' %}
+                                        <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded font-black">Vitalicio — Un solo pago</span>
+                                    {% elif u.membresia_hasta %}
+                                        <span class="text-blue-700 bg-blue-100 px-2 py-0.5 rounded tabular-nums">{{ u.plan_membresia|capitalize }} • {{ u.membresia_hasta.strftime('%d/%m/%Y') }}</span>
+                                    {% else %}
+                                        <span class="text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Cuenta Gratuita</span>
+                                    {% endif %}
+                                </div>
+                                <form action="/usuarios/activar-plan/{{ u.id }}" method="POST" class="flex items-center gap-1.5 form-con-carga">
+                                    <select name="tipo_plan" class="flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700">
+                                        <option value="mensual">Mensual (+30 días) — $449</option>
+                                        <option value="trimestral">Trimestral (+90 días) — $1,199</option>
+                                        <option value="semestral">Semestral (+180 días) — $2,149</option>
+                                        <option value="anual" selected>Anual (+365 días) — $3,799</option>
+                                        <option value="vitalicio">Vitalicio — Un solo pago ($8,900)</option>
+                                        <option value="revocar">Pausar / Volver a Gratuita</option>
+                                    </select>
+                                    <button type="submit" class="text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-2.5 py-1.5 rounded-lg uppercase flex items-center gap-1 shrink-0 transition">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Activar
+                                    </button>
+                                </form>
+                            </div>
 
                             <form action="/usuarios/reset-password/{{ u.id }}" method="POST" class="flex items-center gap-1.5 pt-1 form-con-carga" onsubmit="return confirm('¿Asignar nueva clave temporal a @{{ u.usuario|e }}?');">
                                 <input type="text" name="nueva_clave" minlength="8" placeholder="Nueva clave (mín. 8 car.)" required class="flex-1 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">
