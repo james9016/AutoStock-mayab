@@ -1480,6 +1480,144 @@
                 </div>
             </div>
         </div>
+                  <!-- VISTA SUITE TALLER (ESTACIÓN DE TRABAJO EMPRESARIAL) -->
+        {% if es_mecanico or es_vendedor or es_admin %}
+        <div id="vista-suite" class="vista-seccion hidden space-y-4">
+            <div class="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-md border-b-4 border-blue-600 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                            Suite Taller <span class="text-blue-400">• {{ mi_taller.nombre_taller if mi_taller else usuario.nombre }}</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-400">Sistema operativo de recepción, presupuestos y diagnóstico técnico</p>
+                    </div>
+                </div>
+                {% if es_suite_activa %}
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase bg-blue-500/20 text-blue-300 border border-blue-400/40 px-3 py-1 rounded-full">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Licencia Activa
+                    </span>
+                {% else %}
+                    <button type="button" onclick="abrirModalPorId('modal-planes-suite')" class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl shadow transition">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Activar Licencia
+                    </button>
+                {% endif %}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                <button type="button" onclick="activarModuloSuite('checklist', this)" class="mod-suite-btn bg-blue-50 border-2 border-blue-600 p-3 rounded-xl text-left flex items-center gap-2.5 transition">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="text-xs font-extrabold text-slate-900 block truncate">Checklist</span>
+                        <span class="text-[10px] font-bold text-blue-600 hidden sm:block">Recepción Unidad</span>
+                    </div>
+                </button>
+                <button type="button" onclick="abrirModalCotizador()" class="bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-xl text-left flex items-center gap-2.5 transition">
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="text-xs font-extrabold text-slate-800 block truncate">Cotizador</span>
+                        <span class="text-[10px] font-semibold text-slate-500 hidden sm:block">PDF Formal / IVA</span>
+                    </div>
+                </button>
+                <button type="button" onclick="activarModuloSuite('diagramas', this)" class="mod-suite-btn bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-xl text-left flex items-center gap-2.5 transition">
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="text-xs font-extrabold text-slate-800 block truncate">Diagramas</span>
+                        <span class="text-[10px] font-semibold text-slate-500 hidden sm:block">Bóveda Técnica</span>
+                    </div>
+                </button>
+            </div>
+
+            <div id="modulo-suite-checklist" class="space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div class="bg-slate-200/80 p-1 rounded-xl inline-flex gap-1">
+                        <button type="button" id="btn-rec-sub-nueva" onclick="activarSubtabRecepcion('nueva')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white flex items-center gap-1.5 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nueva Recepción
+                        </button>
+                        <button type="button" id="btn-rec-sub-historial" onclick="activarSubtabRecepcion('historial')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                            <i data-lucide="history" class="w-3.5 h-3.5"></i> Historial ({{ recepciones_taller|length }})
+                        </button>
+                    </div>
+                    <span id="badge-folio-recepcion" class="tabular-nums text-[11px] font-extrabold text-slate-700 bg-white px-3 py-1.5 rounded-lg border border-slate-200"></span>
+                </div>
+
+                {% if not es_suite_activa %}
+                <div class="bg-slate-900 text-white p-4 rounded-2xl border border-blue-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <span class="text-xs font-black uppercase text-blue-400 flex items-center gap-1.5">
+                            <i data-lucide="shield-alert" class="w-4 h-4"></i> Licencia Suite Taller Requerida
+                        </span>
+                        <p class="text-xs text-slate-300">Activa tu licencia para guardar órdenes digitales, emitir comprobantes PDF y acceder a la bóveda técnica.</p>
+                    </div>
+                    <button type="button" onclick="abrirModalPorId('modal-planes-suite')" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl uppercase shrink-0">
+                        Ver Licencias
+                    </button>
+                </div>
+                {% endif %}
+
+                <form id="panel-recepcion-nueva" action="/suite/recepcion/crear" method="POST" onsubmit="prepararEnvioRecepcion(event)" class="space-y-4 form-con-carga">
+                    <input type="hidden" name="folio" id="rec-input-folio">
+                    <input type="hidden" name="nivel_gasolina" id="rec-input-gasolina" value="1/2">
+                    <input type="hidden" name="inventario_unidad" id="rec-input-inventario">
+                    <input type="hidden" name="danos_carroceria" id="rec-input-danos">
+                    <input type="hidden" name="fotos_json" id="rec-input-fotos">
+                    <input type="hidden" name="firma_data_url" id="rec-input-firma">
+
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">1. Identificación del Cliente y Vehículo</h3>
+                            <span class="text-[10px] font-bold text-blue-600">Obligatorio *</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre del Propietario *</label>
+                                <input type="text" name="cliente_nombre" required placeholder="Ej: Ing. Roberto Méndez" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">WhatsApp / Teléfono</label>
+                                <input type="tel" name="cliente_telefono" placeholder="998 123 4567" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold tabular-nums outline-none">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Vehículo (Marca / Modelo / Año) *</label>
+                                <input type="text" name="vehiculo" required placeholder="Ej: Nissan NP300 2019" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Placas</label>
+                                <input type="text" name="placas" placeholder="SZ-4821-B" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-bold uppercase tabular-nums outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kilometraje</label>
+                                <input type="text" name="kilometraje" placeholder="118,450 km" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold tabular-nums outline-none">
+                            </div>
+                        </div>
+                    </div>
+                                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">2. Nivel de Combustible y Motivo de Ingreso</h3>
+                            <span id="rec-label-gas" class="text-[11px] font-extrabold text-blue-600 tabular-nums">Tanque: 1/2</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                            {% for nivel in ['Reserva (E)', '1/4', '1/2', '3/4', 'Lleno (F)'] %}
+                            <button type="button" onclick="seleccionarGasolinaRec(this, '{{ nivel }}')" class="btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition {{ 'bg-blue-600 text-white shadow-sm' if nivel == '1/2' else 'text-slate-600 hover:bg-white' }}">
+                                {{ nivel }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Falla Reportada o Servicio Solicitado *</label>
+                            <textarea name="motivo_ingreso" rows="2" required placeholder="Describe síntomas, códigos de escáner o servicio solicitado..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none"></textarea>
+                        </div>
+                    </div>
       </main>
       <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (5 BOTONES ESPACIADOS) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-40">
