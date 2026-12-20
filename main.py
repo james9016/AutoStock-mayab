@@ -789,6 +789,7 @@ def vista_mostrador(
             "es_suite_activa": es_suite_activa,
             "plan_membresia_actual": plan_membresia_actual,
             "membresia_vence_str": membresia_vence_str,
+            "recepciones_taller": recepciones_taller,
         },
     )
 @app.post("/auth/login")
