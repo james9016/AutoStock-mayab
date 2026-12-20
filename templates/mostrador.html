@@ -4481,6 +4481,12 @@
             const msg = `Hola AutoStock Mayab Cancún, olvidé mi contraseña y necesito una clave temporal. ${txtUsr}`;
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
                 }
+                function solicitarPlanWhatsApp(nombrePlan, precioPlan) {
+            const usrTxt = USUARIO_ID ? `ID #${USUARIO_ID}` : 'Cuenta Nueva';
+            const tallerTxt = NOMBRE_TALLER && NOMBRE_TALLER !== 'AutoStock Mayab' ? ` (${NOMBRE_TALLER})` : '';
+            const msg = `Hola AutoStock Mayab Cancún, quiero activar la licencia *${nombrePlan}* (${precioPlan}) para mi cuenta ${usrTxt}${tallerTxt}. ¿Me compartes los datos para transferir?`;
+            window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
         // --- INICIALIZACIÓN GENERAL ---
             document.addEventListener('DOMContentLoaded', async () => {
             if (window.lucide) lucide.createIcons();
