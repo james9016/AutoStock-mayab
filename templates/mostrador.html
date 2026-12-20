@@ -2690,24 +2690,29 @@
             if (destino) destino.classList.remove('hidden');
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('text-orange-600', 'font-extrabold');
+                btn.classList.remove('text-orange-600', 'text-blue-600', 'font-extrabold');
                 btn.classList.add('text-slate-500', 'font-bold');
             });
             const navActivo = document.getElementById('nav-' + vista);
             if (navActivo) {
                 navActivo.classList.remove('text-slate-500', 'font-bold');
-                navActivo.classList.add('text-orange-600', 'font-extrabold');
+                navActivo.classList.add(vista === 'suite' ? 'text-blue-600' : 'text-orange-600', 'font-extrabold');
             }
+
             document.querySelectorAll('.nav-desk-btn').forEach(btn => {
-                btn.classList.remove('bg-orange-500', 'text-slate-950', 'font-extrabold');
+                btn.classList.remove('bg-orange-500', 'bg-blue-600', 'text-white', 'text-slate-950', 'font-extrabold');
                 btn.classList.add('text-slate-300', 'font-bold');
             });
             const navDeskActivo = document.getElementById('nav-desk-' + vista);
             if (navDeskActivo) {
-                navDeskActivo.classList.remove('text-slate-300', 'font-bold', 'text-amber-300', 'text-orange-300');
-                navDeskActivo.classList.add('bg-orange-500', 'text-slate-950', 'font-extrabold');
+                navDeskActivo.classList.remove('text-slate-300', 'font-bold', 'text-amber-300', 'text-orange-300', 'text-blue-300');
+                if (vista === 'suite') {
+                    navDeskActivo.classList.add('bg-blue-600', 'text-white', 'font-extrabold');
+                } else {
+                    navDeskActivo.classList.add('bg-orange-500', 'text-slate-950', 'font-extrabold');
+                }
             }
-            
+
             if (vista === 'favoritos') renderizarFavoritos();
             if (vista === 'carrito') renderizarCarrito();
             if (vista === 'garaje') renderizarVistaGaraje();
