@@ -413,7 +413,29 @@ class ComentarioDiagnostico(Base):
 
     diagnostico = relationship("DiagnosticoForo", back_populates="comentarios")
 
+class RecepcionTaller(Base):
+    __tablename__ = "recepciones_taller"
 
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    folio = Column(String(30), nullable=False, index=True)
+    cliente_nombre = Column(String(120), nullable=False)
+    cliente_telefono = Column(String(25), nullable=True)
+    vehiculo = Column(String(120), nullable=False)
+    placas = Column(String(30), nullable=True, index=True)
+    kilometraje = Column(String(30), nullable=True)
+    nivel_gasolina = Column(String(20), nullable=False, default="1/2")
+    motivo_ingreso = Column(String(500), nullable=False)
+    inventario_unidad = Column(String(1000), nullable=True)
+    danos_carroceria = Column(String(1500), nullable=True)
+    observaciones = Column(String(1000), nullable=True)
+    fotos_urls = Column(String, nullable=True)
+    firma_cliente = Column(String, nullable=True)
+    fecha_recepcion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
 # Modifica la secuencia de PostgreSQL para arrancar folios de productos desde 1000
 event.listen(
     Producto.__table__,
