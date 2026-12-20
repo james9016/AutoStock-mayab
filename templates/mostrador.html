@@ -1500,6 +1500,12 @@
                 <i data-lucide="wrench" class="w-5 h-5"></i>
                 <span class="text-[10px] mt-1">Talleres</span>
             </button>
+            {% if es_mecanico or es_vendedor or es_admin %}
+            <button type="button" onclick="cambiarVista('suite')" id="nav-suite" class="nav-btn flex-1 flex flex-col items-center justify-center text-slate-500 hover:text-blue-600 font-bold transition">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+                <span class="text-[10px] mt-1">Suite</span>
+            </button>
+            {% endif %}
             <button type="button" onclick="cambiarVista('carrito')" id="nav-carrito" class="nav-btn flex-1 flex flex-col items-center justify-center text-slate-500 hover:text-orange-600 font-bold transition relative">
                 <i data-lucide="shopping-cart" class="w-5 h-5"></i>
                 <span id="badge-cart" class="hidden absolute top-1.5 right-1/4 bg-orange-500 text-slate-950 text-[9px] font-black px-1.5 rounded-full">0</span>
