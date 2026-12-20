@@ -629,6 +629,37 @@ def vista_mostrador(
         if usuario
         else None
     )
+    recepciones_taller = []
+    if usuario and (es_suite_activa or es_mecanico or es_admin):
+        recs_raw = (
+            db.query(models.RecepcionTaller)
+            .filter(models.RecepcionTaller.usuario_id == usuario.id)
+            .order_by(models.RecepcionTaller.id.desc())
+            .limit(50)
+            .all()
+        )
+        for rec in recs_raw:
+            try:
+                fotos_rec = json.loads(rec.fotos_urls) if rec.fotos_urls else []
+            except Exception:
+                fotos_rec = []
+            recepciones_taller.append({
+                "id": rec.id,
+                "folio": rec.folio,
+                "cliente_nombre": rec.cliente_nombre,
+                "cliente_telefono": rec.cliente_telefono or "",
+                "vehiculo": rec.vehiculo,
+                "placas": rec.placas or "",
+                "kilometraje": rec.kilometraje or "",
+                "nivel_gasolina": rec.nivel_gasolina or "1/2",
+                "motivo_ingreso": rec.motivo_ingreso,
+                "inventario_unidad": rec.inventario_unidad or "",
+                "danos_carroceria": rec.danos_carroceria or "",
+                "observaciones": rec.observaciones or "",
+                "fotos": fotos_rec,
+                "firma_cliente": rec.firma_cliente or "",
+                "fecha": formatear_cancun(rec.fecha_recepcion),
+            })
 
     talleres_directorio = []
     for t in talleres_raw:
