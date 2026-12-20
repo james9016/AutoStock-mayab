@@ -2391,6 +2391,125 @@
         </div>
     </div>
     {% endif %}
+        <!-- MODAL LICENCIAS SUITE TALLER -->
+    <div id="modal-planes-suite" class="fixed inset-0 bg-slate-950/85 hidden z-50 flex items-center justify-center p-3 backdrop-blur-sm" onclick="if(event.target===this) cerrarModalActivo()">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border-t-4 border-orange-500 max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white p-4 flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="text-base font-black uppercase tracking-wide flex items-center gap-2 text-orange-400">
+                        <i data-lucide="award" class="w-5 h-5 text-orange-400"></i> Licencias Suite Taller
+                    </h3>
+                    <p class="text-[11px] text-slate-300">Herramientas empresariales de operación diaria, diagnóstico y cotización</p>
+                </div>
+                <button type="button" onclick="cerrarModalActivo()" class="text-slate-300 hover:text-white p-1">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                {% if es_suite_activa and membresia_vence_str %}
+                <div class="bg-emerald-50 border border-emerald-300 p-3 rounded-xl flex items-center justify-between gap-2 text-xs">
+                    <span class="font-extrabold text-emerald-900 flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        <span>Licencia vigente: <b class="tabular-nums">{{ membresia_vence_str }}</b></span>
+                    </span>
+                    <span class="text-[10px] font-bold text-emerald-700">Al renovar se acumulan días</span>
+                </div>
+                {% endif %}
+
+                <!-- MÓDULOS INCLUIDOS -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+                    <div class="flex items-center gap-2 font-bold text-slate-800">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-orange-500 shrink-0"></i>
+                        <span>Cotizador Rápido PDF / PNG Marca Blanca</span>
+                    </div>
+                    <div class="flex items-center gap-2 font-bold text-slate-800">
+                        <i data-lucide="book-open" class="w-4 h-4 text-orange-500 shrink-0"></i>
+                        <span>Acceso Total a Bóveda de Diagramas</span>
+                    </div>
+                    <div class="flex items-center gap-2 font-bold text-slate-800">
+                        <i data-lucide="clipboard-check" class="w-4 h-4 text-orange-500 shrink-0"></i>
+                        <span>Checklist Digital de Recepción de Autos</span>
+                    </div>
+                    <div class="flex items-center gap-2 font-bold text-slate-800">
+                        <i data-lucide="badge-percent" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        <span>Tarifa Preferencial de Taller + PIN Privado</span>
+                    </div>
+                </div>
+
+                <!-- PLANES DISPONIBLES -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- MENSUAL -->
+                    <div class="border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between space-y-3 bg-white">
+                        <div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-black uppercase text-slate-800">Mensual</span>
+                                <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded tabular-nums">30 días</span>
+                            </div>
+                            <p class="text-2xl font-black text-slate-900 mt-1 tabular-nums">$449 <span class="text-xs font-bold text-slate-500">MXN</span></p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Ideal para operar sin plazos forzosos.</p>
+                        </div>
+                        <button type="button" onclick="solicitarPlanWhatsApp('Suite Taller Mensual (30 días)', '$449 MXN')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i> Solicitar Mensual
+                        </button>
+                    </div>
+
+                    <!-- TRIMESTRAL -->
+                    <div class="border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between space-y-3 bg-white">
+                        <div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-black uppercase text-slate-800">Trimestral</span>
+                                <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded tabular-nums">Ahorras $148</span>
+                            </div>
+                            <p class="text-2xl font-black text-slate-900 mt-1 tabular-nums">$1,199 <span class="text-xs font-bold text-slate-500">MXN</span></p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Equivale a $399/mes durante 90 días.</p>
+                        </div>
+                        <button type="button" onclick="solicitarPlanWhatsApp('Suite Taller Trimestral (90 días)', '$1,199 MXN')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i> Solicitar Trimestral
+                        </button>
+                    </div>
+
+                    <!-- SEMESTRAL -->
+                    <div class="border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between space-y-3 bg-white">
+                        <div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-black uppercase text-slate-800">Semestral</span>
+                                <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded tabular-nums">Ahorras $545</span>
+                            </div>
+                            <p class="text-2xl font-black text-slate-900 mt-1 tabular-nums">$2,149 <span class="text-xs font-bold text-slate-500">MXN</span></p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Equivale a $358/mes (más de 1 mes sin costo).</p>
+                        </div>
+                        <button type="button" onclick="solicitarPlanWhatsApp('Suite Taller Semestral (180 días)', '$2,149 MXN')" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i> Solicitar Semestral
+                        </button>
+                    </div>
+
+                    <!-- ANUAL RECOMENDADO -->
+                    <div class="border-2 border-orange-500 rounded-2xl p-3.5 flex flex-col justify-between space-y-3 bg-orange-50/30">
+                        <div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-black uppercase text-orange-700 flex items-center gap-1">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 text-orange-500"></i> Anual
+                                </span>
+                                <span class="text-[10px] font-black text-white bg-orange-600 px-2 py-0.5 rounded">Recomendado</span>
+                            </div>
+                            <p class="text-2xl font-black text-slate-900 mt-1 tabular-nums">$3,799 <span class="text-xs font-bold text-slate-500">MXN</span></p>
+                            <p class="text-[11px] text-slate-600 mt-0.5">Equivale a $316/mes. Ahorras $1,589 MXN al año.</p>
+                        </div>
+                        <button type="button" onclick="solicitarPlanWhatsApp('Suite Taller Anual (365 días)', '$3,799 MXN')" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-2.5 rounded-xl text-xs uppercase shadow flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i> Activar Plan Anual
+                        </button>
+                    </div>
+
+                    <!-- VITALICIO UN SOLO PAGO -->
+                    <div class="sm:col-span-2 border-2 border-slate-900 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 text-white">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase bg-orange-500 text-slate-950 px-2.5 py-0.5 rounded-md">
+                                <i data-lucide="infinity" class="w-3.5 h-3.5"></i> Vitalicio — Un solo pago
+                            </span>
+                            <p class="text-2xl font-black text-orange-400 mt-1.5 tabular-nums">$8,900 <span class="text-xs font-bold text-slate-300">MXN</span></p>
+                            <p class="text-[11px] text-slate-300 mt-0.5">Sin mensualidades ni renovaciones. Acceso permanente a Suite Taller.</p>
+                        </div>
      <!-- BLOQUES DE DATOS SEGUROS ANTI-XSS -->
     <script id="data-productos" type="application/json">{{ productos|tojson|safe }}</script>
     <script id="data-anuncios" type="application/json">{{ anuncios_json|safe }}</script>
