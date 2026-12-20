@@ -1660,6 +1660,98 @@
                             </div>
                         </div>
                     </div>
+                                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">4. Inventario Rápido de Pertenencias</h3>
+                            <span class="text-[10px] font-bold text-slate-500">Toca para confirmar</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            {% for item_inv in ['Llanta de Refacción', 'Gato y Cruceta', 'Tarjeta de Circulación', 'Estéreo / Pantalla', 'Birlo de Seguridad', 'Tapetes Completos', 'Espejos Laterales', 'Extintor / Cables'] %}
+                            <button type="button" onclick="toggleChipInventarioRec(this, '{{ item_inv }}')" class="chip-inv-rec px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-600 hover:border-blue-500 transition flex items-center gap-1.5">
+                                <i data-lucide="square" class="w-3.5 h-3.5"></i> {{ item_inv }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-2">5. Evidencia Fotográfica y Firma del Cliente</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Fotos de Recepción (Máximo 6)</label>
+                                <input type="file" id="rec-fotos-file" accept="image/*" multiple class="w-full text-xs bg-slate-50 p-2.5 border border-dashed border-slate-300 rounded-xl">
+                                <p id="rec-contador-fotos" class="text-[10px] font-bold text-blue-700 mt-1"></p>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Firma Digital de Conformidad</label>
+                                    <button type="button" onclick="limpiarFirmaRecepcion()" class="text-[10px] font-bold text-blue-600 hover:underline">Limpiar</button>
+                                </div>
+                                <canvas id="canvas-firma-recepcion" width="340" height="86" class="w-full h-[86px] bg-slate-50 border border-slate-300 rounded-xl touch-none cursor-crosshair"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 transition">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i> Guardar Recepción y Generar Orden
+                    </button>
+                </form>
+
+                <div id="panel-recepcion-historial" class="hidden space-y-3">
+                    <input type="text" id="filtro-historial-rec" oninput="filtrarHistorialRecepciones()" placeholder="Buscar por placas, cliente, folio o vehículo..." class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-xs font-bold">
+                    <div class="space-y-2.5" id="lista-historial-recepciones">
+                        {% for r in recepciones_taller %}
+                        <div class="card-recepcion-item bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5" data-texto="{{ r.folio }} {{ r.cliente_nombre }} {{ r.vehiculo }} {{ r.placas }}">
+                            <div class="flex flex-wrap justify-between items-start gap-2">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded tabular-nums">{{ r.folio }}</span>
+                                        <span class="font-extrabold text-sm text-slate-900">{{ r.vehiculo }}</span>
+                                        {% if r.placas %}
+                                        <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold px-2 py-0.5 rounded tabular-nums">{{ r.placas }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-xs text-slate-600 font-semibold mt-1">
+                                        Propietario: <b class="text-slate-900">{{ r.cliente_nombre }}</b> • Tanque: <b>{{ r.nivel_gasolina }}</b>{% if r.kilometraje %} • Km: <b class="tabular-nums">{{ r.kilometraje }}</b>{% endif %}
+                                    </p>
+                                </div>
+                                <span class="text-[11px] font-bold text-slate-400 tabular-nums">{{ r.fecha }}</span>
+                            </div>
+                            <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <b>Motivo:</b> {{ r.motivo_ingreso }}
+                            </p>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                {% if r.fotos %}
+                                <button type="button" onclick='abrirLightbox({{ r.fotos|tojson|safe }}, 0)' class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i> Fotos ({{ r.fotos|length }})
+                                </button>
+                                {% endif %}
+                                <a href="/suite/recepcion/{{ r.id }}/pdf" target="_blank" class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i> PDF Orden
+                                </a>
+                                <button type="button" onclick='enviarRecepcionWhatsApp({{ r|tojson|safe }})' class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                    <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar al Cliente
+                                </button>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-xs text-slate-500 font-bold">
+                            Aún no tienes órdenes de recepción registradas. Crea la primera en "Nueva Recepción".
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div id="modulo-suite-diagramas" class="hidden bg-white p-6 rounded-2xl border border-slate-200 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="book-open" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-black uppercase text-slate-900">Bóveda de Diagramas Técnicos</h3>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">En el Paso 3 conectaremos aquí tu catálogo de diagramas y pinouts en Google Drive con visor protegido.</p>
+            </div>
+        </div>
+        {% endif %}
       </main>
       <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (5 BOTONES ESPACIADOS) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-40">
