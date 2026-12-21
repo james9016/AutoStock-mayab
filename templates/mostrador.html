@@ -1618,46 +1618,76 @@
                             <textarea name="motivo_ingreso" rows="2" required placeholder="Describe síntomas, códigos de escáner o servicio solicitado..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none"></textarea>
                         </div>
                     </div>
-                                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">3. Inspección Exterior de Carrocería</h3>
-                            <span class="text-[10px] font-bold text-amber-600">Toca las zonas con daño previo</span>
+                    <!-- 3. INSPECCIÓN VISUAL DE INGRESO CON PINES NUMERADOS -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex flex-wrap justify-between items-center border-b border-slate-100 pb-2 gap-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                <i data-lucide="car" class="w-4 h-4 text-blue-600"></i> 3. Inspección Visual de Ingreso
+                            </h3>
+                            <div class="flex items-center gap-1.5">
+                                <select id="rec-tipo-dano" class="bg-slate-900 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl border border-slate-700 outline-none">
+                                    <option value="Golpe">Golpe</option>
+                                    <option value="Rayón">Rayón</option>
+                                    <option value="Otro">Otro detalle</option>
+                                </select>
+                                <button type="button" onclick="limpiarMarcadoresAuto()" class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-300 text-xs font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Limpiar
+                                </button>
+                            </div>
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                            <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3 text-center">
-                                <svg viewBox="0 0 360 170" class="w-full max-w-[330px] mx-auto h-auto select-none">
-                                    <rect x="22" y="55" width="34" height="60" rx="8" data-zona="Defensa / Frente" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="39" y="88" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Frente</text>
-                                    <rect x="60" y="52" width="72" height="66" rx="5" data-zona="Cofre" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="96" y="88" font-size="9" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Cofre</text>
-                                    <rect x="136" y="52" width="90" height="66" rx="4" data-zona="Toldo / Parabrisas" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="181" y="88" font-size="9" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Toldo</text>
-                                    <rect x="230" y="52" width="74" height="66" rx="5" data-zona="Cajuela / Batea" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="267" y="88" font-size="9" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Cajuela</text>
-                                    <rect x="308" y="55" width="30" height="60" rx="8" data-zona="Defensa Trasera" onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="323" y="88" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Atrás</text>
-                                    <rect x="65" y="14" width="115" height="32" rx="6" data-zona="Costado / Puertas Izq." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="122" y="33" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Puertas Izq.</text>
-                                    <rect x="185" y="14" width="115" height="32" rx="6" data-zona="Salpicadera Tras. Izq." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="242" y="33" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Salpicadera Izq.</text>
-                                    <rect x="65" y="124" width="115" height="32" rx="6" data-zona="Costado / Puertas Der." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="122" y="143" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Puertas Der.</text>
-                                    <rect x="185" y="124" width="115" height="32" rx="6" data-zona="Salpicadera Tras. Der." onclick="toggleZonaAuto(this)" class="zona-auto-svg fill-white stroke-slate-500 stroke-[1.5] cursor-pointer hover:fill-blue-100 transition"/>
-                                    <text x="242" y="143" font-size="8" font-weight="700" text-anchor="middle" fill="#334155" pointer-events="none">Salpicadera Der.</text>
+
+                        <p class="text-[11px] text-slate-500 font-semibold">Toca el punto exacto en el vehículo para colocar un marcador numerado:</p>
+
+                        <!-- SILUETA AUTOMOTRIZ INTERACTIVA -->
+                        <div class="relative bg-slate-900 rounded-2xl p-3 border border-slate-800 select-none overflow-hidden">
+                            <span class="block text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Lado Izquierdo (Piloto)</span>
+                            <div class="relative max-w-[360px] mx-auto">
+                                <svg id="svg-carroceria-tactil" viewBox="0 0 380 175" onclick="marcarPuntoAuto(event)" class="w-full h-auto cursor-crosshair">
+                                    <text x="14" y="92" font-size="9" font-weight="800" fill="#94a3b8" transform="rotate(-90 14,92)" text-anchor="middle">FRENTE</text>
+                                    <text x="368" y="92" font-size="9" font-weight="800" fill="#94a3b8" transform="rotate(90 368,92)" text-anchor="middle">ATRÁS</text>
+
+                                    <rect x="118" y="14" width="14" height="10" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+                                    <rect x="118" y="151" width="14" height="10" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+
+                                    <path d="M 38,42 Q 42,24 72,24 L 308,24 Q 338,24 344,44 L 348,87 L 344,131 Q 338,151 308,151 L 72,151 Q 42,151 38,133 L 34,87 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+
+                                    <path d="M 52,36 L 116,32 L 116,143 L 52,139 Z" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+                                    <path d="M 118,32 L 154,40 L 154,135 L 118,143 Z" fill="#334155" stroke="#64748b" stroke-width="1.2"/>
+                                    <rect x="156" y="40" width="96" height="95" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                                    <path d="M 254,40 L 286,33 L 286,142 L 254,135 Z" fill="#334155" stroke="#64748b" stroke-width="1.2"/>
+                                    <path d="M 288,33 L 332,38 L 332,137 L 288,142 Z" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+
+                                    <ellipse cx="44" cy="43" rx="5" ry="10" fill="#38bdf8" opacity="0.6"/>
+                                    <ellipse cx="44" cy="132" rx="5" ry="10" fill="#38bdf8" opacity="0.6"/>
+                                    <ellipse cx="338" cy="43" rx="4" ry="9" fill="#ef4444" opacity="0.7"/>
+                                    <ellipse cx="338" cy="132" rx="4" ry="9" fill="#ef4444" opacity="0.7"/>
+
+                                    <g id="grupo-pines-auto"></g>
                                 </svg>
                             </div>
-                            <div class="space-y-2.5">
-                                <div>
-                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Zonas Marcadas en Diagrama</label>
-                                    <div id="rec-zonas-activas" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
-                                        <span class="text-[11px] text-slate-400">Sin daños exteriores marcados</span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Descripción de Rayones, Golpes o Testigos</label>
-                                    <input type="text" name="observaciones" placeholder="Ej: Testigo Check Engine encendido, rayón en fascia..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
-                                </div>
-                            </div>
+                            <span class="block text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Lado Derecho (Copiloto)</span>
+                        </div>
+
+                        <!-- LISTA DE PÍLDORAS NUMERADAS DE DAÑOS -->
+                        <div id="rec-zonas-activas" class="flex flex-wrap gap-1.5 min-h-[24px] items-center">
+                            <span class="text-[11px] text-slate-400">Sin daños marcados (toca el diagrama para agregar)</span>
+                        </div>
+
+                        <!-- SWITCHES RÁPIDOS DE ESTADO -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
+                                <span class="text-[11px] font-bold text-slate-700">Carrocería sin golpes</span>
+                                <input type="checkbox" id="chk-sin-golpes" onchange="if(this.checked) limpiarMarcadoresAuto()" class="accent-blue-600 w-4 h-4">
+                            </label>
+                            <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
+                                <span class="text-[11px] font-bold text-slate-700">Cristales y espejos OK</span>
+                                <input type="checkbox" id="chk-cristales-ok" checked class="accent-blue-600 w-4 h-4">
+                            </label>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Observaciones Adicionales / Testigos en Tablero</label>
+                            <input type="text" name="observaciones" placeholder="Ej: Testigo Check Engine encendido, detalle en fascia..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
                         </div>
                     </div>
                                         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
