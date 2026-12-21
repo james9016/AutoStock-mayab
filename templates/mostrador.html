@@ -4922,12 +4922,15 @@
 
         function prepararEnvioRecepcion(e) {
             document.getElementById('rec-input-inventario').value = inventarioSeleccionadoRec.join(' • ');
-            document.getElementById('rec-input-danos').value = zonasDanadasRec.join(' • ');
+            const resumenDanos = zonasDanadasRec.map((p, i) => `#${i + 1} ${p.tipo}: ${p.zona}`).join(' | ');
+            const estadoCristales = document.getElementById('chk-cristales-ok')?.checked ? 'Cristales y espejos OK' : 'Revisar cristales/espejos';
+            document.getElementById('rec-input-danos').value = resumenDanos ? `${resumenDanos} (${estadoCristales})` : `Sin daños exteriores (${estadoCristales})`;
             const canvas = document.getElementById('canvas-firma-recepcion');
             if (canvas && firmaModificada) {
                 document.getElementById('rec-input-firma').value = canvas.toDataURL('image/png');
             }
         }
+
 
         function filtrarHistorialRecepciones() {
             const q = (document.getElementById('filtro-historial-rec')?.value || '').trim().toLowerCase();
