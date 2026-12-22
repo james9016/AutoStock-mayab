@@ -590,9 +590,6 @@ def vista_mostrador(
             )
             fecha_str = formatear_cancun(v.fecha_venta)
 
-            if es_admin and estado_val == "Completada" and fecha_str.startswith(hoy_cancun_str):
-                total_caja_hoy_dec += a_decimal(v.precio_venta_publico)
-
             item_venta = {
                 "id": v.id,
                 "producto_id": v.producto_id,
