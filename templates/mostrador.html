@@ -998,7 +998,9 @@
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2.5">
                     <div class="flex justify-between items-center border-b border-slate-100 pb-2">
                         <h3 class="text-xs font-extrabold uppercase text-slate-800">Mis Piezas Vendidas</h3>
-                        <a href="/inventario/reporte/pdf?dueno_id=mio" target="_blank" class="text-[11px] font-extrabold text-orange-600 underline">📄 Mi Stock PDF</a>
+                        <a href="/inventario/reporte/pdf?dueno_id=mio" target="_blank" class="text-[11px] font-extrabold text-orange-600 underline inline-flex items-center gap-1">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Mi Stock PDF
+                        </a>
                     </div>
                     {% if mis_ventas_socio %}
                         <div class="space-y-2">
