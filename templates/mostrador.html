@@ -17,26 +17,29 @@
 
     <!-- ESCUDO ANTI-PARPADEO: Oculta la pantalla hasta que Tailwind cargue y limita el tamaño del logo -->
     <style>
-      html, body { background-color: #0f172a; overflow-x: hidden; max-width: 100%; }
-      body { opacity: 0; transition: opacity 0.15s ease-in; background-color: #f1f5f9; margin: 0; }   
+      html, body { background-color: #f1f5f9; overflow-x: hidden; max-width: 100%; margin: 0; }
+      body { opacity: 0; transition: opacity 0.12s ease-out; }
       header img, header svg { max-width: 40px; max-height: 40px; }
     </style>
     <script>
-      setTimeout(() => { if (document.body) document.body.style.opacity = '1'; }, 700);
+      window.__twListo = false;
+      function verificarRenderListo() {
+        if (window.lucide) { lucide.createIcons(); }
+        if (window.__twListo && document.body) {
+          document.body.style.opacity = '1';
+        }
+      }
+      setTimeout(() => {
+        if (document.body) document.body.style.opacity = '1';
+        if (window.lucide) lucide.createIcons();
+      }, 450);
     </script>
 
     <!-- CARGA DIRECTA DE TAILWIND E ICONOS -->
-    <script id="lib-tw"></script>
-    <script id="lib-ic"></script>
-    <script>
-      document.getElementById('lib-tw').src = 'https://cdn' + '.tailwindcss' + '.com';
-      document.getElementById('lib-ic').src = 'https://unpkg' + '.com/lucide@latest';
-    </script>
+    <script src="https://tailwindcss.com" onload="window.__twListo=true; verificarRenderListo();"></script>
+    <script src="https://unpkg.com" onload="verificarRenderListo();"></script>
     {% if usuario %}
-    <script id="lib-h2c" defer></script>
-    <script>
-      document.getElementById('lib-h2c').src = 'https://cdnjs' + '.cloudflare' + '.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-    </script>
+    <script src="https://cloudflare.com" defer></script>
     {% endif %}
 
     <style>
