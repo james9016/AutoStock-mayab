@@ -1998,8 +1998,10 @@
                                     <span class="font-bold text-slate-800">{{ item.nombre_refaccion }}</span>
                                     <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{{ item.categoria }}</span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-0.5">
-                                    {{ item.marca }} {{ item.modelo }} ({{ item.ano_grupo }}) • 📍 {{ item.ubicacion_fisica }} • Dueño: <strong>{{ item.dueno_nombre }}</strong>
+                                <p class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1">
+                                    <span>{{ item.marca }} {{ item.modelo }} ({{ item.ano_grupo }}) •</span>
+                                    <i data-lucide="map-pin" class="w-3 h-3 text-orange-500"></i>
+                                    <span>{{ item.ubicacion_fisica }} • Dueño: <strong>{{ item.dueno_nombre }}</strong></span>
                                 </p>
                             </div>
                             <div class="text-right shrink-0">
