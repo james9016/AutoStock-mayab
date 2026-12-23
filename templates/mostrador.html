@@ -2615,7 +2615,9 @@
         <div class="flex justify-between items-center text-white">
             <span id="lightbox-contador" class="text-xs font-extrabold bg-slate-800 px-3 py-1 rounded-full">1 / 1</span>
             <div class="flex items-center gap-2">
-                <button type="button" onclick="toggleZoomLightbox()" id="btn-zoom-lb" class="bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-3 py-1.5 rounded-full">🔍 Zoom</button>
+                <button type="button" onclick="toggleZoomLightbox()" id="btn-zoom-lb" class="bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
+                    <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> Zoom
+                </button>
                 <button type="button" onclick="cerrarModalActivo()" class="text-white text-3xl font-black leading-none px-2">&times;</button>
             </div>
         </div>
