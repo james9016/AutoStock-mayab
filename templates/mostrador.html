@@ -1965,11 +1965,11 @@
                 {% endif %}
 
                 <div class="flex gap-2 w-full sm:w-auto">
-                    <a id="link-export-excel-inv" href="/inventario/exportar/csv?dueno_id={{ 'todos' if es_admin else 'mio' }}" class="flex-1 sm:flex-none text-center text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase">
-                        📊 Excel
+                    <a id="link-export-excel-inv" href="/inventario/exportar/csv?dueno_id={{ 'todos' if es_admin else 'mio' }}" class="flex-1 sm:flex-none text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase inline-flex items-center justify-center gap-1">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
                     </a>
-                    <a id="link-export-pdf-inv" href="/inventario/reporte/pdf?dueno_id={{ 'todos' if es_admin else 'mio' }}" target="_blank" class="flex-1 sm:flex-none text-center text-xs bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase">
-                        📄 PDF
+                    <a id="link-export-pdf-inv" href="/inventario/reporte/pdf?dueno_id={{ 'todos' if es_admin else 'mio' }}" target="_blank" class="flex-1 sm:flex-none text-xs bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase inline-flex items-center justify-center gap-1">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
                     </a>
                 </div>
             </div>
