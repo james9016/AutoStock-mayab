@@ -2249,7 +2249,9 @@
                 <div class="bg-blue-50/60 border border-blue-200 p-2.5 rounded-xl space-y-1.5">
                     <div class="flex items-center justify-between">
                         <label class="text-[10px] font-extrabold text-blue-900 uppercase">Procedencia / Factura (Solo Admin)</label>
-                        <a id="edit-link-procedencia" href="#" target="_blank" class="hidden text-[10px] font-black text-blue-700 underline">📄 Ver Documento Guardado</a>
+                                <a id="edit-link-procedencia" href="#" target="_blank" class="hidden text-[10px] font-black text-blue-700 underline inline-flex items-center gap-1">
+                            <i data-lucide="file-text" class="w-3 h-3"></i> Ver Documento Guardado
+                                </a>
                     </div>
                     <input type="text" id="edit-procedencia-nota" name="procedencia_nota" placeholder="Nota de procedencia, factura o VIN..." class="w-full bg-white border border-blue-200 p-2 rounded-lg text-xs">
                     <input type="file" id="edit-procedencia-file" accept="image/*,application/pdf" class="w-full text-[11px]">
