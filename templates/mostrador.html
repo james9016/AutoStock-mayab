@@ -1230,9 +1230,10 @@
            <button type="button" id="btn-subtab-subastas" onclick="activarSubtabMercado('subastas', this)" class="subtab-mercado flex-1 py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-slate-600 hover:bg-slate-100 transition">Subastas</button>
            <button type="button" id="btn-subtab-busco" onclick="activarSubtabMercado('busco', this)" class="subtab-mercado flex-1 py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-slate-600 hover:bg-slate-100 transition">¿Quién la tiene?</button>
            {% if usuario %}
-           <button type="button" id="btn-subtab-mensajes" onclick="activarSubtabMercado('mensajes', this)" class="subtab-mercado flex-1 py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-slate-600 hover:bg-slate-100 transition relative">
-               💬 Mensajes
-               <span id="badge-mensajes-mercado" class="hidden bg-red-600 text-white text-[9px] font-black px-1.5 rounded-full ml-0.5">0</span>
+           <button type="button" id="btn-subtab-mensajes" onclick="activarSubtabMercado('mensajes', this)" class="subtab-mercado flex-1 py-2 px-1.5 rounded-xl text-[11px] font-extrabold text-slate-600 hover:bg-slate-100 transition relative inline-flex items-center justify-center gap-1">
+               <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+               <span>Mensajes</span>
+               <span id="badge-mensajes-mercado" class="hidden bg-red-600 text-white text-[9px] font-black px-1.5 rounded-full">0</span>
            </button>
            {% endif %}
                   </div>
