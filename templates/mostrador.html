@@ -1289,10 +1289,14 @@
 
             <!-- PANEL BANDEJA DE MENSAJES PRIVADOS -->
        <div id="panel-mercado-mensajes" class="hidden space-y-2.5">
-           <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex justify-between items-center">
-               <span class="text-xs font-extrabold uppercase text-slate-800">💬 Mis Conversaciones</span>
-               <button type="button" onclick="cargarBandejaMercado()" class="text-[11px] font-extrabold text-orange-600">↻ Actualizar</button>
-           </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex justify-between items-center">
+               <span class="text-xs font-extrabold uppercase text-slate-800 inline-flex items-center gap-1.5">
+                   <i data-lucide="messages-square" class="w-4 h-4 text-orange-500"></i> Mis Conversaciones
+               </span>
+               <button type="button" onclick="cargarBandejaMercado()" class="text-[11px] font-extrabold text-orange-600 inline-flex items-center gap-1">
+                   <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualizar
+               </button>
+           </div> 
            <div id="lista-hilos-mercado" class="space-y-2"></div>
        </div>
 
