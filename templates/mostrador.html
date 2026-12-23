@@ -2113,17 +2113,17 @@
 
                 <!-- DATOS DE BODEGA (SOLO OPERADORES) -->
                 {% if es_operador %}
-                <div id="pieza-det-bodega" class="bg-slate-100 border border-slate-200 p-3 rounded-xl space-y-1 text-xs">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">📍 Ubicación física:</span>
+                <div id="pieza-det-bodega" class="bg-slate-100 border border-slate-200 p-3 rounded-xl space-y-1.5 text-xs">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500 font-bold inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-orange-500"></i> Ubicación física:</span>
                         <span id="pieza-det-ubicacion" class="font-black text-slate-900"></span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">👤 Propietario / Socio:</span>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500 font-bold inline-flex items-center gap-1"><i data-lucide="user" class="w-3.5 h-3.5 text-slate-500"></i> Propietario / Socio:</span>
                         <span id="pieza-det-dueno" class="font-bold text-slate-800"></span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">{{ '💵 Costo Dueño:' if es_admin else '💵 Costo Base Red:' }}</span>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500 font-bold inline-flex items-center gap-1"><i data-lucide="banknote" class="w-3.5 h-3.5 text-emerald-600"></i> {{ 'Costo Dueño:' if es_admin else 'Costo Base Red:' }}</span>
                         <span id="pieza-det-costo" class="font-black text-emerald-700"></span>
                     </div>
                 </div>
