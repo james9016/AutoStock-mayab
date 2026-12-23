@@ -1214,8 +1214,12 @@
                 </div>
                 {% if usuario %}
                 <div class="flex gap-1.5">
-                    <button type="button" onclick="abrirFormMercado('venta')" class="bg-orange-500 hover:bg-orange-600 text-slate-950 text-xs font-black px-3 py-2 rounded-xl uppercase">+ Publicar</button>
-                    <button type="button" onclick="abrirFormMercado('subasta')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black px-3 py-2 rounded-xl uppercase">⚡ Subasta 24h</button>
+                    <button type="button" onclick="abrirFormMercado('venta')" class="bg-orange-500 hover:bg-orange-600 text-slate-950 text-xs font-black px-3 py-2 rounded-xl uppercase inline-flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Publicar
+                    </button>
+                    <button type="button" onclick="abrirFormMercado('subasta')" class="bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black px-3 py-2 rounded-xl uppercase inline-flex items-center gap-1">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Subasta 24h
+                    </button>
                 </div>
                 {% endif %}
             </div>
