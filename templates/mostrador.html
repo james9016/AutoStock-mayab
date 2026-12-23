@@ -2751,8 +2751,8 @@
                 Verificar PIN
             </button>
             {% if not (mi_taller and mi_taller.pin_hash) %}
-            <button type="button" onclick="cerrarModalActivo(); abrirModalPorId('modal-perfil-taller');" class="w-full text-[11px] font-extrabold text-orange-600 hover:underline pt-1">
-                ⚙️ Aún no tengo PIN — Configurar Mi Taller ahora
+            <button type="button" onclick="cerrarModalActivo(); abrirModalPorId('modal-perfil-taller');" class="w-full text-[11px] font-extrabold text-orange-600 hover:underline pt-1 inline-flex items-center justify-center gap-1">
+                <i data-lucide="settings" class="w-3.5 h-3.5"></i> Aún no tengo PIN — Configurar Mi Taller ahora
             </button>
             {% endif %}
         </div>
