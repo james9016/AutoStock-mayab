@@ -1394,7 +1394,10 @@
 
             {% if es_mecanico and not mi_taller %}
                 <div class="bg-amber-50 border border-amber-300 p-3.5 rounded-2xl flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-amber-950">⚠️ Aún no apareces en el directorio de Cancún. Completa los datos de tu taller.</span>
+                    <span class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span>Aún no apareces en el directorio de Cancún. Completa los datos de tu taller.</span>
+                    </span>
                     <button type="button" onclick="abrirModalPorId('modal-perfil-taller')" class="bg-slate-900 text-orange-400 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shrink-0">Configurar</button>
                 </div>
             {% endif %}
