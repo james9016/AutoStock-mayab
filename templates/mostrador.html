@@ -1224,6 +1224,89 @@
                     </div>
                 </div>
             </div>
+                    <!-- PANEL 3: ANALÍTICA BI (ESTILO META ADS MANAGER) -->
+            <div id="panel-admin-analytics" class="hidden space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h3 class="text-sm font-black uppercase text-slate-900 flex items-center gap-1.5">
+                            <i data-lucide="activity" class="w-4 h-4 text-blue-600"></i> Centro de Inteligencia de Negocio
+                        </h3>
+                        <p class="text-[11px] text-slate-500">Flujo de refacciones, demanda insatisfecha y actividad en tiempo real</p>
+                    </div>
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" onclick="cargarDashboardAnalytics('7d', this)" class="btn-rango-bi px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">7 días</button>
+                        <button type="button" onclick="cargarDashboardAnalytics('30d', this)" class="btn-rango-bi px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm">1 mes</button>
+                        <button type="button" onclick="cargarDashboardAnalytics('max', this)" class="btn-rango-bi px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Máx.</button>
+                    </div>
+                </div>
+
+                <!-- TARJETAS KPI PRINCIPALES -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="text-[10px] font-extrabold uppercase text-slate-500 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Usuarios en Línea
+                        </span>
+                        <p id="bi-online-total" class="text-2xl font-black text-slate-900 mt-1 tabular-nums">0</p>
+                        <p id="bi-online-roles" class="text-[10px] font-semibold text-slate-500 mt-1">Talleres: 0 • Socios: 0 • Público: 0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="text-[10px] font-extrabold uppercase text-slate-500">Tiempo Prom. Actividad</span>
+                        <p id="bi-tiempo-prom" class="text-2xl font-black text-blue-600 mt-1 tabular-nums">0m 0s</p>
+                        <p id="bi-sesiones-count" class="text-[10px] font-semibold text-slate-500 mt-1">0 sesiones en periodo</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="text-[10px] font-extrabold uppercase text-slate-500">Ingresos Brutos</span>
+                        <p id="bi-ingresos" class="text-2xl font-black text-slate-900 mt-1 tabular-nums">$0.00</p>
+                        <p id="bi-ventas-count" class="text-[10px] font-semibold text-slate-500 mt-1">0 ventas completadas</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="text-[10px] font-extrabold uppercase text-slate-500">Ganancia Neta</span>
+                        <p id="bi-ganancia" class="text-2xl font-black text-emerald-600 mt-1 tabular-nums">$0.00</p>
+                        <p class="text-[10px] font-semibold text-emerald-700 mt-1">Utilidad retenida en red</p>
+                    </div>
+                </div>
+
+                <!-- GRÁFICA DE BARRAS DIARIA (INGRESOS VS GANANCIA) -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-extrabold uppercase text-slate-800">Flujo de Ventas y Ganancia Neta</h4>
+                        <span class="text-[10px] font-bold text-slate-400">Últimos días con movimiento</span>
+                    </div>
+                    <div id="bi-grafica-barras" class="h-44 flex items-end gap-2 pt-4 px-2 border-b border-slate-200 overflow-x-auto"></div>
+                </div>
+
+                <!-- TOP BUSCADOS + DEMANDA INSATISFECHA (0 RESULTADOS) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                        <h4 class="text-xs font-extrabold uppercase text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i> Lo Más Buscado en la App
+                        </h4>
+                        <div id="bi-top-buscados" class="space-y-1.5 text-xs"></div>
+                    </div>
+                    <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-300 shadow-sm space-y-2.5">
+                        <h4 class="text-xs font-extrabold uppercase text-amber-950 flex items-center gap-1.5">
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600"></i> Búsquedas Sin Stock (Oportunidad de Compra)
+                        </h4>
+                        <div id="bi-top-oportunidades" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- MÁS VENDIDO VS MENOS VENDIDO (ESTANCADO) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                        <h4 class="text-xs font-extrabold uppercase text-emerald-800 flex items-center gap-1.5">
+                            <i data-lucide="flame" class="w-4 h-4 text-emerald-600"></i> Refacciones con Mayor Flujo (Más Vendidas)
+                        </h4>
+                        <div id="bi-top-vendidos" class="space-y-1.5 text-xs"></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                        <h4 class="text-xs font-extrabold uppercase text-red-800 flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-4 h-4 text-red-600"></i> Menor Rotación (Más Días en Bodega)
+                        </h4>
+                        <div id="bi-menos-vendidos" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
+            </div>    
         </div>
         {% endif %}
                   <!-- VISTA MERCADO LOCAL Y SUBASTAS -->
