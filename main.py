@@ -406,6 +406,7 @@ def vista_mostrador(
 
         productos_sanitizados.append({
             "id": prod.id,
+            "sku": prod.sku or "",
             "categoria": cat_val,
             "nombre_refaccion": prod.nombre_refaccion,
             "marca": prod.marca,
