@@ -1151,6 +1151,7 @@ def registrar_producto(
     val_tall = a_decimal(precio_taller) if precio_taller.strip() else None
 
     nuevo_prod = models.Producto(
+        sku=sku.strip().upper()[:40] or None,
         categoria=categoria,
         nombre_refaccion=nombre_refaccion.strip()[:180],
         marca=marca.strip()[:80],
