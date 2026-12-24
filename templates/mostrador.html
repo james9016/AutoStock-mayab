@@ -410,14 +410,29 @@
             <div id="badge-modo-id" class="hidden bg-amber-100 border border-amber-400 text-amber-900 px-4 py-2 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5">
                 <i data-lucide="search" class="w-3.5 h-3.5 shrink-0"></i> BÚSQUEDA DIRECTA POR FOLIO #ID ACTIVA
                         </div>
-                      <!-- ALTA RÁPIDA EN BODEGA CENTRAL (CONTROL ABSOLUTO ADMIN) -->
+            <!-- ALTA RÁPIDA EN BODEGA CENTRAL (CONTROL ABSOLUTO ADMIN) -->
             {% if es_admin %}
                 <section id="sec-alta-admin" class="bg-white p-5 rounded-2xl shadow-sm border-t-4 border-orange-500 hidden space-y-4">
                     <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
                         <h2 class="text-sm font-extrabold uppercase text-slate-800 flex items-center gap-1.5">
-                            <i data-lucide="plus-circle" class="w-4 h-4 text-orange-500"></i> Alta Rápida en Bodega Central
+                            <i data-lucide="plus-circle" class="w-4 h-4 text-orange-500"></i> Alta Rápida Pro en Bodega
                         </h2>
                         <button type="button" onclick="document.getElementById('sec-alta-admin').classList.add('hidden')" class="text-slate-400 hover:text-red-500 font-black text-xl leading-none">&times;</button>
+                    </div>
+
+                    <!-- SKU INTELIGENTE CON AUTOCOMPLETADO -->
+                    <div class="bg-slate-900 text-white p-3.5 rounded-xl border border-slate-700 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-[10px] font-black uppercase text-orange-400 tracking-wider flex items-center gap-1">
+                                <i data-lucide="barcode" class="w-3.5 h-3.5"></i> SKU Inteligente (Autocompletado)
+                            </label>
+                            <button type="button" onclick="generarSKUAutomatico()" class="bg-orange-500 hover:bg-orange-600 text-slate-950 text-[10px] font-black px-2.5 py-1 rounded-lg uppercase">
+                                Generar SKU
+                            </button>
+                        </div>
+                        <input type="text" id="alta-sku-input" list="datalist-skus-existentes" oninput="autocompletarPorSKU(this.value)" placeholder="Escribe o elige SKU (Ej: ELE-CHEV-BOB-01)..." class="w-full bg-slate-800 border border-slate-600 focus:border-orange-500 text-white placeholder-slate-400 px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider outline-none">
+                        <datalist id="datalist-skus-existentes"></datalist>
+                        <p id="alta-sku-feedback" class="text-[10px] text-slate-300">Si el SKU existe, autocompleta pieza y autos; tú solo asignas Dueño, Ubicación y Costo.</p>
                     </div>
 
                     <div class="bg-orange-50 border border-orange-200 p-3 rounded-xl flex items-center justify-between gap-2">
@@ -431,11 +446,17 @@
                         </label>
                     </div>
 
-                    <form action="/productos/crear" method="POST" class="space-y-4 form-con-carga">
+                    <form action="/productos/crear" method="POST" onsubmit="prepararEnvioAltaPro(event)" class="space-y-4 form-con-carga">
+                        <input type="hidden" name="sku" id="alta-sku-hidden">
+                        <input type="hidden" name="marca" id="form-marca-hidden" required>
+                        <input type="hidden" name="modelo" id="form-modelo-hidden" required>
+                        <input type="hidden" name="ano_grupo" id="form-ano-grupo" required>
+                        <input type="hidden" name="compatibilidad" id="input-compat-final">
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Categoría</label>
-                                <select name="categoria" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+                                <select id="alta-categoria" name="categoria" onchange="sugerirSKUSiVacio()" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
                                     <option value="Carrocería y Colisión">Carrocería y Colisión</option>
                                     <option value="Iluminación">Iluminación</option>
                                     <option value="Motor y Componentes">Motor y Componentes</option>
@@ -455,7 +476,7 @@
                             </div>
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nombre de la Refacción / Artículo</label>
-                                <input type="text" name="nombre_refaccion" placeholder="Ej: Marcha 1.8 / Alternador / Faro Derecho" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+                                <input type="text" id="alta-nombre-pieza" name="nombre_refaccion" oninput="sugerirSKUSiVacio()" placeholder="Ej: Bobina Encendido / Marcha 1.8" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
                             </div>
                         </div>
 
