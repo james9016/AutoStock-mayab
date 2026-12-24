@@ -4858,59 +4858,163 @@
             });
         }
 
-        // --- ALTA RÁPIDA ADMIN: PIEZA GENÉRICA, COMPATIBILIDAD Y RANGOS DE AÑO ---
-        let tagsCompatExtra = [];
-        function agregarCompatibilidadExtra() {
-            const inp = document.getElementById('input-compat-extra');
-            const val = (inp?.value || '').trim();
-            if (!val) return;
-            tagsCompatExtra.push(val);
-            inp.value = '';
-            renderizarTagsCompat();
+        // --- ALTA RÁPIDA PRO: SKU INTELIGENTE, MULTI-APLICACIÓN Y MARGEN EN VIVO ---
+        let aplicacionesVehicularesAlta = [];
+
+        function poblarDatalistSKUs() {
+            const dl = document.getElementById('datalist-skus-existentes');
+            if (!dl) return;
+            const vistos = new Map();
+            PRODUCTOS_LISTA.forEach(p => {
+                if (p.sku && !vistos.has(p.sku)) vistos.set(p.sku, p);
+            });
+            dl.innerHTML = Array.from(vistos.entries()).map(([sku, p]) =>
+                `<option value="${escaparHTML(sku)}">${escaparHTML(p.nombre_refaccion)} (${escaparHTML(p.marca)} ${escaparHTML(p.modelo)})</option>`
+            ).join('');
         }
 
-        function renderizarTagsCompat() {
-            const cont = document.getElementById('lista-tags-compat');
-            const hid = document.getElementById('input-compat-final');
-            if (!cont || !hid) return;
-            cont.innerHTML = tagsCompatExtra.map((t, idx) => `
-                <span class="bg-slate-800 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5">
-                    ${escaparHTML(t)} <button type="button" onclick="tagsCompatExtra.splice(${idx}, 1); renderizarTagsCompat();" class="text-orange-400 font-black">&times;</button>
-                </span>
-            `).join('');
-            hid.value = tagsCompatExtra.join(' / ');
+        function generarSKUAutomatico() {
+            const cat = (document.getElementById('alta-categoria')?.value || 'GEN').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'GEN';
+            const app0 = aplicacionesVehicularesAlta[0];
+            const marcaRaw = app0 ? app0.marca : (document.getElementById('form-marca')?.value || 'UNIV');
+            const marc = marcaRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 4).toUpperCase() || 'UNIV';
+            const piezaRaw = document.getElementById('alta-nombre-pieza')?.value || 'PZA';
+            const piez = piezaRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'PZA';
+            const prefijo = `${cat}-${marc}-${piez}`;
+            const existentes = new Set(PRODUCTOS_LISTA.map(p => (p.sku || '').toUpperCase()).filter(s => s.startsWith(prefijo)));
+            let num = 1;
+            while (existentes.has(`${prefijo}-${String(num).padStart(2, '0')}`)) num++;
+            const skuNuevo = `${prefijo}-${String(num).padStart(2, '0')}`;
+            const inp = document.getElementById('alta-sku-input');
+            if (inp) inp.value = skuNuevo;
+            document.getElementById('alta-sku-hidden').value = skuNuevo;
+            const fb = document.getElementById('alta-sku-feedback');
+            if (fb) fb.textContent = `SKU generado: ${skuNuevo} (se agrupará bajo este código con su propio #ID).`;
         }
 
-        function togglePiezaGenerica(esGenerica) {
-            const bVeh = document.getElementById('bloque-vehiculo-base');
-            const bGen = document.getElementById('bloque-medida-generica');
-            const fMarca = document.getElementById('form-marca');
-            const fModelo = document.getElementById('form-modelo');
-            const fAno = document.getElementById('form-ano-grupo');
-            if (esGenerica) {
-                bVeh?.classList.add('hidden');
-                bGen?.classList.remove('hidden');
-                if (fMarca) { fMarca.innerHTML = '<option value="Universal" selected>Universal</option>'; }
-                if (fModelo) { fModelo.innerHTML = '<option value="Multimarca" selected>Multimarca</option>'; }
-                if (fAno) fAno.value = 'Todos';
-            } else {
-                bVeh?.classList.remove('hidden');
-                bGen?.classList.add('hidden');
-                poblarSelectMarcas(fMarca, 'Selecciona marca...');
-                if (fModelo) fModelo.innerHTML = '<option value="">Selecciona marca...</option>';
-                sincronizarRangoAnosAlta();
+        function sugerirSKUSiVacio() {
+            const inp = document.getElementById('alta-sku-input');
+            if (inp && !inp.dataset.manual) generarSKUAutomatico();
+        }
+
+        function autocompletarPorSKU(val) {
+            const sku = (val || '').trim().toUpperCase();
+            const inp = document.getElementById('alta-sku-input');
+            if (inp) inp.dataset.manual = sku ? '1' : '';
+            document.getElementById('alta-sku-hidden').value = sku;
+            const fb = document.getElementById('alta-sku-feedback');
+            if (!sku) return;
+
+            const match = PRODUCTOS_LISTA.find(p => (p.sku || '').toUpperCase() === sku);
+            if (!match) {
+                if (fb) fb.textContent = `SKU nuevo (${sku}): al guardar quedará disponible para futuras piezas iguales.`;
+                return;
+            }
+            document.getElementById('alta-categoria').value = match.categoria;
+            document.getElementById('alta-nombre-pieza').value = match.nombre_refaccion;
+            document.getElementById('alta-precio-sugerido').value = match.precio_publico_original || match.precio_sugerido;
+
+            aplicacionesVehicularesAlta = [];
+            const numsBase = (match.ano_grupo || '').match(/\d{4}/g) || [];
+            if (match.marca && match.marca.toLowerCase() !== 'universal') {
+                aplicacionesVehicularesAlta.push({
+                    marca: match.marca,
+                    modelo: match.modelo,
+                    inicio: numsBase[0] || match.ano_grupo,
+                    fin: numsBase[1] || numsBase[0] || match.ano_grupo
+                });
+            }
+            if (match.compatibilidad && match.compatibilidad.startsWith('[')) {
+                try {
+                    JSON.parse(match.compatibilidad).forEach(item => aplicacionesVehicularesAlta.push(item));
+                } catch (_) {}
+            }
+            renderizarAplicacionesAlta();
+            recalcularMargenAlta();
+            if (fb) fb.textContent = `Ficha cargada desde SKU ${sku}. Asigna ahora el Dueño, Ubicación y Costo.`;
+        }
+
+        function agregarAplicacionVehicular() {
+            const marca = document.getElementById('form-marca')?.value || '';
+            const modelo = document.getElementById('form-modelo')?.value || '';
+            const ini = document.getElementById('form-ano-inicio')?.value || '';
+            const fin = document.getElementById('form-ano-fin')?.value || '';
+            if (!marca || !modelo || !ini || !fin) {
+                mostrarToast('Selecciona Marca, Modelo y Años primero', 'err');
+                return;
+            }
+            const a = Math.min(parseInt(ini, 10), parseInt(fin, 10));
+            const b = Math.max(parseInt(ini, 10), parseInt(fin, 10));
+            const existe = aplicacionesVehicularesAlta.some(x => x.marca === marca && x.modelo === modelo && String(x.inicio) === String(a) && String(x.fin) === String(b));
+            if (!existe) {
+                aplicacionesVehicularesAlta.push({ marca, modelo, inicio: a, fin: b });
+                renderizarAplicacionesAlta();
+                sugerirSKUSiVacio();
             }
         }
 
-        function sincronizarRangoAnosAlta() {
-            const ini = document.getElementById('form-ano-inicio')?.value || '';
-            const fin = document.getElementById('form-ano-fin')?.value || '';
-            const hid = document.getElementById('form-ano-grupo');
-            if (!hid || !ini || !fin) return;
-            const a = parseInt(ini, 10), b = parseInt(fin, 10);
-            const min = Math.min(a, b), max = Math.max(a, b);
-            hid.value = (min === max) ? String(min) : `${min} - ${max}`;
+        function renderizarAplicacionesAlta() {
+            const cont = document.getElementById('lista-tags-compat');
+            if (!cont) return;
+            cont.innerHTML = aplicacionesVehicularesAlta.length
+                ? aplicacionesVehicularesAlta.map((app, idx) => {
+                    const rango = String(app.inicio) === String(app.fin) ? `${app.inicio}` : `${app.inicio}-${app.fin}`;
+                    return `<span class="bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5">${idx === 0 ? '<span class="text-orange-400">★</span>' : ''}${escaparHTML(app.marca)} ${escaparHTML(app.modelo)} (${rango}) <button type="button" onclick="aplicacionesVehicularesAlta.splice(${idx}, 1); renderizarAplicacionesAlta();" class="text-red-400 font-black ml-0.5">&times;</button></span>`;
+                }).join('')
+                : '<span class="text-[11px] text-slate-400">Sin aplicaciones agregadas todavía.</span>';
         }
+
+        function togglePiezaGenerica(esGenerica) {
+            document.getElementById('bloque-vehiculo-base')?.classList.toggle('hidden', esGenerica);
+            document.getElementById('bloque-medida-generica')?.classList.toggle('hidden', !esGenerica);
+        }
+
+        function recalcularMargenAlta() {
+            const costo = parseFloat(document.getElementById('alta-precio-real')?.value || '0') || 0;
+            const pub = parseFloat(document.getElementById('alta-precio-sugerido')?.value || '0') || 0;
+            const info = document.getElementById('alta-margen-info');
+            if (!info) return;
+            const gan = pub - costo;
+            const pct = costo > 0 ? Math.round((gan / costo) * 100) : 0;
+            info.textContent = `Ganancia neta: $${gan.toLocaleString('es-MX', { minimumFractionDigits: 2 })} (${pct}%)`;
+            info.className = gan >= 0 ? 'font-extrabold text-emerald-900' : 'font-extrabold text-red-700';
+        }
+
+        function aplicarMargenAlta(factor) {
+            const costo = parseFloat(document.getElementById('alta-precio-real')?.value || '0') || 0;
+            if (costo <= 0) { mostrarToast('Ingresa primero el Costo Dueño', 'err'); return; }
+            document.getElementById('alta-precio-sugerido').value = Math.ceil(costo * factor);
+            recalcularMargenAlta();
+        }
+
+        function prepararEnvioAltaPro(e) {
+            const esGen = Boolean(document.getElementById('check-pieza-generica')?.checked);
+            document.getElementById('alta-sku-hidden').value = (document.getElementById('alta-sku-input')?.value || '').trim().toUpperCase();
+            if (esGen) {
+                document.getElementById('form-marca-hidden').value = 'Universal';
+                document.getElementById('form-modelo-hidden').value = 'Multimarca';
+                document.getElementById('form-ano-grupo').value = 'Todos';
+                document.getElementById('input-compat-final').value = (document.getElementById('input-medida-generica')?.value || '').trim();
+                return;
+            }
+            if (!aplicacionesVehicularesAlta.length) {
+                agregarAplicacionVehicular();
+            }
+            if (!aplicacionesVehicularesAlta.length) {
+                e.preventDefault();
+                mostrarToast('Agrega al menos un vehículo compatible', 'err');
+                return;
+            }
+            const base = aplicacionesVehicularesAlta[0];
+            document.getElementById('form-marca-hidden').value = base.marca;
+            document.getElementById('form-modelo-hidden').value = base.modelo;
+            document.getElementById('form-ano-grupo').value = String(base.inicio) === String(base.fin) ? String(base.inicio) : `${base.inicio} - ${base.fin}`;
+            const extras = aplicacionesVehicularesAlta.slice(1);
+            document.getElementById('input-compat-final').value = extras.length ? JSON.stringify(extras) : '';
+        }
+
+        function sincronizarRangoAnosAlta() {}
+
              // --- COMPRESOR SECUENCIAL DE IMÁGENES Y ARCHIVOS DE PROCEDENCIA ---
         function comprimirImagenDataURL(file, maxAncho = 800, calidad = 0.72) {
             return new Promise((resolve) => {
