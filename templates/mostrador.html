@@ -4461,7 +4461,7 @@
             form.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
-          function activarSubtabMercado(tab, btn) {
+        function activarSubtabMercado(tab, btn) {
             subtabMercadoActual = tab;
             document.querySelectorAll('.subtab-mercado').forEach(b => {
                 b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white', 'shadow-sm');
@@ -4761,15 +4761,15 @@
         }
         
            // --- COMUNIDAD, FORO Y SUBTABS ADMIN ---
-        function activarSubtabComunidad(tab, btn) {
+          function activarSubtabComunidad(tab, btn) {
             document.querySelectorAll('.subtab-comunidad').forEach(b => {
-                b.classList.remove('bg-slate-900', 'text-white');
+                b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white', 'shadow-sm');
                 b.classList.add('text-slate-600');
             });
             const btnObj = btn || document.getElementById(`btn-subtab-${tab}`);
             if (btnObj) {
-                btnObj.classList.add('bg-slate-900', 'text-white');
                 btnObj.classList.remove('text-slate-600');
+                btnObj.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
             }
             document.getElementById('panel-comunidad-diagnostico')?.classList.toggle('hidden', tab !== 'diagnostico');
             document.getElementById('panel-comunidad-talleres')?.classList.toggle('hidden', tab !== 'talleres');
