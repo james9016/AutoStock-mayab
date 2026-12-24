@@ -1194,6 +1194,7 @@ def registrar_producto(
 @app.post("/productos/editar/{prod_id}")
 def editar_producto(
     prod_id: int,
+    sku: str = Form(""),
     categoria: str = Form(...),
     nombre_refaccion: str = Form(...),
     marca: str = Form(...),
