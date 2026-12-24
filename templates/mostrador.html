@@ -5564,6 +5564,19 @@
                     busq?.select();
                 }
             });
+            poblarDatalistSKUs();
+            const tokenBi = localStorage.getItem('autostock_bi_token') || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+            localStorage.setItem('autostock_bi_token', tokenBi);
+            const enviarPingBi = () => {
+                fetch('/api/analytics/ping', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: tokenBi, vista: vistaActual })
+                }).catch(() => {});
+            };
+            enviarPingBi();
+            setInterval(enviarPingBi, 40000);
+
             document.body.style.opacity = '1';
         });
     </script>
