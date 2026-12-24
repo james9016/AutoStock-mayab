@@ -1835,6 +1835,63 @@
                 <h3 class="text-sm font-black uppercase text-slate-900">Bóveda de Diagramas Técnicos</h3>
                 <p class="text-xs text-slate-500 max-w-md mx-auto">En el Paso 3 conectaremos aquí tu catálogo de diagramas y pinouts en Google Drive con visor protegido.</p>
             </div>
+              <!-- MÓDULO COTIZADOR RÁPIDO A PÁGINA COMPLETA -->
+            <div id="modulo-suite-cotizador" class="hidden space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h3 class="text-sm font-black uppercase text-slate-900 flex items-center gap-1.5">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-600"></i> Cotizador Ejecutivo Marca Blanca
+                        </h3>
+                        <p class="text-[11px] text-slate-500">Agrega refacciones del catálogo o conceptos propios y exporta en PDF / PNG / WhatsApp</p>
+                    </div>
+                    <button type="button" onclick="resetearCotizador()" class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-300 px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Nueva Cotización
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <!-- COLUMNA IZQUIERDA: CAPTURA Y BUSCADOR DE INVENTARIO -->
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <h4 class="text-xs font-extrabold uppercase text-slate-800 border-b border-slate-100 pb-2">1. Datos del Cliente y Unidad</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nombre del Cliente</label>
+                                    <input type="text" id="cotiz-cliente" oninput="recalcularCotizadorModal()" placeholder="Ej: Sr. Carlos Hernández" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Vehículo / Placas</label>
+                                    <input type="text" id="cotiz-vehiculo" oninput="recalcularCotizadorModal()" placeholder="Ej: Nissan NP300 2018 • SZ-4821" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BUSCADOR RÁPIDO DE REFACCIONES EN INVENTARIO -->
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-extrabold uppercase text-slate-800 flex items-center gap-1.5">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-blue-600"></i> 2. Agregar Refacción del Inventario
+                                </h4>
+                                <span class="text-[10px] font-bold text-emerald-700">{{ 'Incluye tu margen +' ~ (mi_taller.margen_porcentaje|int if mi_taller else 15) ~ '%' if es_mecanico else 'Precio catálogo' }}</span>
+                            </div>
+                            <input type="search" id="cotiz-buscar-pieza" oninput="buscarPiezasParaCotizador()" placeholder="Buscar por nombre, auto o #ID (ej. Bobina Chevy, #1001)..." class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
+                            <div id="cotiz-resultados-busqueda" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+                        </div>
+
+                        <!-- MANO DE OBRA, INSUMOS Y CONCEPTOS LIBRES -->
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <h4 class="text-xs font-extrabold uppercase text-slate-800 border-b border-slate-100 pb-2">3. Mano de Obra, Insumos y Conceptos Adicionales</h4>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Mano de Obra ($ MXN)</label>
+                                    <input type="number" step="0.01" min="0" id="cotiz-mano-obra" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Insumos / Solventes ($)</label>
+                                    <input type="number" step="0.01" min="0" id="cotiz-insumos" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
+                                </div>
+                            </div>
+          
         </div>
         {% endif %}
       </main>
