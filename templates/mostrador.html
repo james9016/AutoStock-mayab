@@ -4260,6 +4260,49 @@
                 </div>
             `).join('');
         }
+        function agregarServicioRapidoCotiz(desc, unitario) {
+            extrasCotizacion.push({ cant: 1, desc, unitario });
+            renderizarExtrasCotiz();
+            recalcularCotizadorModal();
+            mostrarToast(`Agregado: ${desc}`);
+        }
+
+        function buscarPiezasParaCotizador() {
+            const q = (document.getElementById('cotiz-buscar-pieza')?.value || '').trim().toLowerCase();
+            const cont = document.getElementById('cotiz-resultados-busqueda');
+            if (!cont) return;
+            if (!q) { cont.innerHTML = ''; return; }
+            const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
+            const matches = PRODUCTOS_LISTA.filter(p =>
+                `#${p.id} ${p.sku || ''} ${p.nombre_refaccion} ${p.marca} ${p.modelo} ${p.ano_grupo}`.toLowerCase().includes(q)
+            ).slice(0, 6);
+
+            cont.innerHTML = matches.length ? matches.map(p => {
+                const precioFinal = Math.round(Number(p.precio_sugerido) * factorMargen);
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 px-3 py-2 rounded-xl text-xs">
+                        <div class="min-w-0">
+                            <span class="font-black text-slate-900">#${p.id} ${escaparHTML(p.nombre_refaccion)}</span>
+                            <span class="block text-[10px] text-slate-500 truncate">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)} (${escaparHTML(p.ano_grupo)})</span>
+                        </div>
+                        <button type="button" onclick="agregarPiezaBodegaACotiz(${p.id})" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">
+                            + $${precioFinal.toLocaleString('es-MX')}
+                        </button>
+                    </div>
+                `;
+            }).join('') : '<p class="text-[11px] text-slate-400 italic px-1">Sin coincidencias en inventario</p>';
+        }
+
+        function agregarPiezaBodegaACotiz(idPieza) {
+            const p = PRODUCTOS_MAP[String(idPieza)];
+            if (!p) return;
+            const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
+            const unit = Math.round(Number(p.precio_sugerido) * factorMargen);
+            extrasCotizacion.push({ cant: 1, desc: `#${p.id} ${p.nombre_refaccion} (${p.marca} ${p.modelo})`, unitario: unit });
+            renderizarExtrasCotiz();
+            recalcularCotizadorModal();
+            mostrarToast(`Refacción #${p.id} agregada`);
+        }        
         function construirPartidasCotizacion() {
             const partidas = [];
             const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
