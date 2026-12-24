@@ -1891,7 +1891,89 @@
                                     <input type="number" step="0.01" min="0" id="cotiz-insumos" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
                                 </div>
                             </div>
-          
+                             <div class="flex flex-wrap gap-1.5">
+                                {% for srv, precio_srv in [('Escaneo OBD-II', 350), ('Afinación Mayor', 950), ('Cambio de Aceite', 300), ('Cambio Balatas', 450)] %}
+                                <button type="button" onclick="agregarServicioRapidoCotiz('{{ srv }}', {{ precio_srv }})" class="text-[10px] font-extrabold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg transition">
+                                    + {{ srv }} (${{ precio_srv }})
+                                </button>
+                                {% endfor %}
+                            </div>
+
+                            <div class="flex gap-1.5 pt-1">
+                                <input type="number" min="1" value="1" id="cotiz-extra-cant" class="w-14 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-black text-center" title="Cantidad">
+                                <input type="text" id="cotiz-extra-desc" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="Concepto o refacción externa..." class="flex-1 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-semibold">
+                                <input type="number" step="0.01" min="0" id="cotiz-extra-monto" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="$ Unit." class="w-24 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
+                                <button type="button" onclick="agregarConceptoExtraCotiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-sm px-3.5 rounded-xl transition">+</button>
+                            </div>
+                            <div id="cotiz-lista-extras" class="space-y-1"></div>
+
+                            <div class="bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-xs font-extrabold text-slate-900 block">¿El cliente requiere factura?</span>
+                                    <span class="text-[10px] text-slate-500">Desglosa automáticamente el 16% de IVA</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="cotiz-con-iva" onchange="recalcularCotizadorModal()" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: VISTA PREVIA EJECUTIVA Y DESCARGA -->
+                    <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-3">
+                        <div id="tarjeta-cotizacion-export" class="bg-slate-900 text-white p-5 rounded-2xl shadow-lg space-y-3 border-t-4 border-blue-600">
+                            <div class="flex justify-between items-start border-b border-slate-700 pb-3 gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    {% set logo_emisor = (mi_taller.logo_taller if (mi_taller and mi_taller.logo_taller) else (usuario.foto_perfil if (usuario and usuario.foto_perfil) else '')) %}
+                                    {% set nombre_emisor = (mi_taller.nombre_taller if (mi_taller and mi_taller.nombre_taller) else (usuario.nombre if usuario else 'Servicio Automotriz')) %}
+                                    {% set zona_emisor = (mi_taller.colonia_region if (mi_taller and mi_taller.colonia_region) else 'Cancún, Quintana Roo') %}
+                                    {% set tel_emisor = (usuario.telefono_celular if usuario else '') %}
+                                    {% if logo_emisor %}
+                                        <img src="{{ logo_emisor }}" alt="Logo" class="w-11 h-11 rounded-xl object-cover bg-white p-0.5 shrink-0">
+                                    {% endif %}
+                                    <div class="min-w-0">
+                                        <span class="text-sm font-black uppercase text-blue-400 block truncate">{{ nombre_emisor }}</span>
+                                        <span class="text-[10px] text-slate-400 block truncate">{{ zona_emisor }}{% if tel_emisor %} • {{ tel_emisor }}{% endif %}</span>
+                                    </div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span id="export-folio" class="text-[10px] font-black text-blue-400 block tabular-nums"></span>
+                                    <span id="export-fecha" class="text-[10px] font-bold text-slate-400 tabular-nums"></span>
+                                </div>
+                            </div>
+                            <p id="export-info-cliente" class="hidden text-xs font-bold text-slate-200 bg-slate-800/80 px-2.5 py-1.5 rounded-lg"></p>
+                            <div id="export-lista-items" class="space-y-1 text-xs border-b border-slate-700 pb-2.5"></div>
+                            <div class="space-y-1 text-xs">
+                                <div class="flex justify-between text-slate-300">
+                                    <span>Subtotal:</span>
+                                    <span id="cotiz-subtotal-neto" class="font-bold tabular-nums">$0.00</span>
+                                </div>
+                                <div id="row-cotiz-iva" class="hidden flex justify-between text-emerald-400">
+                                    <span>IVA (16%):</span>
+                                    <span id="cotiz-monto-iva" class="font-bold tabular-nums">$0.00</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-slate-700">
+                                <span id="label-total-cotiz" class="text-xs uppercase font-extrabold text-slate-300">Total Presupuesto</span>
+                                <span id="cotiz-total-final" class="text-2xl font-black text-blue-400 tabular-nums">$0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="exportarCotizacionImagen()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="image" class="w-4 h-4 text-blue-400"></i> Imagen
+                            </button>
+                            <button type="button" onclick="exportarCotizacionPDF()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black py-3 rounded-xl flex items-center justify-center gap-1.5 shadow transition">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> PDF Formal
+                            </button>
+                            <button type="button" onclick="enviarCotizacionClienteWhatsApp()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black py-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="send" class="w-4 h-4"></i> WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>         
         </div>
         {% endif %}
       </main>
