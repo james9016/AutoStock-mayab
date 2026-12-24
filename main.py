@@ -2745,6 +2745,8 @@ def generar_pdf_recepcion(
         buffer,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="Recepcion_{rec.folio}.pdf"'},
+    )
+
 @app.post("/api/analytics/ping")
 def analytics_ping_actividad(
     data: dict,
@@ -2968,4 +2970,3 @@ def analytics_dashboard_admin(
         "serie_diaria": [{"fecha": k, **val} for k, val in list(serie_diaria.items())[-14:]],
     })
         
-    )
