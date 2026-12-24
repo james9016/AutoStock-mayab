@@ -2745,6 +2745,227 @@ def generar_pdf_recepcion(
         buffer,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="Recepcion_{rec.folio}.pdf"'},
+@app.post("/api/analytics/ping")
+def analytics_ping_actividad(
+    data: dict,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not isinstance(data, dict):
+        return JSONResponse({"ok": False}, status_code=400)
+    token = re.sub(r"[^a-zA-Z0-9_-]", "", str(data.get("token", "")))[:80]
+    vista = re.sub(r"[^a-zA-Z0-9_-]", "", str(data.get("vista", "inicio")))[:40] or "inicio"
+    if len(token) < 8:
+        return JSONResponse({"ok": False}, status_code=400)
+
+    ahora = ahora_utc()
+    rol_str = (
+        (u.rol.value if hasattr(u.rol, "value") else str(u.rol))
+        if u
+        else "Publico"
+    )
+    sesion = (
+        db.query(models.SesionActiva)
+        .filter(models.SesionActiva.session_token == token)
+        .first()
+    )
+    if sesion:
+        delta = int((ahora - a_utc_aware(sesion.ultimo_latido)).total_seconds())
+        if 0 < delta <= 120:
+            sesion.segundos_actividad += delta
+        sesion.ultimo_latido = ahora
+        sesion.vista_actual = vista
+        if u:
+            sesion.usuario_id = u.id
+            sesion.rol = rol_str
+    else:
+        db.add(
+            models.SesionActiva(
+                session_token=token,
+                usuario_id=u.id if u else None,
+                rol=rol_str,
+                vista_actual=vista,
+                inicio_sesion=ahora,
+                ultimo_latido=ahora,
+                segundos_actividad=15,
+            )
+        )
+    db.commit()
+    return JSONResponse({"ok": True})
+
+
+@app.post("/api/analytics/busqueda")
+def analytics_registrar_busqueda(
+    data: dict,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+):
+    if not isinstance(data, dict):
+        return JSONResponse({"ok": False}, status_code=400)
+    termino = str(data.get("termino", "")).strip()[:120]
+    marca = str(data.get("marca", "")).strip()[:60]
+    modelo = str(data.get("modelo", "")).strip()[:60]
+    ano = str(data.get("ano", "")).strip()[:20]
+    if not (termino or marca or modelo):
+        return JSONResponse({"ok": True})
+
+    try:
+        resultados = max(0, int(data.get("resultados", 0)))
+    except (ValueError, TypeError):
+        resultados = 0
+
+    rol_str = (
+        (u.rol.value if hasattr(u.rol, "value") else str(u.rol))
+        if u
+        else "Publico"
+    )
+    db.add(
+        models.BusquedaLog(
+            termino=termino.lower() or None,
+            marca=marca or None,
+            modelo=modelo or None,
+            ano=ano or None,
+            resultados=resultados,
+            rol_usuario=rol_str,
+        )
+    )
+    db.commit()
+    return JSONResponse({"ok": True})
+
+
+@app.get("/api/analytics/dashboard")
+def analytics_dashboard_admin(
+    rango: str = "30d",
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    ahora = ahora_utc()
+    dias_map = {"7d": 7, "30d": 30, "max": 3650}
+    dias = dias_map.get(rango, 30)
+    desde = ahora - timedelta(days=dias)
+
+    # 1. Usuarios en línea (latido en los últimos 90 segundos) y tiempo promedio
+    limite_online = ahora - timedelta(seconds=90)
+    sesiones_online = (
+        db.query(models.SesionActiva)
+        .filter(models.SesionActiva.ultimo_latido >= limite_online)
+        .all()
+    )
+    por_rol_online = {"Mecanico": 0, "Vendedor": 0, "Publico_General": 0, "Publico": 0, "Administrador": 0}
+    for s in sesiones_online:
+        por_rol_online[s.rol] = por_rol_online.get(s.rol, 0) + 1
+
+    sesiones_periodo = (
+        db.query(models.SesionActiva)
+        .filter(models.SesionActiva.ultimo_latido >= desde)
+        .all()
+    )
+    total_sesiones = len(sesiones_periodo)
+    seg_prom = (
+        int(sum(s.segundos_actividad for s in sesiones_periodo) / total_sesiones)
+        if total_sesiones
+        else 0
     )
 
-    
+    # 2. Lo más buscado y demanda insatisfecha (0 resultados)
+    busquedas_raw = (
+        db.query(models.BusquedaLog)
+        .filter(models.BusquedaLog.fecha >= desde)
+        .order_by(models.BusquedaLog.id.desc())
+        .limit(1500)
+        .all()
+    )
+    conteo_busquedas: dict[str, int] = {}
+    conteo_sin_res: dict[str, int] = {}
+    for b in busquedas_raw:
+        etiqueta = " ".join(filter(None, [b.termino, b.marca, b.modelo, b.ano])).strip()
+        if not etiqueta:
+            continue
+        conteo_busquedas[etiqueta] = conteo_busquedas.get(etiqueta, 0) + 1
+        if b.resultados == 0:
+            conteo_sin_res[etiqueta] = conteo_sin_res.get(etiqueta, 0) + 1
+
+    top_buscados = [
+        {"consulta": k, "total": v}
+        for k, v in sorted(conteo_busquedas.items(), key=lambda x: x[1], reverse=True)[:8]
+    ]
+    top_oportunidades = [
+        {"consulta": k, "total": v}
+        for k, v in sorted(conteo_sin_res.items(), key=lambda x: x[1], reverse=True)[:8]
+    ]
+
+    # 3. Ventas e ingresos en el rango + Más vendido vs Menos vendido (estancado)
+    ventas_periodo = (
+        db.query(models.HistorialVenta)
+        .options(selectinload(models.HistorialVenta.producto))
+        .filter(
+            models.HistorialVenta.estado_venta == models.EstadoVentaEnum.Completada,
+            models.HistorialVenta.fecha_venta >= desde,
+        )
+        .all()
+    )
+    ingresos_brutos = sum((a_decimal(v.precio_venta_publico) for v in ventas_periodo), Decimal("0.00"))
+    ganancia_neta = sum((a_decimal(v.ganancia_comision) for v in ventas_periodo), Decimal("0.00"))
+
+    ventas_por_cat: dict[str, int] = {}
+    ventas_por_pieza: dict[str, int] = {}
+    serie_diaria: dict[str, dict[str, float]] = {}
+    for v in ventas_periodo:
+        dia_k = formatear_cancun(v.fecha_venta, "%d/%m")
+        if dia_k not in serie_diaria:
+            serie_diaria[dia_k] = {"ingresos": 0.0, "ganancia": 0.0}
+        serie_diaria[dia_k]["ingresos"] += float(a_decimal(v.precio_venta_publico))
+        serie_diaria[dia_k]["ganancia"] += float(a_decimal(v.ganancia_comision))
+
+        if v.producto:
+            cat_n = v.producto.categoria.value if hasattr(v.producto.categoria, "value") else str(v.producto.categoria)
+            ventas_por_cat[cat_n] = ventas_por_cat.get(cat_n, 0) + 1
+            nom_p = f"{v.producto.nombre_refaccion} ({v.producto.marca})"
+            ventas_por_pieza[nom_p] = ventas_por_pieza.get(nom_p, 0) + 1
+
+    top_vendidos = [
+        {"pieza": k, "ventas": v}
+        for k, v in sorted(ventas_por_pieza.items(), key=lambda x: x[1], reverse=True)[:6]
+    ]
+    top_categorias = [
+        {"categoria": k, "ventas": v}
+        for k, v in sorted(ventas_por_cat.items(), key=lambda x: x[1], reverse=True)[:6]
+    ]
+
+    # Piezas menos vendidas (mayor tiempo en bodega sin rotación)
+    activos_raw = (
+        db.query(models.Producto)
+        .filter(models.Producto.cantidad_disponible > 0)
+        .order_by(models.Producto.fecha_ingreso.asc())
+        .limit(6)
+        .all()
+    )
+    menos_vendidos = [
+        {
+            "id": p.id,
+            "sku": p.sku or f"#{p.id}",
+            "pieza": f"{p.nombre_refaccion} ({p.marca} {p.modelo})",
+            "dias": max(0, (ahora - a_utc_aware(p.fecha_ingreso)).days),
+            "precio": float(a_decimal(p.precio_sugerido)),
+        }
+        for p in activos_raw
+    ]
+
+    return JSONResponse({
+        "ok": True,
+        "online_total": len(sesiones_online),
+        "online_roles": por_rol_online,
+        "sesiones_periodo": total_sesiones,
+        "tiempo_promedio_seg": seg_prom,
+        "ventas_count": len(ventas_periodo),
+        "ingresos_brutos": float(ingresos_brutos),
+        "ganancia_neta": float(ganancia_neta),
+        "top_buscados": top_buscados,
+        "top_oportunidades": top_oportunidades,
+        "top_vendidos": top_vendidos,
+        "top_categorias": top_categorias,
+        "menos_vendidos": menos_vendidos,
+        "serie_diaria": [{"fecha": k, **val} for k, val in list(serie_diaria.items())[-14:]],
+    })
+        
+    )
