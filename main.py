@@ -145,6 +145,8 @@ def on_startup():
                 "ADD COLUMN IF NOT EXISTS membresia_hasta TIMESTAMPTZ NULL;"
             )
         )
+        conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS sku VARCHAR(40) NULL;"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_productos_sku ON productos (sku);"))
     db = database.SessionLocal()
     try:
         seed.seed_database(db)
