@@ -4461,16 +4461,16 @@
             form.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
-        function activarSubtabMercado(tab, btn) {
+          function activarSubtabMercado(tab, btn) {
             subtabMercadoActual = tab;
             document.querySelectorAll('.subtab-mercado').forEach(b => {
-                b.classList.remove('bg-slate-900', 'text-white');
+                b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white', 'shadow-sm');
                 b.classList.add('text-slate-600');
             });
             const btnObjetivo = btn || document.getElementById(`btn-subtab-${tab}`);
             if (btnObjetivo) {
-                btnObjetivo.classList.add('bg-slate-900', 'text-white');
                 btnObjetivo.classList.remove('text-slate-600');
+                btnObjetivo.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
             }
             const panelGrid = document.getElementById('panel-mercado-grid');
             const panelBusco = document.getElementById('panel-mercado-busco');
