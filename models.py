@@ -437,7 +437,42 @@ class RecepcionTaller(Base):
     fecha_recepcion = Column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
+
+
+class BusquedaLog(Base):
+    __tablename__ = "busquedas_log"
+
+    id = Column(Integer, primary_key=True, index=True)
+    termino = Column(String(120), index=True, nullable=True)
+    marca = Column(String(60), index=True, nullable=True)
+    modelo = Column(String(60), index=True, nullable=True)
+    ano = Column(String(20), nullable=True)
+    resultados = Column(Integer, nullable=False, default=0)
+    rol_usuario = Column(String(40), nullable=False, default="Publico")
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+    )
+
+
+class SesionActiva(Base):
+    __tablename__ = "sesiones_activas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_token = Column(String(80), unique=True, index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    rol = Column(String(40), nullable=False, default="Publico")
+    vista_actual = Column(String(40), nullable=False, default="inicio")
+    inicio_sesion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    ultimo_latido = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+    )
+    segundos_actividad = Column(Integer, nullable=False, default=0)
+
+
 # Modifica la secuencia de PostgreSQL para arrancar folios de productos desde 1000
+
 event.listen(
     Producto.__table__,
     "after_create",
