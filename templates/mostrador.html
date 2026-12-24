@@ -3729,6 +3729,25 @@
          limiteVisibleCatalogo += TAMANO_PAGINA_CATALOGO;
          aplicarPaginacionCatalogo();
      }
+        function obtenerAplicacionesPieza(card) {
+            const apps = [{
+                marca: card.dataset.marca || '',
+                modelo: card.dataset.modelo || '',
+                ano: card.dataset.ano || ''
+            }];
+            const rawCompat = card.dataset.compat || '';
+            if (rawCompat.startsWith('[')) {
+                try {
+                    JSON.parse(rawCompat).forEach(x => {
+                        const rango = String(x.inicio) === String(x.fin) ? String(x.inicio) : `${x.inicio} - ${x.fin}`;
+                        apps.push({ marca: x.marca, modelo: x.modelo, ano: rango });
+                    });
+                } catch (_) {}
+            }
+            return apps;
+        }
+
+        let timerLogBusqueda = null;
         function filtrarProductos() {
             const q = (document.getElementById('buscador-principal')?.value || '').trim().toLowerCase();
             const fMarca = document.getElementById('filtro-marca')?.value || '';
@@ -3743,34 +3762,59 @@
             document.querySelectorAll('.card-refaccion').forEach(card => {
                 const idCard = card.dataset.id || '';
                 const catCard = card.dataset.categoria || '';
-                const marca = card.dataset.marca || '';
-                const modelo = card.dataset.modelo || '';
-                const ano = card.dataset.ano || '';
-                const texto = (card.dataset.texto || '').toLowerCase();
+                const apps = obtenerAplicacionesPieza(card);
+                const textoExtraApps = apps.map(a => `${a.marca} ${a.modelo} ${a.ano}`).join(' ').toLowerCase();
+                const texto = `${(card.dataset.texto || '').toLowerCase()} ${textoExtraApps}`;
                 const esUniv = card.dataset.universal === '1';
 
                 let ok = true;
+                let appCoincidente = apps[0];
+
                 if (esBusquedaId) {
                     const numQ = q.replace('#', '');
                     ok = (idCard === numQ);
                 } else {
                     if (q && !texto.includes(q)) ok = false;
-                    if (ok && fMarca && !esUniv && marca !== fMarca) ok = false;
-                    if (ok && fModelo && !esUniv && modelo !== fModelo) ok = false;
-                    if (ok && fAno && !esUniv && !coincideRangoAno(ano, fAno)) ok = false;
                     if (ok && categoriaSeleccionada && catCard !== categoriaSeleccionada) ok = false;
+                    if (ok && !esUniv && (fMarca || fModelo || fAno)) {
+                        const matchApp = apps.find(a =>
+                            (!fMarca || a.marca === fMarca) &&
+                            (!fModelo || a.modelo === fModelo) &&
+                            (!fAno || coincideRangoAno(a.ano, fAno))
+                        );
+                        if (!matchApp) ok = false;
+                        else appCoincidente = matchApp;
+                    }
+                }
+
+                // Adaptación dinámica de la etiqueta de vehículo en la tarjeta
+                if (ok && !esUniv && appCoincidente) {
+                    const subEl = card.querySelector('p.text-slate-500');
+                    if (subEl) {
+                        subEl.innerHTML = `${escaparHTML(appCoincidente.marca)} ${escaparHTML(appCoincidente.modelo)} <span class="text-orange-700 font-extrabold">(${escaparHTML(appCoincidente.ano)})</span>`;
+                    }
                 }
 
                 card.dataset.match = ok ? '1' : '0';
-           if (ok) visibles++;
-           else card.classList.add('hidden');
-        
+                if (ok) visibles++;
+                else card.classList.add('hidden');
             });
 
             const cont = document.getElementById('contador-resultados');
             if (cont) cont.textContent = `(${visibles})`;
             document.getElementById('box-sin-resultados')?.classList.toggle('hidden', visibles > 0);
             aplicarPaginacionCatalogo();
+
+            clearTimeout(timerLogBusqueda);
+            if (!esBusquedaId && (q.length >= 3 || fMarca)) {
+                timerLogBusqueda = setTimeout(() => {
+                    fetch('/api/analytics/busqueda', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ termino: q, marca: fMarca, modelo: fModelo, ano: fAno, resultados: visibles })
+                    }).catch(() => {});
+                }, 1600);
+            }
         }
 
         function limpiarFiltrosBusqueda() {
@@ -5117,7 +5161,7 @@
                 btn.classList.add('bg-slate-900', 'text-white', 'font-extrabold');
             }
         }
-                function solicitarRecuperacionWhatsApp() {
+        function solicitarRecuperacionWhatsApp() {
             const usr = (document.getElementById('input-user-login')?.value || '').trim();
             const txtUsr = usr ? `Mi usuario es: @${usr}` : 'Te paso mi nombre y número registrado';
             const msg = `Hola AutoStock Mayab Cancún, olvidé mi contraseña y necesito una clave temporal. ${txtUsr}`;
