@@ -103,6 +103,7 @@ class Producto(Base):
     )
 
     id = Column(Integer, primary_key=True, index=True)
+    sku = Column(String(40), index=True, nullable=True)
     categoria = Column(Enum(CategoriaEnum, native_enum=False), nullable=False, index=True)
     nombre_refaccion = Column(String(180), nullable=False, index=True)
     marca = Column(String(80), nullable=False, index=True)
