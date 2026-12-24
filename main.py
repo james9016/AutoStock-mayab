@@ -1111,6 +1111,7 @@ def quitar_strikes_admin(
         )
 @app.post("/productos/crear")
 def registrar_producto(
+    sku: str = Form(""),
     categoria: str = Form(...),
     nombre_refaccion: str = Form(...),
     marca: str = Form(...),
