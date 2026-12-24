@@ -5082,7 +5082,26 @@
 
         function activarModuloSuite(modulo, btn) {
             document.getElementById('modulo-suite-checklist')?.classList.toggle('hidden', modulo !== 'checklist');
+            document.getElementById('modulo-suite-cotizador')?.classList.toggle('hidden', modulo !== 'cotizador');
             document.getElementById('modulo-suite-diagramas')?.classList.toggle('hidden', modulo !== 'diagramas');
+
+            document.querySelectorAll('.mod-suite-btn').forEach(b => {
+                b.className = 'mod-suite-btn bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-xl text-left flex items-center gap-2.5 transition';
+                const iconBox = b.querySelector('div');
+                if (iconBox) iconBox.className = 'w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0';
+            });
+            if (btn) {
+                btn.className = 'mod-suite-btn bg-blue-50 border-2 border-blue-600 p-3 rounded-xl text-left flex items-center gap-2.5 transition';
+                const iconBox = btn.querySelector('div');
+                if (iconBox) iconBox.className = 'w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0';
+            }
+            if (modulo === 'cotizador') {
+                if (!folioCotizacionActual) folioCotizacionActual = generarFolioCotizacion();
+                const hoy = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                ['export-fecha', 'pdf-fecha'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = hoy; });
+                ['export-folio', 'pdf-folio'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = folioCotizacionActual; });
+                recalcularCotizadorModal();
+            }
         }
 
         function activarSubtabRecepcion(sub) {
@@ -5110,23 +5129,58 @@
             btn.className = 'btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition bg-blue-600 text-white shadow-sm';
         }
 
-        function toggleZonaAuto(el) {
-            const zona = el.dataset.zona;
-            if (!zona) return;
-            if (zonasDanadasRec.includes(zona)) {
-                zonasDanadasRec = zonasDanadasRec.filter(z => z !== zona);
-                el.classList.remove('fill-amber-200', 'stroke-amber-600');
-                el.classList.add('fill-white', 'stroke-slate-500');
-            } else {
-                zonasDanadasRec.push(zona);
-                el.classList.remove('fill-white', 'stroke-slate-500');
-                el.classList.add('fill-amber-200', 'stroke-amber-600');
+        function obtenerNombreZonaSVG(x, y) {
+            const lado = y < 87 ? 'Lado Derecho (Copiloto)' : 'Lado Izquierdo (Piloto)';
+            if (x < 65) return `Defensa / Frente (${lado})`;
+            if (x < 120) return `Cofre / Salpicadera (${lado})`;
+            if (x < 255) return (y > 45 && y < 130) ? 'Toldo / Cabina' : `Puertas / Costado (${lado})`;
+            if (x < 330) return `Cajuela / Costado Trasero (${lado})`;
+            return `Defensa Trasera / Calavera (${lado})`;
+        }
+
+        function marcarPuntoAuto(event) {
+            const svg = document.getElementById('svg-carroceria-tactil');
+            if (!svg) return;
+            const chkSinGolpes = document.getElementById('chk-sin-golpes');
+            if (chkSinGolpes) chkSinGolpes.checked = false;
+
+            const pt = svg.createSVGPoint();
+            pt.x = event.clientX;
+            pt.y = event.clientY;
+            const cursor = pt.matrixTransform(svg.getScreenCTM().inverse());
+            const x = Math.max(25, Math.min(355, Math.round(cursor.x)));
+            const y = Math.max(20, Math.min(155, Math.round(cursor.y)));
+
+            const tipo = document.getElementById('rec-tipo-dano')?.value || 'Golpe';
+            const zona = obtenerNombreZonaSVG(x, y);
+            zonasDanadasRec.push({ x, y, tipo, zona });
+            renderizarPinesAuto();
+        }
+
+        function quitarPinAuto(idx) {
+            zonasDanadasRec.splice(idx, 1);
+            renderizarPinesAuto();
+        }
+
+        function limpiarMarcadoresAuto() {
+            zonasDanadasRec = [];
+            renderizarPinesAuto();
+        }
+
+        function renderizarPinesAuto() {
+            const grupo = document.getElementById('grupo-pines-auto');
+            const lista = document.getElementById('rec-zonas-activas');
+            const colores = { 'Golpe': '#ef4444', 'Rayón': '#f59e0b', 'Otro': '#3b82f6' };
+            if (grupo) {
+                grupo.innerHTML = zonasDanadasRec.map((p, idx) => {
+                    const color = colores[p.tipo] || '#ef4444';
+                    return `<g onclick="event.stopPropagation(); quitarPinAuto(${idx})" class="cursor-pointer"><circle cx="${p.x}" cy="${p.y}" r="10" fill="${color}" stroke="#ffffff" stroke-width="2"/><text x="${p.x}" y="${p.y + 3.5}" font-size="10" font-weight="900" fill="#ffffff" text-anchor="middle">${idx + 1}</text></g>`;
+                }).join('');
             }
-            const cont = document.getElementById('rec-zonas-activas');
-            if (cont) {
-                cont.innerHTML = zonasDanadasRec.length
-                    ? zonasDanadasRec.map(z => `<span class="bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-md">${escaparHTML(z)}</span>`).join('')
-                    : '<span class="text-[11px] text-slate-400">Sin daños exteriores marcados</span>';
+            if (lista) {
+                lista.innerHTML = zonasDanadasRec.length
+                    ? zonasDanadasRec.map((p, idx) => `<span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg"><span class="w-4 h-4 rounded-full text-white text-[10px] flex items-center justify-center ${p.tipo === 'Golpe' ? 'bg-red-500' : (p.tipo === 'Rayón' ? 'bg-amber-500' : 'bg-blue-500')}">${idx + 1}</span><span><b>${escaparHTML(p.tipo)}:</b> ${escaparHTML(p.zona)}</span><button type="button" onclick="quitarPinAuto(${idx})" class="text-red-600 font-black ml-1">&times;</button></span>`).join('')
+                    : '<span class="text-[11px] text-slate-400">Sin daños marcados (toca el diagrama para agregar)</span>';
             }
         }
 
