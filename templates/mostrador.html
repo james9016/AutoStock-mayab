@@ -4877,15 +4877,80 @@
 
         function activarSubtabAdmin(tab, btn) {
             document.querySelectorAll('.subtab-admin').forEach(b => {
-                b.classList.remove('bg-slate-900', 'text-white');
+                b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white');
                 b.classList.add('text-slate-600');
             });
             if (btn) {
-                btn.classList.add('bg-slate-900', 'text-white');
+                btn.classList.add('bg-blue-600', 'text-white');
                 btn.classList.remove('text-slate-600');
             }
             document.getElementById('panel-admin-directorio')?.classList.toggle('hidden', tab !== 'directorio');
             document.getElementById('panel-admin-bitacora')?.classList.toggle('hidden', tab !== 'bitacora');
+            document.getElementById('panel-admin-analytics')?.classList.toggle('hidden', tab !== 'analytics');
+            if (tab === 'analytics') cargarDashboardAnalytics('30d');
+        }
+
+        async function cargarDashboardAnalytics(rango = '30d', btn = null) {
+            if (!ES_ADMIN) return;
+            if (btn) {
+                document.querySelectorAll('.btn-rango-bi').forEach(b => {
+                    b.className = 'btn-rango-bi px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+                });
+                btn.className = 'btn-rango-bi px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm';
+            }
+            try {
+                const r = await fetch(`/api/analytics/dashboard?rango=${encodeURIComponent(rango)}`);
+                const d = await r.json();
+                if (!d.ok) return;
+
+                document.getElementById('bi-online-total').textContent = d.online_total || 0;
+                const roles = d.online_roles || {};
+                document.getElementById('bi-online-roles').textContent =
+                    `Talleres: ${roles.Mecanico || 0} • Socios: ${roles.Vendedor || 0} • Público: ${(roles.Publico_General || 0) + (roles.Publico || 0)}`;
+
+                const mins = Math.floor((d.tiempo_promedio_seg || 0) / 60);
+                const segs = (d.tiempo_promedio_seg || 0) % 60;
+                document.getElementById('bi-tiempo-prom').textContent = `${mins}m ${segs}s`;
+                document.getElementById('bi-sesiones-count').textContent = `${d.sesiones_periodo || 0} sesiones en periodo`;
+
+                document.getElementById('bi-ingresos').textContent = `$${Number(d.ingresos_brutos || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+                document.getElementById('bi-ventas-count').textContent = `${d.ventas_count || 0} ventas completadas`;
+                document.getElementById('bi-ganancia').textContent = `$${Number(d.ganancia_neta || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+                // Gráfica de barras diaria
+                const graf = document.getElementById('bi-grafica-barras');
+                const serie = d.serie_diaria || [];
+                const maxVal = Math.max(1, ...serie.map(x => x.ingresos || 0));
+                graf.innerHTML = serie.length ? serie.map(s => {
+                    const hIng = Math.max(8, Math.round(((s.ingresos || 0) / maxVal) * 120));
+                    const hGan = Math.max(4, Math.round(((s.ganancia || 0) / maxVal) * 120));
+                    return `
+                        <div class="flex-1 min-w-[38px] flex flex-col items-center gap-1">
+                            <div class="w-full flex items-end justify-center gap-1 h-32">
+                                <div style="height:${hIng}px" class="w-3 bg-blue-600 rounded-t" title="Ingreso: $${s.ingresos}"></div>
+                                <div style="height:${hGan}px" class="w-3 bg-emerald-500 rounded-t" title="Ganancia: $${s.ganancia}"></div>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500 tabular-nums">${escaparHTML(s.fecha)}</span>
+                        </div>
+                    `;
+                }).join('') : '<p class="text-xs text-slate-400 m-auto">Sin ventas registradas en este periodo</p>';
+
+                const renderLista = (elId, items, txtKey, valKey, badgeCls) => {
+                    const el = document.getElementById(elId);
+                    if (!el) return;
+                    el.innerHTML = (items && items.length) ? items.map(it => `
+                        <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+                            <span class="font-bold text-slate-800 truncate pr-2">${escaparHTML(it[txtKey])}</span>
+                            <span class="text-[11px] font-black px-2 py-0.5 rounded-lg shrink-0 ${badgeCls}">${escaparHTML(it[valKey])}</span>
+                        </div>
+                    `).join('') : '<p class="text-[11px] text-slate-400 italic">Sin datos suficientes aún</p>';
+                };
+
+                renderLista('bi-top-buscados', (d.top_buscados || []).map(x => ({ q: x.consulta, n: `${x.total} búsq.` })), 'q', 'n', 'bg-blue-100 text-blue-800');
+                renderLista('bi-top-oportunidades', (d.top_oportunidades || []).map(x => ({ q: x.consulta, n: `${x.total} sin stock` })), 'q', 'n', 'bg-amber-200 text-amber-950');
+                renderLista('bi-top-vendidos', (d.top_vendidos || []).map(x => ({ p: x.pieza, v: `${x.ventas} uds` })), 'p', 'v', 'bg-emerald-100 text-emerald-800');
+                renderLista('bi-menos-vendidos', (d.menos_vendidos || []).map(x => ({ p: `${x.sku} • ${x.pieza}`, d: `${x.dias} días` })), 'p', 'd', 'bg-red-100 text-red-800');
+            } catch (_) {}
         }
 
         function filtrarUsuariosAdmin() {
