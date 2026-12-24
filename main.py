@@ -1232,6 +1232,7 @@ def editar_producto(
     if a_decimal(prod.precio_real) != costo_dec:
         cambios.append(f"Costo (${a_decimal(prod.precio_real):,.2f} -> ${costo_dec:,.2f})")
 
+    prod.sku = sku.strip().upper()[:40] or None
     prod.categoria = categoria
     prod.nombre_refaccion = nombre_refaccion.strip()[:180]
     prod.marca = marca.strip()[:80]
