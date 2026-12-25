@@ -4158,33 +4158,26 @@
             form.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
-        function activarSubtabMercado(tab, btn) {
-            subtabMercadoActual = tab;
-            document.querySelectorAll('.subtab-mercado').forEach(b => {
-                b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white', 'shadow-sm');
-                b.classList.add('text-slate-600');
+        function _pintarSubtabs(selector, btnActivo, claseBase) {
+            document.querySelectorAll(selector).forEach(b => {
+                b.className = `${claseBase} bg-white text-slate-600 font-bold transition`;
             });
-            const btnObjetivo = btn || document.getElementById(`btn-subtab-${tab}`);
-            if (btnObjetivo) {
-                btnObjetivo.classList.remove('text-slate-600');
-                btnObjetivo.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
-            }
-            const panelGrid = document.getElementById('panel-mercado-grid');
-            const panelBusco = document.getElementById('panel-mercado-busco');
-            const panelMsgs = document.getElementById('panel-mercado-mensajes');
-            panelGrid?.classList.add('hidden');
-            panelBusco?.classList.add('hidden');
-            panelMsgs?.classList.add('hidden');
-            if (tab === 'busco') {
-                panelBusco?.classList.remove('hidden');
-            } else if (tab === 'mensajes') {
-                panelMsgs?.classList.remove('hidden');
-                cargarBandejaMercado();
-            } else {
-                panelGrid?.classList.remove('hidden');
-                filtrarMercadoLocal();
+            if (btnActivo) {
+                btnActivo.className = `${claseBase} bg-blue-600 text-white font-extrabold shadow-sm transition`;
             }
         }
+
+        function activarSubtabMercado(tab, btn) {
+            subtabMercadoActual = tab;
+            const objetivo = btn || document.getElementById(`btn-subtab-${tab}`);
+            _pintarSubtabs('.subtab-mercado', objetivo, 'subtab-mercado flex-1 py-2 px-1.5 rounded-xl text-[11px] inline-flex items-center justify-center gap-1');
+            document.getElementById('panel-mercado-grid')?.classList.toggle('hidden', tab === 'busco' || tab === 'mensajes');
+            document.getElementById('panel-mercado-busco')?.classList.toggle('hidden', tab !== 'busco');
+            document.getElementById('panel-mercado-mensajes')?.classList.toggle('hidden', tab !== 'mensajes');
+            if (tab === 'mensajes') cargarBandejaMercado();
+            else filtrarMercadoLocal();
+        }
+
         function escaparHTML(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
