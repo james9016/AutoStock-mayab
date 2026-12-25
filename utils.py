@@ -111,8 +111,7 @@ def registrar_auditoria(db: Session, usuario_id: int | None, accion: str, detall
     db.add(
         models.BitacoraAuditoria(
             usuario_id=usuario_id,
-            accion=accion[:80],
-            detalles=detalles[:500],
+            accion_realizada=f"[{accion[:30]}] {detalles}"[:500],
         )
     )
 
