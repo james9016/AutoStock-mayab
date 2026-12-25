@@ -197,3 +197,155 @@ class MovimientoCaja(Base):
     fecha = Column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
+
+
+class AnuncioMercado(Base):
+    __tablename__ = "anuncios_mercado"
+    __table_args__ = (
+        CheckConstraint("precio >= 0", name="ck_anuncio_precio_no_negativo"),
+        CheckConstraint("puja_minima >= 0", name="ck_anuncio_puja_no_negativa"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tipo = Column(
+        SqlEnum(TipoAnuncioEnum, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+        default=TipoAnuncioEnum.venta_directa,
+    )
+    categoria = Column(
+        SqlEnum(CategoriaMercadoEnum, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+        default=CategoriaMercadoEnum.autos,
+    )
+    titulo = Column(String(160), nullable=False)
+    descripcion = Column(String(1500), nullable=True)
+    precio = Column(Numeric(12, 2), nullable=False)
+    puja_minima = Column(Numeric(12, 2), nullable=False, default=50.00)
+    fotos_urls = Column(String, nullable=True)
+    fecha_publicacion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+    fecha_fin_subasta = Column(DateTime(timezone=True), nullable=True)
+    ganador_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    vendido = Column(Boolean, default=False, nullable=False, index=True)
+
+    autor = relationship(
+        "Usuario", foreign_keys=[usuario_id], back_populates="anuncios"
+    )
+    ganador = relationship("Usuario", foreign_keys=[ganador_id])
+    pujas = relationship(
+        "PujaSubasta", back_populates="anuncio", cascade="all, delete-orphan"
+    )
+
+
+class PujaSubasta(Base):
+    __tablename__ = "pujas_subasta"
+    __table_args__ = (
+        CheckConstraint("monto > 0", name="ck_puja_monto_positivo"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    anuncio_id = Column(
+        Integer, ForeignKey("anuncios_mercado.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    monto = Column(Numeric(12, 2), nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    anuncio = relationship("AnuncioMercado", back_populates="pujas")
+    postor = relationship("Usuario")
+
+
+class MensajeMercado(Base):
+    __tablename__ = "mensajes_mercado"
+
+    id = Column(Integer, primary_key=True, index=True)
+    anuncio_id = Column(
+        Integer, ForeignKey("anuncios_mercado.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    remitente_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    destinatario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    contenido = Column(String(600), nullable=False)
+    leido = Column(Boolean, default=False, nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    anuncio = relationship("AnuncioMercado")
+    remitente = relationship("Usuario", foreign_keys=[remitente_id])
+    destinatario = relationship("Usuario", foreign_keys=[destinatario_id])
+
+
+class PerfilTaller(Base):
+    __tablename__ = "perfiles_taller"
+    __table_args__ = (
+        CheckConstraint("margen_porcentaje >= 0", name="ck_taller_margen_no_negativo"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    nombre_taller = Column(String(150), nullable=False)
+    colonia_region = Column(String(150), nullable=False)
+    especialidad = Column(String(100), nullable=False, default="Mecánica General")
+    margen_porcentaje = Column(Numeric(6, 2), nullable=False, default=13.50)
+    pin_hash = Column(String(255), nullable=True)
+    logo_taller = Column(String, nullable=True)
+
+    usuario = relationship("Usuario", back_populates="perfil_taller")
+
+
+class SolicitudUrgente(Base):
+    __tablename__ = "solicitudes_urgentes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    pieza_buscada = Column(String(180), nullable=False)
+    vehiculo_info = Column(String(180), nullable=False)
+    detalles = Column(String(600), nullable=True)
+    foto_url = Column(String, nullable=True)
+    resuelta = Column(Boolean, default=False, nullable=False, index=True)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    solicitante = relationship("Usuario")
+    respuestas = relationship(
+        "RespuestaUrgente", back_populates="solicitud", cascade="all, delete-orphan"
+    )
+
+
+class RespuestaUrgente(Base):
+    __tablename__ = "respuestas_urgentes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    solicitud_id = Column(
+        Integer, ForeignKey("solicitudes_urgentes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    precio_ofrecido = Column(Numeric(12, 2), nullable=False)
+    comentario = Column(String(400), nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    solicitud = relationship("SolicitudUrgente", back_populates="respuestas")
+    oferente = relationship("Usuario")
