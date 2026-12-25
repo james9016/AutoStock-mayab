@@ -29,9 +29,13 @@ from sqlalchemy.orm import Session, selectinload
 import database
 import models
 import security
+import utils
+from routers import analitica_caja, taller_suite
 
 app = FastAPI(title="AutoStock Mayab")
 app.add_middleware(GZipMiddleware, minimum_size=500)
+app.include_router(taller_suite.router)
+app.include_router(analitica_caja.router)
 
 TZ_CANCUN = ZoneInfo("America/Cancun")
 WHATSAPP_MOSTRADOR = re.sub(r"\D", "", os.getenv("WHATSAPP_MOSTRADOR", "529980000000"))
