@@ -1780,9 +1780,7 @@ def guardar_perfil_taller(
         )
 
     url_logo = subir_archivo_a_storage(logo_taller, "talleres") if logo_taller else None
-    margen_dec = Decimal(str(max(0.0, min(200.0, margen_porcentaje)))).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
+    margen_dec = Decimal("13.50")
 
     if perfil:
         perfil.nombre_taller = nombre_taller.strip()[:150]
