@@ -45,13 +45,16 @@ def verificar_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def _firma_sesion(usuario: models.Usuario) -> str:
-    return (usuario.contrasena_hash or "")[-12:]
+    rol_val = usuario.rol.value if hasattr(usuario.rol, "value") else str(usuario.rol)
+    raw = f"{(usuario.contrasena_hash or '')[-12:]}:{rol_val}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 def crear_token_acceso(data: dict, usuario: models.Usuario | None = None) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire, "iat": datetime.now(timezone.utc)})
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire, "iat": now})
     if usuario is not None:
         to_encode["sig"] = _firma_sesion(usuario)
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
