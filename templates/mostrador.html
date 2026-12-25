@@ -5293,6 +5293,29 @@
                 if (dest && cModal) { dest.getContext('2d').clearRect(0, 0, dest.width, dest.height); dest.getContext('2d').drawImage(cModal, 0, 0, dest.width, dest.height); firmaModificada = true; }
                 cerrarModalFirmaAmpliada();
             };
+            let PUNTOS_CARROCERIA = [];
+            window.marcarGolpeAuto = (e) => {
+                const cont = document.getElementById('contenedor-diagrama-auto');
+                if (!cont) return;
+                const chk = document.getElementById('chk-sin-golpes');
+                if (chk) chk.checked = false;
+                const r = cont.getBoundingClientRect();
+                const xPct = Math.round(((e.clientX - r.left) / r.width) * 100);
+                const yPct = Math.round(((e.clientY - r.top) / r.height) * 100);
+                const lado = yPct < 50 ? 'Lado Copiloto' : 'Lado Piloto';
+                const zona = xPct < 28 ? `Frente (${lado})` : (xPct > 72 ? `Atrás (${lado})` : `Costado (${lado})`);
+                PUNTOS_CARROCERIA.push({ xPct, yPct, zona });
+                renderizarPinesDiagrama();
+            };
+            window.limpiarMarcadoresAuto = () => { PUNTOS_CARROCERIA = []; renderizarPinesDiagrama(); };
+            function renderizarPinesDiagrama() {
+                const capa = document.getElementById('capa-pines-auto');
+                if (capa) capa.innerHTML = PUNTOS_CARROCERIA.map((p, i) =>
+                    `<span style="left:${p.xPct}%;top:${p.yPct}%" class="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white shadow">${i + 1}</span>`
+                ).join('');
+                const hid = document.getElementById('rec-danos-hidden');
+                if (hid) hid.value = PUNTOS_CARROCERIA.length ? PUNTOS_CARROCERIA.map((p, i) => `#${i + 1} ${p.zona}`).join(' | ') : 'Carrocería sin golpes visibles';
+            }            
             window.prepararEnvioRecepcion = () => {
                 const accs = Array.from(document.querySelectorAll('.chk-acc-rec:checked')).map(c => c.value).join(' • ');
                 document.getElementById('rec-inventario-hidden').value = accs;
