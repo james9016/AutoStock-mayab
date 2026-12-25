@@ -294,3 +294,214 @@ def exportar_analytics_excel(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="Analitica_BI_AutoStock_{rango_safe}.xlsx"'},
     )
+
+
+@router.get("/api/analytics/exportar/pdf")
+def exportar_analytics_pdf(
+    rango: str = "30d",
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    dias_map = {"7d": 7, "30d": 30, "90d": 90, "max": 3650}
+    dias = dias_map.get(rango, 30)
+    data = calcular_metricas_bi(db, dias)
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter, topMargin=30, bottomMargin=30)
+    styles = getSampleStyleSheet()
+
+    elementos = [
+        Paragraph("<b>AUTOSTOCK MAYAB CANCÚN — REPORTE EJECUTIVO DE ANALÍTICA BI</b>", styles["Title"]),
+        Paragraph(
+            f"Periodo: Últimos {dias} días • Emisión: {utils.formatear_cancun(utils.ahora_utc())} (Hora Cancún)",
+            styles["Normal"],
+        ),
+        Spacer(1, 12),
+    ]
+
+    kpis_tabla = [
+        ["INGRESOS BRUTOS", "UTILIDAD NETA", "TICKET PROMEDIO", "CAPITAL BODEGA (COSTO)"],
+        [
+            f"${data['ingresos_brutos']:,.2f} ({data['delta_ingresos_pct']:+.1f}%)",
+            f"${data['ganancia_neta']:,.2f} ({data['margen_promedio_pct']}%)",
+            f"${data['ticket_promedio']:,.2f}",
+            f"${data['capital_costo']:,.2f}",
+        ],
+    ]
+    t_kpi = Table(kpis_tabla, colWidths=[130, 130, 125, 135])
+    t_kpi.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 7.5),
+        ("FONTSIZE", (0, 1), (-1, 1), 9.5),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 8),
+    ]))
+    elementos.extend([t_kpi, Spacer(1, 14)])
+
+    filas_op = [["DEMANDA INSATISFECHA (BÚSQUEDAS SIN STOCK EN CANCÚN)", "CONSULTAS"]]
+    for op in data["top_oportunidades"][:8]:
+        filas_op.append([utils.limpiar_texto_pdf(op["consulta"]), str(op["total"])])
+    if len(filas_op) == 1:
+        filas_op.append(["Sin búsquedas sin stock registradas", "0"])
+
+    t_op = Table(filas_op, colWidths=[430, 90])
+    t_op.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("ALIGN", (1, 0), (1, -1), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t_op, Spacer(1, 14)])
+
+    filas_est = [["FOLIO", "REFACCIÓN CON MENOR ROTACIÓN", "DÍAS", "COSTO", "PÚBLICO"]]
+    for m in data["menos_vendidos"][:8]:
+        filas_est.append([
+            utils.limpiar_texto_pdf(m["sku"]),
+            utils.limpiar_texto_pdf(m["pieza"][:55]),
+            f"{m['dias']}d",
+            f"${m['costo']:,.2f}",
+            f"${m['precio']:,.2f}",
+        ])
+    if len(filas_est) == 1:
+        filas_est.append(["-", "Sin inventario activo", "-", "-", "-"])
+
+    t_est = Table(filas_est, colWidths=[65, 255, 50, 75, 75])
+    t_est.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#991b1b")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ALIGN", (2, 0), (-1, -1), "RIGHT"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.append(t_est)
+
+    doc.build(elementos)
+    buffer.seek(0)
+    rango_safe = utils.sanitizar_filename(rango, "30d")
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Reporte_BI_AutoStock_{rango_safe}.pdf"'},
+    )
+
+
+@router.post("/admin/caja/movimiento")
+def registrar_movimiento_caja(
+    tipo: str = Form("Egreso"),
+    concepto: str = Form(...),
+    monto: str = Form(...),
+    metodo: str = Form("Efectivo"),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    monto_dec = utils.a_decimal(monto)
+    if monto_dec <= Decimal("0.00"):
+        return utils.redirigir_alerta("/mostrador?tab=ventas", "error", "El monto debe ser mayor a cero")
+
+    tipo_limpio = "Ingreso" if tipo == "Ingreso" else "Egreso"
+    metodo_limpio = "Transferencia" if metodo == "Transferencia" else "Efectivo"
+    db.add(
+        models.MovimientoCaja(
+            usuario_id=admin.id,
+            tipo=tipo_limpio,
+            concepto=concepto.strip()[:250],
+            monto=monto_dec,
+            metodo=metodo_limpio,
+        )
+    )
+    utils.registrar_auditoria(
+        db, admin.id, f"CAJA_{tipo_limpio.upper()}", f"{concepto.strip()} - ${monto_dec:,.2f} ({metodo_limpio})"
+    )
+    db.commit()
+    return utils.redirigir_alerta("/mostrador?tab=ventas", "msg", f"{tipo_limpio} de caja registrado")
+
+
+@router.get("/admin/liquidacion/{socio_id}/pdf")
+def generar_pdf_liquidacion_socio(
+    socio_id: int,
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    socio = db.query(models.Usuario).filter(models.Usuario.id == socio_id).first()
+    if not socio:
+        raise HTTPException(status_code=404, detail="Socio no encontrado")
+
+    pendientes = (
+        db.query(models.HistorialVenta)
+        .join(models.Producto, models.HistorialVenta.producto_id == models.Producto.id)
+        .options(selectinload(models.HistorialVenta.producto))
+        .filter(
+            models.Producto.propietario_id == socio.id,
+            models.HistorialVenta.liquidado_admin.is_(False),
+            models.HistorialVenta.saldo_por_cobrar != Decimal("0.00"),
+        )
+        .order_by(models.HistorialVenta.id.asc())
+        .all()
+    )
+
+    filas = [["FOLIO VENTA", "REFACCIÓN / VEHÍCULO", "FECHA", "ESTATUS", "SALDO ($ MXN)"]]
+    total_neto = Decimal("0.00")
+    for v in pendientes:
+        saldo = utils.a_decimal(v.saldo_por_cobrar)
+        total_neto += saldo
+        desc = f"#{v.producto.id} {v.producto.nombre_refaccion} ({v.producto.marca})" if v.producto else f"Pieza #{v.producto_id}"
+        est = v.estado_venta.value if hasattr(v.estado_venta, "value") else str(v.estado_venta)
+        filas.append([
+            f"V-{v.id}",
+            utils.limpiar_texto_pdf(desc[:50]),
+            utils.formatear_cancun(v.fecha_venta, "%d/%m/%Y"),
+            est,
+            f"${saldo:,.2f}",
+        ])
+    if len(filas) == 1:
+        filas.append(["-", "Sin saldos pendientes por liquidar", "-", "-", "$0.00"])
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter, topMargin=32, bottomMargin=32)
+    styles = getSampleStyleSheet()
+
+    elementos = [
+        Paragraph("<b>AUTOSTOCK MAYAB CANCÚN — ESTADO DE CUENTA Y CORTE DE LIQUIDACIÓN</b>", styles["Title"]),
+        Paragraph(
+            f"<b>Socio Consignatario:</b> {utils.limpiar_texto_pdf(socio.nombre)} (@{utils.limpiar_texto_pdf(socio.usuario)}) • "
+            f"Tel: {utils.limpiar_texto_pdf(socio.telefono_celular)}",
+            styles["Normal"],
+        ),
+        Paragraph(f"Fecha de emisión: {utils.formatear_cancun(utils.ahora_utc())}", styles["Normal"]),
+        Spacer(1, 12),
+    ]
+
+    t = Table(filas, colWidths=[65, 225, 75, 70, 85])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("ALIGN", (4, 0), (4, -1), "RIGHT"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t, Spacer(1, 12)])
+    elementos.append(Paragraph(f"<b>TOTAL NETO A LIQUIDAR AL SOCIO: ${total_neto:,.2f} MXN</b>", styles["Heading3"]))
+    elementos.extend([
+        Spacer(1, 28),
+        Paragraph("________________________________________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ________________________________________", styles["Normal"]),
+        Paragraph("FIRMA DE RECIBIDO DEL SOCIO &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; AUTORIZACIÓN ADMINISTRACIÓN AUTOSTOCK", styles["Normal"]),
+    ])
+
+    doc.build(elementos)
+    buffer_out = io.BytesIO(buf.getvalue())
+    socio_safe = utils.sanitizar_filename(socio.usuario, "Socio")
+    return StreamingResponse(
+        buffer_out,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Liquidacion_{socio_safe}.pdf"'},
+    )
