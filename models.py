@@ -349,3 +349,156 @@ class RespuestaUrgente(Base):
 
     solicitud = relationship("SolicitudUrgente", back_populates="respuestas")
     oferente = relationship("Usuario")
+
+
+class RecepcionTaller(Base):
+    __tablename__ = "recepciones_taller"
+    __table_args__ = (
+        Index("ix_recepcion_usuario_estado", "usuario_id", "estado"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    folio = Column(String(30), nullable=False, index=True)
+    token_qr = Column(String(24), unique=True, nullable=False, index=True)
+    estado = Column(String(40), nullable=False, default="Recibido", index=True)
+    cliente_nombre = Column(String(120), nullable=False)
+    cliente_telefono = Column(String(25), nullable=True)
+    vehiculo = Column(String(120), nullable=False)
+    placas = Column(String(30), nullable=True, index=True)
+    kilometraje = Column(String(30), nullable=True)
+    nivel_gasolina = Column(String(20), nullable=False, default="1/2")
+    motivo_ingreso = Column(String(500), nullable=False)
+    inventario_unidad = Column(String(1000), nullable=True)
+    danos_carroceria = Column(String(1500), nullable=True)
+    observaciones = Column(String(1000), nullable=True)
+    notas_avance = Column(String(1500), nullable=True)
+    cotizacion_json = Column(Text, nullable=True)
+    proximo_servicio_fecha = Column(String(20), nullable=True)
+    proximo_servicio_nota = Column(String(200), nullable=True)
+    fotos_urls = Column(String, nullable=True)
+    firma_cliente = Column(String, nullable=True)
+    fecha_recepcion = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class CotizacionTaller(Base):
+    __tablename__ = "cotizaciones_taller"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    folio = Column(String(30), nullable=False, index=True)
+    cliente_nombre = Column(String(120), nullable=False)
+    cliente_telefono = Column(String(25), nullable=True)
+    vehiculo = Column(String(120), nullable=False)
+    placas = Column(String(30), nullable=True)
+    total = Column(Numeric(12, 2), nullable=False, default=0)
+    payload_json = Column(Text, nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class DiagramaTecnico(Base):
+    __tablename__ = "diagramas_tecnicos"
+
+    id = Column(Integer, primary_key=True, index=True)
+    marca = Column(String(80), nullable=False, index=True)
+    modelo = Column(String(100), nullable=False, index=True)
+    ano_rango = Column(String(40), nullable=False)
+    motor = Column(String(80), nullable=True)
+    sistema = Column(String(100), nullable=False)
+    titulo = Column(String(180), nullable=False)
+    url_recurso = Column(String(600), nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class NotificacionUsuario(Base):
+    __tablename__ = "notificaciones_usuario"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    titulo = Column(String(120), nullable=False)
+    mensaje = Column(String(350), nullable=False)
+    enlace = Column(String(200), nullable=True)
+    leida = Column(Boolean, default=False, nullable=False, index=True)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class BitacoraAuditoria(Base):
+    __tablename__ = "bitacora_auditoria"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    accion = Column(String(80), nullable=False)
+    detalles = Column(String(500), nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+
+class DiagnosticoComunidad(Base):
+    __tablename__ = "diagnosticos_comunidad"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    vehiculo = Column(String(140), nullable=False)
+    codigo_obd = Column(String(40), nullable=True, index=True)
+    sintoma = Column(String(300), nullable=False)
+    solucion_aplicada = Column(String(1200), nullable=False)
+    piezas_clave = Column(String(300), nullable=True)
+    votos_util = Column(Integer, default=1, nullable=False)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    autor = relationship("Usuario")
+
+
+class SesionActiva(Base):
+    __tablename__ = "sesiones_activas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_token = Column(String(64), unique=True, index=True, nullable=False)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    rol = Column(String(30), nullable=False, default="Publico")
+    vista_actual = Column(String(40), nullable=False, default="catalogo")
+    segundos_actividad = Column(Integer, nullable=False, default=0)
+    ultimo_latido = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+    )
+
+
+class BusquedaLog(Base):
+    __tablename__ = "busquedas_log"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    rol = Column(String(30), nullable=False, default="Publico")
+    termino = Column(String(160), nullable=True)
+    marca = Column(String(80), nullable=True)
+    modelo = Column(String(100), nullable=True)
+    ano = Column(String(30), nullable=True)
+    resultados = Column(Integer, nullable=False, default=0)
+    fecha = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+    )
