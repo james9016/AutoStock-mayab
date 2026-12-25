@@ -117,3 +117,60 @@
             </button>
         </div>
     </div>
+
+        <!-- SUBTAB 1: CHECKLIST DE RECEPCIÓN CON QR -->
+    <div id="suite-panel-recepcion" class="suite-panel bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200">
+        <form action="/suite/recepcion/crear" method="POST" id="form-recepcion-taller" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="inventario_unidad" id="rec-inventario-hidden">
+            <input type="hidden" name="danos_carroceria" id="rec-danos-hidden">
+            <input type="hidden" name="fotos_json" id="rec-fotos-hidden">
+            <input type="hidden" name="firma_data_url" id="rec-firma-hidden">
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="font-black text-base text-slate-900">Checklist de Recepción e Inspección</h3>
+                    <p class="text-xs text-slate-500">Al guardar se generará un Carnet QR único para seguimiento en vivo del cliente.</p>
+                </div>
+                <button type="button" onclick="limpiarBorradorChecklist()" class="text-[11px] font-bold text-slate-400 hover:text-red-600">
+                    Reiniciar Formulario
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nombre del Cliente *</label>
+                    <input type="text" name="cliente_nombre" id="rec-cliente-nombre" required placeholder="Ej: Carlos Méndez" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">WhatsApp del Cliente (10 dígitos)</label>
+                    <input type="tel" inputmode="tel" name="cliente_telefono" id="rec-cliente-tel" placeholder="9981234567" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Vehículo (Marca, Modelo, Año) *</label>
+                    <input type="text" name="vehiculo" id="rec-vehiculo" required placeholder="Ej: Nissan Versa 2020" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Placas (Agrupa historial clínico)</label>
+                    <input type="text" name="placas" id="rec-placas" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')" placeholder="UVG-123-A" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-black uppercase">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Kilometraje Actual</label>
+                    <input type="text" inputmode="numeric" name="kilometraje" id="rec-km" placeholder="84,500 km" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nivel de Combustible</label>
+                    <select name="nivel_gasolina" id="rec-gas" class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+                        <option value="Reserva">Reserva (E)</option>
+                        <option value="1/4">1/4 de Tanque</option>
+                        <option value="1/2" selected>1/2 Tanque</option>
+                        <option value="3/4">3/4 de Tanque</option>
+                        <option value="Lleno">Tanque Lleno (F)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Motivo de Ingreso / Falla Reportada *</label>
+                <textarea name="motivo_ingreso" id="rec-motivo" rows="2" required placeholder="Describe síntomas, ruidos o servicio solicitado..." class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-semibold"></textarea>
+            </div>
