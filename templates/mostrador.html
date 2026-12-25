@@ -1642,61 +1642,6 @@
                 </div>
             </div>
         </div>
-                  <!-- VISTA SUITE TALLER (ESTACIÓN DE TRABAJO EMPRESARIAL) -->
-        {% if es_mecanico or es_vendedor or es_admin %}
-        <div id="vista-suite" class="vista-seccion hidden space-y-4">
-            <div class="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-md border-b-4 border-blue-600 flex flex-wrap justify-between items-center gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-sm sm:text-base font-black uppercase tracking-wide text-white">
-                            Suite Taller <span class="text-blue-400">• {{ mi_taller.nombre_taller if mi_taller else usuario.nombre }}</span>
-                        </h2>
-                        <p class="text-[11px] text-slate-400">Sistema operativo de recepción, presupuestos y diagnóstico técnico</p>
-                    </div>
-                </div>
-                {% if es_suite_activa %}
-                    <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase bg-blue-500/20 text-blue-300 border border-blue-400/40 px-3 py-1 rounded-full">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Licencia Activa
-                    </span>
-                {% else %}
-                    <button type="button" onclick="abrirModalPorId('modal-planes-suite')" class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl shadow transition">
-                        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Activar Licencia
-                    </button>
-                {% endif %}
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                <button type="button" onclick="activarModuloSuite('checklist', this)" class="mod-suite-btn bg-blue-50 border-2 border-blue-600 p-3 rounded-xl text-left flex items-center gap-2.5 transition">
-                    <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-                        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-xs font-extrabold text-slate-900 block truncate">Checklist</span>
-                        <span class="text-[10px] font-bold text-blue-600 hidden sm:block">Recepción Unidad</span>
-                    </div>
-                </button>
-                <button type="button" onclick="activarModuloSuite('cotizador', this)" class="mod-suite-btn bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-xl text-left flex items-center gap-2.5 transition">
-                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-xs font-extrabold text-slate-800 block truncate">Cotizador</span>
-                        <span class="text-[10px] font-semibold text-slate-500 hidden sm:block">PDF Formal / IVA</span>
-                    </div>
-                </button>
-                <button type="button" onclick="activarModuloSuite('diagramas', this)" class="mod-suite-btn bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-xl text-left flex items-center gap-2.5 transition">
-                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                        <i data-lucide="book-open" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <span class="text-xs font-extrabold text-slate-800 block truncate">Diagramas</span>
-                        <span class="text-[10px] font-semibold text-slate-500 hidden sm:block">Bóveda Técnica</span>
-                    </div>
-                </button>
-            </div>
 
         <!-- VISTA SUITE TALLER (ACCESIBLE PARA TODOS) -->
         <div id="vista-suite" class="vista-seccion hidden space-y-4">
