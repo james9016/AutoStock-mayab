@@ -440,7 +440,7 @@ def generar_pdf_liquidacion_socio(
         .options(selectinload(models.HistorialVenta.producto))
         .filter(
             models.Producto.dueno_id == socio.id,
-            models.HistorialVenta.liquidado_admin.is_(False),
+            models.HistorialVenta.liquidado_al_dueno.is_(False),
             models.HistorialVenta.saldo_por_cobrar != Decimal("0.00"),
         )
         .order_by(models.HistorialVenta.id.asc())
