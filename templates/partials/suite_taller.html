@@ -331,7 +331,7 @@
                 <div class="flex flex-wrap gap-2 pt-1">
                     {% set link_qr_wa = (request.base_url | string) ~ 'orden/' ~ r.token_qr %}
                     {% set tel_cli_wa = r.cliente_telefono | replace('+', '') %}
-                    <a href="https://wa.me{{ tel_cli_wa }}?text={{ ('Hola ' ~ r.cliente_nombre ~ ', aquí puedes ver el estatus en tiempo real de tu ' ~ r.vehiculo ~ ' (Orden ' ~ r.folio ~ '): ' ~ link_qr_wa) | urlencode }}"
+                    <a href="https://whatsapp.com{{ tel_cli_wa }}?text={{ ('Hola ' ~ r.cliente_nombre ~ ', aquí puedes ver el estatus en tiempo real de tu ' ~ r.vehiculo ~ ' (Orden ' ~ r.folio ~ '): ' ~ link_qr_wa) | urlencode }}"
                        target="_blank" rel="noopener noreferrer"
                        class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
                         <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Link QR por WhatsApp
