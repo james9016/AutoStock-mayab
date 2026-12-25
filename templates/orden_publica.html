@@ -102,3 +102,117 @@
             </div>
         </section>
 
+        <!-- Diagnóstico, Notas de Avance y Checklist -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3 card-print">
+            <h3 class="font-black text-sm text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-blue-600"></i> Detalle Técnico e Inspección
+            </h3>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Motivo de Ingreso</span>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-0.5">{{ orden.motivo_ingreso }}</p>
+            </div>
+
+            {% if orden.notas_avance %}
+            <div class="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
+                <span class="text-[10px] font-extrabold text-blue-700 uppercase block">Actualización del Taller</span>
+                <p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">{{ orden.notas_avance }}</p>
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl border border-slate-200">
+                    <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Inventario Recibido</span>
+                    <p class="font-semibold text-slate-700 mt-0.5">{{ orden.inventario_unidad or 'Sin accesorios registrados' }}</p>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-200">
+                    <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Observaciones Exteriores</span>
+                    <p class="font-semibold text-slate-700 mt-0.5">{{ orden.danos_carroceria or 'Sin daños reportados al ingreso' }}</p>
+                </div>
+            </div>
+
+            {% if orden.fotos %}
+            <div class="pt-2">
+                <span class="text-[10px] font-extrabold text-slate-400 uppercase block mb-2">Evidencia Fotográfica ({{ orden.fotos | length }})</span>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {% for f in orden.fotos %}
+                    <a href="{{ f }}" target="_blank" rel="noopener noreferrer" class="block aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                        <img src="{{ f }}" alt="Evidencia" class="w-full h-full object-cover hover:scale-105 transition">
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Presupuesto Vinculado (si existe) -->
+        {% if orden.cotizacion and orden.cotizacion.get('items') %}
+        <section class="bg-white rounded-2xl p-5 shadow-sm border-2 border-amber-300 space-y-3 card-print">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-sm text-slate-900 uppercase flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4 text-amber-600"></i> Presupuesto de Reparación
+                </h3>
+                <span class="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
+                    {{ 'Por Autorizar' if orden.estado == 'Pendiente de Autorizar' else 'Presupuesto' }}
+                </span>
+            </div>
+
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+                {% for it in orden.cotizacion.get('items', []) %}
+                <div class="p-3 flex items-center justify-between gap-2 bg-white">
+                    <div>
+                        <span class="font-black text-slate-900">{{ it.get('cantidad', 1) }}x</span>
+                        <span class="font-semibold text-slate-700">{{ it.get('descripcion', '') }}</span>
+                    </div>
+                    <span class="font-black text-slate-900 shrink-0">
+                        ${{ "{:,.2f}".format((it.get('cantidad', 1) | float) * (it.get('precio_unitario', 0) | float)) }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if taller.telefono %}
+            <div class="no-print pt-1">
+                {% set msg_wa = "Hola " ~ taller.nombre ~ ", revisé mi Orden " ~ orden.folio ~ " (" ~ orden.vehiculo ~ ") y AUTORIZO proceder con la reparación." %}
+                <a href="https://wa.me{{ taller.telefono | replace('+', '') }}?text={{ msg_wa | urlencode }}" target="_blank" rel="noopener noreferrer"
+                   class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm py-3.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span>Autorizar Reparación por WhatsApp</span>
+                </a>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- Historial Clínico por Placas -->
+        {% if historial_placas %}
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3 card-print">
+            <h3 class="font-black text-sm text-slate-900 uppercase flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-slate-600"></i> Historial de Servicios ({{ orden.placas }})
+            </h3>
+            <div class="space-y-2">
+                {% for h in historial_placas %}
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span class="font-black text-slate-900">{{ h.folio }}</span>
+                        <span class="text-slate-500">• {{ h.fecha }} {% if h.kilometraje %}({{ h.kilometraje }}){% endif %}</span>
+                        <p class="font-semibold text-slate-700 mt-0.5">{{ h.motivo }}</p>
+                    </div>
+                    <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-white border border-slate-200 shrink-0">{{ h.estado }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <footer class="text-center text-[11px] text-slate-400 pt-2">
+            Carnet Digital impulsado por <strong class="text-slate-600">AutoStock Mayab</strong> • Cancún, Q. Roo
+        </footer>
+    </main>
+
+    <script>
+        if (window.lucide) lucide.createIcons();
+    </script>
+</body>
+</html>
+
