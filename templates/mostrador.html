@@ -4473,18 +4473,11 @@
         }
 
         function activarSubtabAdmin(tab, btn) {
-            document.querySelectorAll('.subtab-admin').forEach(b => {
-                b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white');
-                b.classList.add('text-slate-600');
-            });
-            if (btn) {
-                btn.classList.add('bg-blue-600', 'text-white');
-                btn.classList.remove('text-slate-600');
-            }
+            _pintarSubtabs('.subtab-admin', btn, 'subtab-admin flex-1 py-2 px-2 rounded-xl text-xs inline-flex items-center justify-center gap-1');
             document.getElementById('panel-admin-directorio')?.classList.toggle('hidden', tab !== 'directorio');
             document.getElementById('panel-admin-bitacora')?.classList.toggle('hidden', tab !== 'bitacora');
             document.getElementById('panel-admin-analytics')?.classList.toggle('hidden', tab !== 'analytics');
-            if (tab === 'analytics') cargarDashboardAnalytics('30d');
+            if (tab === 'analytics') cargarDashboardAnalytics(rangoBiActual);
         }
 
         async function cargarDashboardAnalytics(rango = '30d', btn = null) {
