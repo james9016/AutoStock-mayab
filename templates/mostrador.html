@@ -5321,6 +5321,48 @@
                 if (c && firmaModificada) document.getElementById('rec-firma-hidden').value = c.toDataURL('image/png');
             };
             if (tabUrl === 'suite' && subUrl) activarSubtabSuite(subUrl);
+            window.buscarProductoParaCotiz = (q) => {
+                const cont = document.getElementById('cotiz-resultados-prod');
+                if (!cont) return;
+                const txt = (q || '').trim().toLowerCase();
+                if (!txt) { cont.innerHTML = ''; return; }
+                const res = PRODUCTOS_LISTA.filter(p => `#${p.id} ${p.sku||''} ${p.nombre_refaccion} ${p.marca} ${p.modelo}`.toLowerCase().includes(txt)).slice(0, 5);
+                cont.innerHTML = res.map(p => {
+                    const pr = Math.round(Number(p.precio_sugerido) * 1.135);
+                    return `<div class="flex justify-between items-center bg-white p-2 rounded-lg border text-xs"><span class="font-bold truncate pr-2">#${p.id} ${escaparHTML(p.nombre_refaccion)} (${escaparHTML(p.marca)})</span><button type="button" onclick="ITEMS_COTIZ.push({descripcion:'#${p.id} ${escaparHTML(p.nombre_refaccion)}',cantidad:1,precio_unitario:${pr}});renderizarCotizador();mostrarToast('Agregado')" class="bg-blue-600 text-white font-black px-2.5 py-1 rounded-lg shrink-0">+ $${pr}</button></div>`;
+                }).join('') || '<p class="text-[11px] text-slate-400">Sin resultados</p>';
+            };
+
+            window.enviarCotizacionWhatsApp = () => {
+                if (!ITEMS_COTIZ.length) return mostrarToast('Agrega al menos una partida', 'err');
+                const cli = document.getElementById('cotiz-cliente')?.value || 'Cliente';
+                const veh = document.getElementById('cotiz-vehiculo')?.value || '';
+                const tel = (document.getElementById('cotiz-telefono')?.value || '').replace(/\D/g, '');
+                let lineas = [`*COTIZACIÓN — ${NOMBRE_TALLER.toUpperCase()}*`, `Cliente: ${cli}`];
+                if (veh) lineas.push(`Vehículo: ${veh}`);
+                lineas.push('');
+                ITEMS_COTIZ.forEach(it => lineas.push(`• (${it.cantidad}x) ${it.descripcion} — $${(it.cantidad * it.precio_unitario).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`));
+                lineas.push(`\n*TOTAL: ${document.getElementById('cotiz-total-display')?.textContent || '$0.00'}*`);
+                const url = tel ? `https://whatsapp.com{tel.slice(-10)}&text=${encodeURIComponent(lineas.join('\n'))}` : `https://whatsapp.com{encodeURIComponent(lineas.join('\n'))}`;
+                window.open(url, '_blank');
+            };
+
+            window.filtrarDiagramasTabla = (q) => {
+                const txt = (q || '').trim().toLowerCase();
+                document.querySelectorAll('.item-diagrama').forEach(el => {
+                    el.classList.toggle('hidden', txt && !(el.dataset.busqueda || '').includes(txt));
+                });
+            };
+
+            window.limpiarBorradorChecklist = () => {
+                document.getElementById('form-recepcion-taller')?.reset();
+                limpiarMarcadoresAuto();
+                limpiarFirmaRecepcion();
+                document.getElementById('rec-fotos-hidden').value = '';
+                document.getElementById('preview-fotos-rec').innerHTML = '';
+                document.getElementById('rec-contador-fotos').textContent = '0 / 6 fotos';
+                mostrarToast('Formulario reiniciado');
+            };
 
             document.body.style.opacity = '1';
         });
