@@ -1678,391 +1678,45 @@
                 </button>
             </div>
 
-            <div id="modulo-suite-checklist" class="space-y-4">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                    <div class="bg-slate-200/80 p-1 rounded-xl inline-flex gap-1">
-                        <button type="button" id="btn-rec-sub-nueva" onclick="activarSubtabRecepcion('nueva')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white flex items-center gap-1.5 transition">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nueva Recepción
-                        </button>
-                        <button type="button" id="btn-rec-sub-historial" onclick="activarSubtabRecepcion('historial')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
-                            <i data-lucide="history" class="w-3.5 h-3.5"></i> Historial ({{ recepciones_taller|length }})
-                        </button>
-                    </div>
-                    <span id="badge-folio-recepcion" class="tabular-nums text-[11px] font-extrabold text-slate-700 bg-white px-3 py-1.5 rounded-lg border border-slate-200"></span>
-                </div>
-
-                {% if not es_suite_activa %}
-                <div class="bg-slate-900 text-white p-4 rounded-2xl border border-blue-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div class="space-y-0.5">
-                        <span class="text-xs font-black uppercase text-blue-400 flex items-center gap-1.5">
-                            <i data-lucide="shield-alert" class="w-4 h-4"></i> Licencia Suite Taller Requerida
-                        </span>
-                        <p class="text-xs text-slate-300">Activa tu licencia para guardar órdenes digitales, emitir comprobantes PDF y acceder a la bóveda técnica.</p>
-                    </div>
-                    <button type="button" onclick="abrirModalPorId('modal-planes-suite')" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl uppercase shrink-0">
-                        Ver Licencias
-                    </button>
-                </div>
-                {% endif %}
-
-                <form id="panel-recepcion-nueva" action="/suite/recepcion/crear" method="POST" onsubmit="prepararEnvioRecepcion(event)" class="space-y-4 form-con-carga">
-                    <input type="hidden" name="folio" id="rec-input-folio">
-                    <input type="hidden" name="nivel_gasolina" id="rec-input-gasolina" value="1/2">
-                    <input type="hidden" name="inventario_unidad" id="rec-input-inventario">
-                    <input type="hidden" name="danos_carroceria" id="rec-input-danos">
-                    <input type="hidden" name="fotos_json" id="rec-input-fotos">
-                    <input type="hidden" name="firma_data_url" id="rec-input-firma">
-
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">1. Identificación del Cliente y Vehículo</h3>
-                            <span class="text-[10px] font-bold text-blue-600">Obligatorio *</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre del Propietario *</label>
-                                <input type="text" name="cliente_nombre" required placeholder="Ej: Ing. Roberto Méndez" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">WhatsApp / Teléfono</label>
-                                <input type="tel" name="cliente_telefono" placeholder="998 123 4567" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold tabular-nums outline-none">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Vehículo (Marca / Modelo / Año) *</label>
-                                <input type="text" name="vehiculo" required placeholder="Ej: Nissan NP300 2019" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Placas</label>
-                                <input type="text" name="placas" placeholder="SZ-4821-B" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-bold uppercase tabular-nums outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kilometraje</label>
-                                <input type="text" name="kilometraje" placeholder="118,450 km" class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold tabular-nums outline-none">
-                            </div>
-                        </div>
-                    </div>
-                                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">2. Nivel de Combustible y Motivo de Ingreso</h3>
-                            <span id="rec-label-gas" class="text-[11px] font-extrabold text-blue-600 tabular-nums">Tanque: 1/2</span>
-                        </div>
-                        <div class="grid grid-cols-5 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                            {% for nivel in ['Reserva (E)', '1/4', '1/2', '3/4', 'Lleno (F)'] %}
-                            <button type="button" onclick="seleccionarGasolinaRec(this, '{{ nivel }}')" class="btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition {{ 'bg-blue-600 text-white shadow-sm' if nivel == '1/2' else 'text-slate-600 hover:bg-white' }}">
-                                {{ nivel }}
-                            </button>
-                            {% endfor %}
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Falla Reportada o Servicio Solicitado *</label>
-                            <textarea name="motivo_ingreso" rows="2" required placeholder="Describe síntomas, códigos de escáner o servicio solicitado..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none"></textarea>
-                        </div>
-                    </div>
-                    <!-- 3. INSPECCIÓN VISUAL DE INGRESO CON PINES NUMERADOS -->
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex flex-wrap justify-between items-center border-b border-slate-100 pb-2 gap-2">
-                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                                <i data-lucide="car" class="w-4 h-4 text-blue-600"></i> 3. Inspección Visual de Ingreso
-                            </h3>
-                            <div class="flex items-center gap-1.5">
-                                <select id="rec-tipo-dano" class="bg-slate-900 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl border border-slate-700 outline-none">
-                                    <option value="Golpe">Golpe</option>
-                                    <option value="Rayón">Rayón</option>
-                                    <option value="Otro">Otro detalle</option>
-                                </select>
-                                <button type="button" onclick="limpiarMarcadoresAuto()" class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-300 text-xs font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition">
-                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Limpiar
-                                </button>
-                            </div>
-                        </div>
-
-                        <p class="text-[11px] text-slate-500 font-semibold">Toca el punto exacto en el vehículo para colocar un marcador numerado:</p>
-
-                        <!-- SILUETA AUTOMOTRIZ INTERACTIVA -->
-                        <div class="relative bg-slate-900 rounded-2xl p-3 border border-slate-800 select-none overflow-hidden">
-                           <span class="block text-center text-[10px] font-bold text-blue-300 uppercase tracking-wider mb-1">Lado Derecho (Copiloto)</span>
-                            <div class="relative max-w-[360px] mx-auto">
-                                <svg id="svg-carroceria-tactil" viewBox="0 0 380 175" onclick="marcarPuntoAuto(event)" class="w-full h-auto cursor-crosshair">
-                                    <text x="14" y="92" font-size="9" font-weight="800" fill="#94a3b8" transform="rotate(-90 14,92)" text-anchor="middle">FRENTE</text>
-                                    <text x="368" y="92" font-size="9" font-weight="800" fill="#94a3b8" transform="rotate(90 368,92)" text-anchor="middle">ATRÁS</text>
-
-                                    <rect x="118" y="14" width="14" height="10" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-                                    <rect x="118" y="151" width="14" height="10" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-
-                                    <path d="M 38,42 Q 42,24 72,24 L 308,24 Q 338,24 344,44 L 348,87 L 344,131 Q 338,151 308,151 L 72,151 Q 42,151 38,133 L 34,87 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
-
-                                    <path d="M 52,36 L 116,32 L 116,143 L 52,139 Z" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
-                                    <path d="M 118,32 L 154,40 L 154,135 L 118,143 Z" fill="#334155" stroke="#64748b" stroke-width="1.2"/>
-                                    <rect x="156" y="40" width="96" height="95" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-                                    <path d="M 254,40 L 286,33 L 286,142 L 254,135 Z" fill="#334155" stroke="#64748b" stroke-width="1.2"/>
-                                    <path d="M 288,33 L 332,38 L 332,137 L 288,142 Z" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
-
-                                    <ellipse cx="44" cy="43" rx="5" ry="10" fill="#38bdf8" opacity="0.6"/>
-                                    <ellipse cx="44" cy="132" rx="5" ry="10" fill="#38bdf8" opacity="0.6"/>
-                                    <ellipse cx="338" cy="43" rx="4" ry="9" fill="#ef4444" opacity="0.7"/>
-                                    <ellipse cx="338" cy="132" rx="4" ry="9" fill="#ef4444" opacity="0.7"/>
-
-                                    <g id="grupo-pines-auto"></g>
-                                </svg>
-                            </div>
-                        <span class="block text-center text-[10px] font-bold text-blue-300 uppercase tracking-wider mt-1">Lado Izquierdo (Piloto)</span>
-                        </div>
-
-                        <!-- LISTA DE PÍLDORAS NUMERADAS DE DAÑOS -->
-                        <div id="rec-zonas-activas" class="flex flex-wrap gap-1.5 min-h-[24px] items-center">
-                            <span class="text-[11px] text-slate-400">Sin daños marcados (toca el diagrama para agregar)</span>
-                        </div>
-
-                        <!-- SWITCHES RÁPIDOS DE ESTADO -->
-                        <div class="grid grid-cols-2 gap-2 pt-1">
-                            <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
-                                <span class="text-[11px] font-bold text-slate-700">Carrocería sin golpes</span>
-                                <input type="checkbox" id="chk-sin-golpes" onchange="if(this.checked) limpiarMarcadoresAuto()" class="accent-blue-600 w-4 h-4">
-                            </label>
-                            <label class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
-                                <span class="text-[11px] font-bold text-slate-700">Cristales y espejos OK</span>
-                                <input type="checkbox" id="chk-cristales-ok" checked class="accent-blue-600 w-4 h-4">
-                            </label>
-                        </div>
-
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Observaciones Adicionales / Testigos en Tablero</label>
-                            <input type="text" name="observaciones" placeholder="Ej: Testigo Check Engine encendido, detalle en fascia..." class="w-full bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white p-2.5 rounded-xl text-xs font-semibold outline-none">
-                        </div>
-                    </div>
-                                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">4. Inventario Rápido de Pertenencias</h3>
-                            <span class="text-[10px] font-bold text-slate-500">Toca para confirmar</span>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            {% for item_inv in ['Llanta de Refacción', 'Gato y Cruceta', 'Tarjeta de Circulación', 'Estéreo / Pantalla', 'Birlo de Seguridad', 'Tapetes Completos', 'Espejos Laterales', 'Extintor / Cables'] %}
-                            <button type="button" onclick="toggleChipInventarioRec(this, '{{ item_inv }}')" class="chip-inv-rec px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-600 hover:border-blue-500 transition flex items-center gap-1.5">
-                                <i data-lucide="square" class="w-3.5 h-3.5"></i> {{ item_inv }}
-                            </button>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-2">5. Evidencia Fotográfica y Firma del Cliente</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Fotos de Recepción (Máximo 6)</label>
-                                <input type="file" id="rec-fotos-file" accept="image/*" multiple class="w-full text-xs bg-slate-50 p-2.5 border border-dashed border-slate-300 rounded-xl">
-                                <p id="rec-contador-fotos" class="text-[10px] font-bold text-blue-700 mt-1"></p>
-                            </div>
-                            <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Firma Digital de Conformidad</label>
-                                    <button type="button" onclick="limpiarFirmaRecepcion()" class="text-[10px] font-bold text-blue-600 hover:underline">Limpiar</button>
-                                </div>
-                                <canvas id="canvas-firma-recepcion" width="340" height="86" class="w-full h-[86px] bg-slate-50 border border-slate-300 rounded-xl touch-none cursor-crosshair"></canvas>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 transition">
-                        <i data-lucide="check-circle" class="w-4 h-4"></i> Guardar Recepción y Generar Orden
-                    </button>
-                </form>
-
-                <div id="panel-recepcion-historial" class="hidden space-y-3">
-                    <input type="text" id="filtro-historial-rec" oninput="filtrarHistorialRecepciones()" placeholder="Buscar por placas, cliente, folio o vehículo..." class="w-full bg-white border border-slate-300 px-3.5 py-2.5 rounded-xl text-xs font-bold">
-                    <div class="space-y-2.5" id="lista-historial-recepciones">
-                        {% for r in recepciones_taller %}
-                        <div class="card-recepcion-item bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5" data-texto="{{ r.folio }} {{ r.cliente_nombre }} {{ r.vehiculo }} {{ r.placas }}">
-                            <div class="flex flex-wrap justify-between items-start gap-2">
-                                <div>
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded tabular-nums">{{ r.folio }}</span>
-                                        <span class="font-extrabold text-sm text-slate-900">{{ r.vehiculo }}</span>
-                                        {% if r.placas %}
-                                        <span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold px-2 py-0.5 rounded tabular-nums">{{ r.placas }}</span>
-                                        {% endif %}
-                                    </div>
-                                    <p class="text-xs text-slate-600 font-semibold mt-1">
-                                        Propietario: <b class="text-slate-900">{{ r.cliente_nombre }}</b> • Tanque: <b>{{ r.nivel_gasolina }}</b>{% if r.kilometraje %} • Km: <b class="tabular-nums">{{ r.kilometraje }}</b>{% endif %}
-                                    </p>
-                                </div>
-                                <span class="text-[11px] font-bold text-slate-400 tabular-nums">{{ r.fecha }}</span>
-                            </div>
-                            <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                <b>Motivo:</b> {{ r.motivo_ingreso }}
-                            </p>
-                            <div class="flex flex-wrap gap-2 pt-1">
-                                {% if r.fotos %}
-                                <button type="button" onclick='abrirLightbox({{ r.fotos|tojson|safe }}, 0)' class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
-                                    <i data-lucide="image" class="w-3.5 h-3.5"></i> Fotos ({{ r.fotos|length }})
-                                </button>
-                                {% endif %}
-                                <a href="/suite/recepcion/{{ r.id }}/pdf" target="_blank" class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
-                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i> PDF Orden
-                                </a>
-                                <button type="button" onclick='enviarRecepcionWhatsApp({{ r|tojson|safe }})' class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
-                                    <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar al Cliente
-                                </button>
-                            </div>
-                        </div>
-                        {% else %}
-                        <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-xs text-slate-500 font-bold">
-                            Aún no tienes órdenes de recepción registradas. Crea la primera en "Nueva Recepción".
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-
-            <div id="modulo-suite-diagramas" class="hidden bg-white p-6 rounded-2xl border border-slate-200 text-center space-y-2">
-                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-                    <i data-lucide="book-open" class="w-6 h-6"></i>
-                </div>
-                <h3 class="text-sm font-black uppercase text-slate-900">Bóveda de Diagramas Técnicos</h3>
-                <p class="text-xs text-slate-500 max-w-md mx-auto">En el Paso 3 conectaremos aquí tu catálogo de diagramas y pinouts en Google Drive con visor protegido.</p>
-            </div>
-              <!-- MÓDULO COTIZADOR RÁPIDO A PÁGINA COMPLETA -->
-            <div id="modulo-suite-cotizador" class="hidden space-y-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-2">
-                    <div>
-                        <h3 class="text-sm font-black uppercase text-slate-900 flex items-center gap-1.5">
-                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-600"></i> Cotizador Ejecutivo Marca Blanca
-                        </h3>
-                        <p class="text-[11px] text-slate-500">Agrega refacciones del catálogo o conceptos propios y exporta en PDF / PNG / WhatsApp</p>
-                    </div>
-                    <button type="button" onclick="resetearCotizador()" class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-300 px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Nueva Cotización
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <!-- COLUMNA IZQUIERDA: CAPTURA Y BUSCADOR DE INVENTARIO -->
-                    <div class="lg:col-span-7 space-y-3">
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                            <h4 class="text-xs font-extrabold uppercase text-slate-800 border-b border-slate-100 pb-2">1. Datos del Cliente y Unidad</h4>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nombre del Cliente</label>
-                                    <input type="text" id="cotiz-cliente" oninput="recalcularCotizadorModal()" placeholder="Ej: Sr. Carlos Hernández" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Vehículo / Placas</label>
-                                    <input type="text" id="cotiz-vehiculo" oninput="recalcularCotizadorModal()" placeholder="Ej: Nissan NP300 2018 • SZ-4821" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- BUSCADOR RÁPIDO DE REFACCIONES EN INVENTARIO -->
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-extrabold uppercase text-slate-800 flex items-center gap-1.5">
-                                    <i data-lucide="search" class="w-3.5 h-3.5 text-blue-600"></i> 2. Agregar Refacción del Inventario
-                                </h4>
-                                <span class="text-[10px] font-bold text-emerald-700">{{ 'Incluye tu margen +' ~ (mi_taller.margen_porcentaje|int if mi_taller else 15) ~ '%' if es_mecanico else 'Precio catálogo' }}</span>
-                            </div>
-                            <input type="search" id="cotiz-buscar-pieza" oninput="buscarPiezasParaCotizador()" placeholder="Buscar por nombre, auto o #ID (ej. Bobina Chevy, #1001)..." class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
-                            <div id="cotiz-resultados-busqueda" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
-                        </div>
-
-                        <!-- MANO DE OBRA, INSUMOS Y CONCEPTOS LIBRES -->
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                            <h4 class="text-xs font-extrabold uppercase text-slate-800 border-b border-slate-100 pb-2">3. Mano de Obra, Insumos y Conceptos Adicionales</h4>
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Mano de Obra ($ MXN)</label>
-                                    <input type="number" step="0.01" min="0" id="cotiz-mano-obra" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Insumos / Solventes ($)</label>
-                                    <input type="number" step="0.01" min="0" id="cotiz-insumos" oninput="recalcularCotizadorModal()" placeholder="0.00" class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold focus:border-blue-600 focus:bg-white outline-none">
-                                </div>
-                            </div>
-                             <div class="flex flex-wrap gap-1.5">
-                                {% for srv, precio_srv in [('Escaneo OBD-II', 350), ('Afinación Mayor', 950), ('Cambio de Aceite', 300), ('Cambio Balatas', 450)] %}
-                                <button type="button" onclick="agregarServicioRapidoCotiz('{{ srv }}', {{ precio_srv }})" class="text-[10px] font-extrabold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg transition">
-                                    + {{ srv }} (${{ precio_srv }})
-                                </button>
-                                {% endfor %}
-                            </div>
-
-                            <div class="flex gap-1.5 pt-1">
-                                <input type="number" min="1" value="1" id="cotiz-extra-cant" class="w-14 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-black text-center" title="Cantidad">
-                                <input type="text" id="cotiz-extra-desc" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="Concepto o refacción externa..." class="flex-1 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-semibold">
-                                <input type="number" step="0.01" min="0" id="cotiz-extra-monto" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="$ Unit." class="w-24 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
-                                <button type="button" onclick="agregarConceptoExtraCotiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-sm px-3.5 rounded-xl transition">+</button>
-                            </div>
-                            <div id="cotiz-lista-extras" class="space-y-1"></div>
-
-                            <div class="bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl flex items-center justify-between gap-2">
-                                <div>
-                                    <span class="text-xs font-extrabold text-slate-900 block">¿El cliente requiere factura?</span>
-                                    <span class="text-[10px] text-slate-500">Desglosa automáticamente el 16% de IVA</span>
-                                </div>
-                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                    <input type="checkbox" id="cotiz-con-iva" onchange="recalcularCotizadorModal()" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- COLUMNA DERECHA: VISTA PREVIA EJECUTIVA Y DESCARGA -->
-                    <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-3">
-                        <div id="tarjeta-cotizacion-export" class="bg-slate-900 text-white p-5 rounded-2xl shadow-lg space-y-3 border-t-4 border-blue-600">
-                            <div class="flex justify-between items-start border-b border-slate-700 pb-3 gap-2">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    {% set logo_emisor = (mi_taller.logo_taller if (mi_taller and mi_taller.logo_taller) else (usuario.foto_perfil if (usuario and usuario.foto_perfil) else '')) %}
-                                    {% set nombre_emisor = (mi_taller.nombre_taller if (mi_taller and mi_taller.nombre_taller) else (usuario.nombre if usuario else 'Servicio Automotriz')) %}
-                                    {% set zona_emisor = (mi_taller.colonia_region if (mi_taller and mi_taller.colonia_region) else 'Cancún, Quintana Roo') %}
-                                    {% set tel_emisor = (usuario.telefono_celular if usuario else '') %}
-                                    {% if logo_emisor %}
-                                        <img src="{{ logo_emisor }}" alt="Logo" class="w-11 h-11 rounded-xl object-cover bg-white p-0.5 shrink-0">
-                                    {% endif %}
-                                    <div class="min-w-0">
-                                        <span class="text-sm font-black uppercase text-blue-400 block truncate">{{ nombre_emisor }}</span>
-                                        <span class="text-[10px] text-slate-400 block truncate">{{ zona_emisor }}{% if tel_emisor %} • {{ tel_emisor }}{% endif %}</span>
-                                    </div>
-                                </div>
-                                <div class="text-right shrink-0">
-                                    <span id="export-folio" class="text-[10px] font-black text-blue-400 block tabular-nums"></span>
-                                    <span id="export-fecha" class="text-[10px] font-bold text-slate-400 tabular-nums"></span>
-                                </div>
-                            </div>
-                            <p id="export-info-cliente" class="hidden text-xs font-bold text-slate-200 bg-slate-800/80 px-2.5 py-1.5 rounded-lg"></p>
-                            <div id="export-lista-items" class="space-y-1 text-xs border-b border-slate-700 pb-2.5"></div>
-                            <div class="space-y-1 text-xs">
-                                <div class="flex justify-between text-slate-300">
-                                    <span>Subtotal:</span>
-                                    <span id="cotiz-subtotal-neto" class="font-bold tabular-nums">$0.00</span>
-                                </div>
-                                <div id="row-cotiz-iva" class="hidden flex justify-between text-emerald-400">
-                                    <span>IVA (16%):</span>
-                                    <span id="cotiz-monto-iva" class="font-bold tabular-nums">$0.00</span>
-                                </div>
-                            </div>
-                            <div class="flex justify-between items-center pt-2 border-t border-slate-700">
-                                <span id="label-total-cotiz" class="text-xs uppercase font-extrabold text-slate-300">Total Presupuesto</span>
-                                <span id="cotiz-total-final" class="text-2xl font-black text-blue-400 tabular-nums">$0.00</span>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button" onclick="exportarCotizacionImagen()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-3 rounded-xl flex items-center justify-center gap-1.5 transition">
-                                <i data-lucide="image" class="w-4 h-4 text-blue-400"></i> Imagen
-                            </button>
-                            <button type="button" onclick="exportarCotizacionPDF()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black py-3 rounded-xl flex items-center justify-center gap-1.5 shadow transition">
-                                <i data-lucide="file-text" class="w-4 h-4"></i> PDF Formal
-                            </button>
-                            <button type="button" onclick="enviarCotizacionClienteWhatsApp()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black py-3 rounded-xl flex items-center justify-center gap-1.5 transition">
-                                <i data-lucide="send" class="w-4 h-4"></i> WhatsApp
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>         
+        <!-- VISTA SUITE TALLER (ACCESIBLE PARA TODOS) -->
+        <div id="vista-suite" class="vista-seccion hidden space-y-4">
+            {% include 'partials/suite_taller.html' %}
         </div>
-        {% endif %}
+
+        <!-- MODAL PAD DE FIRMA AMPLIADO -->
+        <div id="modal-firma-ampliada" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+            <div class="bg-white w-full max-w-2xl rounded-3xl p-4 sm:p-6 shadow-2xl space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 class="font-black text-sm text-slate-900">Firma de Conformidad del Cliente</h4>
+                    <button type="button" onclick="cerrarModalFirmaAmpliada()" class="bg-slate-100 text-slate-600 w-9 h-9 rounded-full font-black">&times;</button>
+                </div>
+                <div class="relative bg-slate-50 border-2 border-dashed border-blue-300 rounded-2xl overflow-hidden">
+                    <canvas id="canvas-firma-modal" width="760" height="280" class="w-full h-[240px] touch-none cursor-crosshair block"></canvas>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="limpiarCanvasFirmaModal()" class="bg-slate-200 text-slate-800 font-black text-xs py-3 rounded-xl">Borrar</button>
+                    <button type="button" onclick="confirmarFirmaAmpliada()" class="bg-blue-600 text-white font-black text-xs py-3 rounded-xl">Confirmar Firma</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL TICKET QR IMPRIMIBLE -->
+        <div id="modal-ticket-qr" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-3 border border-slate-200">
+                <span class="text-[10px] font-black uppercase text-slate-400">Carnet Digital de Servicio</span>
+                <h4 id="qr-modal-folio" class="text-xl font-black text-slate-900"></h4>
+                <p id="qr-modal-vehiculo" class="text-xs font-extrabold text-slate-700"></p>
+                <div class="flex justify-center py-2">
+                    <img id="qr-modal-img" src="" alt="QR Orden" class="w-48 h-48 rounded-2xl border border-slate-200 p-2">
+                </div>
+                <p id="qr-modal-token" class="text-xs font-black text-blue-700 bg-blue-50 py-1.5 rounded-lg"></p>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button type="button" onclick="window.print()" class="bg-slate-900 text-white font-black text-xs py-3 rounded-xl">Imprimir</button>
+                    <button type="button" onclick="document.getElementById('modal-ticket-qr').classList.add('hidden')" class="bg-slate-100 text-slate-700 font-bold text-xs py-3 rounded-xl">Cerrar</button>
+                </div>
+            </div>
+        </div>
+
       </main>
       <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (5 BOTONES ESPACIADOS) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-40">
