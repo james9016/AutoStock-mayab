@@ -38,7 +38,7 @@ class CategoriaEnum(str, enum.Enum):
     frenos = "Sistema de Frenos"
     enfriamiento = "Enfriamiento y Calefacción"
     escape = "Escape y Combustible"
-    electrico = "Eléctrica y Módulos"
+    electrica = "Eléctrica y Módulos"
     interiores = "Interiores y Plásticos"
     cristales = "Cristales y Vidrios"
     llantas = "Llantas y Rines"
