@@ -176,6 +176,29 @@ def on_startup():
             )
         )
         conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_recepciones_token_qr ON recepciones_taller (token_qr);"))
+        conn.execute(
+            text(
+                "ALTER TABLE solicitudes_urgentes "
+                "ADD COLUMN IF NOT EXISTS titulo VARCHAR(180) NOT NULL DEFAULT '', "
+                "ADD COLUMN IF NOT EXISTS vehiculo VARCHAR(180) NOT NULL DEFAULT '', "
+                "ADD COLUMN IF NOT EXISTS detalles VARCHAR(1000) NULL, "
+                "ADD COLUMN IF NOT EXISTS zona_cancun VARCHAR(120) NOT NULL DEFAULT 'Cancún', "
+                "ADD COLUMN IF NOT EXISTS url_imagen TEXT NULL, "
+                "ADD COLUMN IF NOT EXISTS resuelto BOOLEAN NOT NULL DEFAULT FALSE, "
+                "ADD COLUMN IF NOT EXISTS fecha TIMESTAMPTZ NOT NULL DEFAULT NOW();"
+            )
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE anuncios_mercado "
+                "ADD COLUMN IF NOT EXISTS zona_cancun VARCHAR(120) NOT NULL DEFAULT 'Cancún Centro', "
+                "ADD COLUMN IF NOT EXISTS url_imagen TEXT NULL, "
+                "ADD COLUMN IF NOT EXISTS mostrar_whatsapp BOOLEAN NOT NULL DEFAULT TRUE, "
+                "ADD COLUMN IF NOT EXISTS es_subasta BOOLEAN NOT NULL DEFAULT FALSE, "
+                "ADD COLUMN IF NOT EXISTS subasta_fin TIMESTAMPTZ NULL, "
+                "ADD COLUMN IF NOT EXISTS puja_actual NUMERIC(12,2) NULL;"
+            )
+        )        
     db = database.SessionLocal()
     try:
         seed.seed_database(db)
