@@ -5243,6 +5243,140 @@
             };
             enviarPingBi();
             setInterval(enviarPingBi, 40000);
+            let rangoBiActual = '30d';
+            window.exportarArchivoBI = (tipo) => window.open(`/api/analytics/exportar/${tipo}?rango=${rangoBiActual}`, '_blank');
+
+            window.activarSubtabSuite = (sub) => {
+                document.querySelectorAll('.suite-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById(`suite-panel-${sub}`)?.classList.remove('hidden');
+                document.querySelectorAll('.subtab-suite').forEach(b => {
+                    const act = b.dataset.sub === sub;
+                    b.classList.toggle('bg-slate-900', act);
+                    b.classList.toggle('text-white', act);
+                    b.classList.toggle('text-slate-600', !act);
+                });
+            };
+
+            window.abrirModalTicketQR = (id, folio, token, veh, placas) => {
+                document.getElementById('qr-modal-folio').textContent = folio;
+                document.getElementById('qr-modal-vehiculo').textContent = `${veh} ${placas ? '• ' + placas : ''}`;
+                document.getElementById('qr-modal-token').textContent = `Código: ${token}`;
+                document.getElementById('qr-modal-img').src = `/suite/recepcion/${id}/qr.png`;
+                document.getElementById('modal-ticket-qr').classList.remove('hidden');
+            };
+
+            let ITEMS_COTIZ = [];
+            window.agregarConceptoExtraCotiz = () => {
+                const desc = (document.getElementById('cotiz-extra-desc')?.value || '').trim();
+                const cant = Math.max(1, parseInt(document.getElementById('cotiz-extra-cant')?.value || '1', 10));
+                const pu = parseFloat(document.getElementById('cotiz-extra-monto')?.value || '0');
+                if (!desc || isNaN(pu) || pu < 0) return mostrarToast('Completa descripción y precio', 'err');
+                ITEMS_COTIZ.push({ descripcion: desc, cantidad: cant, precio_unitario: pu });
+                document.getElementById('cotiz-extra-desc').value = '';
+                document.getElementById('cotiz-extra-monto').value = '';
+                renderizarCotizador();
+            };
+
+            window.renderizarCotizador = () => {
+                const cont = document.getElementById('cotiz-lista-items');
+                if (!cont) return;
+                cont.innerHTML = ITEMS_COTIZ.map((it, i) => `
+                    <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
+                        <span class="col-span-6 font-bold truncate">${escaparHTML(it.descripcion)}</span>
+                        <input type="number" min="1" value="${it.cantidad}" onchange="ITEMS_COTIZ[${i}].cantidad=Math.max(1,+this.value);renderizarCotizador()" class="col-span-2 bg-white border p-1.5 rounded-lg text-center font-black">
+                        <input type="number" step="0.01" value="${it.precio_unitario}" onchange="ITEMS_COTIZ[${i}].precio_unitario=Math.max(0,+this.value);renderizarCotizador()" class="col-span-3 bg-white border p-1.5 rounded-lg text-right font-bold">
+                        <button type="button" onclick="ITEMS_COTIZ.splice(${i},1);renderizarCotizador()" class="col-span-1 text-red-600 font-black">&times;</button>
+                    </div>`).join('');
+                const sub = ITEMS_COTIZ.reduce((s, it) => s + Math.round(it.precio_unitario * 100) * it.cantidad, 0);
+                const desc = Math.min(sub, Math.round((+document.getElementById('cotiz-descuento')?.value || 0) * 100));
+                const tot = document.getElementById('cotiz-iva')?.checked ? Math.round((sub - desc) * 1.16) : (sub - desc);
+                const disp = document.getElementById('cotiz-total-display');
+                if (disp) disp.textContent = `$${(tot / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
+            };
+            window.cargarOrdenEnCotizador = (id, cli, tel, veh, placas) => {
+                activarSubtabSuite('cotizador');
+                document.getElementById('cotiz-orden-vinculada-id').value = id;
+                const b = document.getElementById('badge-orden-vinculada');
+                b.textContent = `Orden #${id}`; b.classList.remove('hidden');
+                document.getElementById('cotiz-cliente').value = cli || '';
+                document.getElementById('cotiz-telefono').value = tel || '';
+                document.getElementById('cotiz-vehiculo').value = veh || '';
+                document.getElementById('cotiz-placas').value = placas || '';
+            };
+
+            window.descargarPdfCotizacion = async () => {
+                if (!ITEMS_COTIZ.length) return mostrarToast('Agrega al menos una partida', 'err');
+                const r = await fetch('/cotizacion/pdf', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        cliente: document.getElementById('cotiz-cliente').value,
+                        telefono: document.getElementById('cotiz-telefono').value,
+                        vehiculo: document.getElementById('cotiz-vehiculo').value,
+                        placas: document.getElementById('cotiz-placas').value,
+                        descuento: +document.getElementById('cotiz-descuento').value || 0,
+                        iva: document.getElementById('cotiz-iva').checked,
+                        notas: document.getElementById('cotiz-notas').value,
+                        items: ITEMS_COTIZ
+                    })
+                });
+                if (!r.ok) return mostrarToast('Error al generar PDF', 'err');
+                const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'Cotizacion_Taller.pdf'; a.click();
+            };
+
+            window.vincularCotizacionAOrden = async () => {
+                const id = document.getElementById('cotiz-orden-vinculada-id').value;
+                if (!id) return mostrarToast('Abre el cotizador desde una orden en "Órdenes y QR"', 'err');
+                const r = await fetch(`/suite/recepcion/${id}/vincular-cotizacion`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: ITEMS_COTIZ })
+                });
+                if ((await r.json()).ok) mostrarToast('Presupuesto vinculado al QR del cliente');
+            };
+
+            const enlazarCamaraAcumulativa = (camId, hidId, lblId, prevId, max) => {
+                const cam = document.getElementById(camId), hid = document.getElementById(hidId), lbl = document.getElementById(lblId);
+                cam?.addEventListener('change', async () => {
+                    const actual = hid.value ? JSON.parse(hid.value) : [];
+                    for (const f of Array.from(cam.files || [])) {
+                        if (actual.length >= max) break;
+                        const b64 = await comprimirImagenDataURL(f);
+                        if (b64) actual.push(b64);
+                    }
+                    hid.value = JSON.stringify(actual);
+                    if (lbl) lbl.textContent = `${actual.length} / ${max} fotos listas`;
+                    const prev = document.getElementById(prevId);
+                    if (prev) prev.innerHTML = actual.map(s => `<img src="${s}" class="w-14 h-14 rounded-lg object-cover border">`).join('');
+                    cam.value = '';
+                });
+            };
+            enlazarCamaraAcumulativa('alta-cam-directa', 'url_imagen_string', 'contador-fotos-pieza', null, 6);
+            enlazarCamaraAcumulativa('rec-foto-camara', 'rec-fotos-hidden', 'rec-contador-fotos', 'preview-fotos-rec', 6);
+            enlazarCamaraAcumulativa('rec-foto-galeria', 'rec-fotos-hidden', 'rec-contador-fotos', 'preview-fotos-rec', 6);
+
+            const cModal = document.getElementById('canvas-firma-modal');
+            if (cModal) {
+                const ctxM = cModal.getContext('2d'); ctxM.lineWidth = 2.5; ctxM.lineCap = 'round';
+                let drawM = false;
+                const posM = e => { const r = cModal.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cModal.width / r.width), y: (e.clientY - r.top) * (cModal.height / r.height) }; };
+                cModal.addEventListener('pointerdown', e => { drawM = true; const p = posM(e); ctxM.beginPath(); ctxM.moveTo(p.x, p.y); });
+                cModal.addEventListener('pointermove', e => { if (!drawM) return; const p = posM(e); ctxM.lineTo(p.x, p.y); ctxM.stroke(); });
+                window.addEventListener('pointerup', () => drawM = false);
+            }
+            window.abrirModalFirmaAmpliada = () => document.getElementById('modal-firma-ampliada')?.classList.remove('hidden');
+            window.cerrarModalFirmaAmpliada = () => document.getElementById('modal-firma-ampliada')?.classList.add('hidden');
+            window.limpiarCanvasFirmaModal = () => cModal?.getContext('2d').clearRect(0, 0, cModal.width, cModal.height);
+            window.confirmarFirmaAmpliada = () => {
+                const dest = document.getElementById('canvas-firma-recepcion');
+                if (dest && cModal) { dest.getContext('2d').clearRect(0, 0, dest.width, dest.height); dest.getContext('2d').drawImage(cModal, 0, 0, dest.width, dest.height); firmaModificada = true; }
+                cerrarModalFirmaAmpliada();
+            };
+            window.prepararEnvioRecepcion = () => {
+                const accs = Array.from(document.querySelectorAll('.chk-acc-rec:checked')).map(c => c.value).join(' • ');
+                document.getElementById('rec-inventario-hidden').value = accs;
+                const c = document.getElementById('canvas-firma-recepcion');
+                if (c && firmaModificada) document.getElementById('rec-firma-hidden').value = c.toDataURL('image/png');
+            };
+            if (tabUrl === 'suite' && subUrl) activarSubtabSuite(subUrl);
 
             document.body.style.opacity = '1';
         });
