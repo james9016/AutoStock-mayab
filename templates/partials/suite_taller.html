@@ -174,3 +174,107 @@
                 <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Motivo de Ingreso / Falla Reportada *</label>
                 <textarea name="motivo_ingreso" id="rec-motivo" rows="2" required placeholder="Describe síntomas, ruidos o servicio solicitado..." class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-semibold"></textarea>
             </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                <span class="text-[10px] font-extrabold text-slate-600 uppercase block">Inventario de Accesorios y Pertenencias</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold">
+                    {% for acc in ['Tarjeta Circulación', 'Llanta Refacción', 'Gato y Cruceta', 'Estéreo / Pantalla', 'Tapetes', 'Antena', 'Batería Asegurada', 'Sin Objetos de Valor'] %}
+                    <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                        <input type="checkbox" value="{{ acc }}" class="chk-acc-rec rounded text-blue-600 w-4 h-4">
+                        <span class="truncate">{{ acc }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">Inspección Exterior (Toca para marcar)</span>
+                        <button type="button" onclick="limpiarMarcadoresAuto()" class="text-[11px] font-bold text-red-600 hover:underline">Limpiar Puntos</button>
+                    </div>
+                    <div id="contenedor-diagrama-auto" onclick="marcarGolpeAuto(event)" class="relative w-full h-44 bg-white rounded-xl border border-slate-300 overflow-hidden cursor-crosshair select-none flex items-center justify-center">
+                        <svg viewBox="0 0 380 175" class="w-full h-full pointer-events-none">
+                            <rect x="45" y="28" width="290" height="119" rx="34" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
+                            <rect x="105" y="40" width="165" height="95" rx="16" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                            <line x1="185" y1="28" x2="185" y2="147" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+                            <text x="22" y="92" font-size="10" font-weight="bold" fill="#64748b">FRENTE</text>
+                            <text x="342" y="92" font-size="10" font-weight="bold" fill="#64748b">ATRÁS</text>
+                        </svg>
+                        <div id="capa-pines-auto" class="absolute inset-0 pointer-events-none"></div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pt-1">
+                        <input type="checkbox" id="chk-sin-golpes" onchange="if(this.checked) limpiarMarcadoresAuto()" class="rounded w-4 h-4 text-emerald-600">
+                        <span>Carrocería sin golpes visibles al ingreso</span>
+                    </label>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Observaciones / Testigos en Tablero</label>
+                        <textarea name="observaciones" id="rec-obs" rows="2" placeholder="Ej: Check Engine encendido, rayón en fascia..." class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-semibold"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 bg-blue-50/70 p-3 rounded-xl border border-blue-200">
+                        <div>
+                            <label class="block text-[9px] font-extrabold text-blue-800 uppercase mb-1">Recordatorio Próx. Servicio</label>
+                            <input type="date" name="proximo_servicio_fecha" class="w-full bg-white border border-blue-200 p-2 rounded-lg text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-extrabold text-blue-800 uppercase mb-1">Servicio Sugerido</label>
+                            <input type="text" name="proximo_servicio_nota" placeholder="Ej: Cambio aceite 5,000 km" class="w-full bg-white border border-blue-200 p-2 rounded-lg text-xs font-bold">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between">
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase">Evidencia Fotográfica del Ingreso (Máx. 6)</label>
+                    <span id="rec-contador-fotos" class="text-[10px] font-extrabold text-blue-700">0 / 6 fotos</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <span>Tomar Foto</span>
+                        <input type="file" id="rec-foto-camara" accept="image/*" capture="environment" class="hidden">
+                    </label>
+                    <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-extrabold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="images" class="w-4 h-4 text-slate-600"></i>
+                        <span>Galería</span>
+                        <input type="file" id="rec-foto-galeria" accept="image/*" multiple class="hidden">
+                    </label>
+                </div>
+                <div id="preview-fotos-rec" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase flex items-center gap-1.5">
+                        <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-blue-600"></i> Firma Digital de Conformidad del Cliente
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="abrirModalFirmaAmpliada()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Ampliar Pad
+                        </button>
+                        <button type="button" onclick="limpiarFirmaRecepcion()" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-[11px] font-bold px-3 py-1.5 rounded-lg">
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+                <div class="relative bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden">
+                    <canvas id="canvas-firma-recepcion" width="700" height="190" class="w-full h-[160px] touch-none cursor-crosshair block"></canvas>
+                    <div class="pointer-events-none absolute inset-x-8 bottom-5 border-b border-slate-300 flex justify-between text-[9px] font-bold text-slate-400 uppercase">
+                        <span>Firme sobre la línea con su dedo</span>
+                        <span>Conformidad de ingreso</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" onclick="prepararEnvioRecepcion()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2">
+                <i data-lucide="qr-code" class="w-5 h-5 text-emerald-400"></i>
+                <span>Guardar Recepción y Generar Carnet QR</span>
+            </button>
+        </form>
+    </div>
+
+            
