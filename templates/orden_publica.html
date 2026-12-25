@@ -1,1 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Orden {{ orden.folio }} | {{ taller.nombre }}</title>
+    <script src="https://tailwindcss.com"></script>
+    <script src="https://unpkg.com"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            .card-print { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-12">
+
+    <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                {% if taller.logo %}
+                <img src="{{ taller.logo }}" alt="Logo" class="w-11 h-11 rounded-xl object-cover bg-white p-1 shrink-0">
+                {% else %}
+                <div class="w-11 h-11 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-lg shrink-0">
+                    {{ taller.nombre[:1] | upper }}
+                </div>
+                {% endif %}
+                <div class="min-w-0">
+                    <h1 class="font-black text-sm sm:text-base tracking-tight truncate">{{ taller.nombre }}</h1>
+                    <p class="text-[11px] text-slate-400 truncate">{{ taller.zona }} • {{ taller.especialidad }}</p>
+                </div>
+            </div>
+            <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold px-3 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0 transition">
+                <i data-lucide="printer" class="w-4 h-4 text-orange-400"></i>
+                <span>Imprimir</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-4">
+
+        <!-- Tarjeta Principal de Estatus -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 card-print">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-slate-100">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Carnet Digital de Servicio</span>
+                    <h2 class="text-xl font-black text-slate-900">Orden {{ orden.folio }}</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Ingreso: {{ orden.fecha }}</p>
+                </div>
+                <div class="text-right">
+                    {% set est = orden.estado %}
+                    {% set badge_cls = 'bg-slate-100 text-slate-800 border-slate-300' %}
+                    {% if est == 'En Diagnóstico' %}{% set badge_cls = 'bg-blue-50 text-blue-700 border-blue-200' %}
+                    {% elif est == 'Pendiente de Autorizar' %}{% set badge_cls = 'bg-amber-50 text-amber-800 border-amber-300' %}
+                    {% elif est == 'En Reparación' %}{% set badge_cls = 'bg-orange-50 text-orange-700 border-orange-300' %}
+                    {% elif est == 'Terminado' %}{% set badge_cls = 'bg-emerald-50 text-emerald-700 border-emerald-300' %}
+                    {% elif est == 'Entregado' %}{% set badge_cls = 'bg-slate-900 text-white border-slate-900' %}
+                    {% endif %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border {{ badge_cls }}">
+                        <span class="w-2 h-2 rounded-full bg-current"></span>
+                        {{ est }}
+                    </span>
+                    <p class="text-[10px] font-bold text-slate-400 mt-1">Código: {{ orden.token_qr }}</p>
+                </div>
+            </div>
+
+            <!-- Barra de Progreso Visual -->
+            {% set pasos = ['Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'En Reparación', 'Terminado', 'Entregado'] %}
+            {% set idx_actual = pasos.index(est) if est in pasos else 0 %}
+            <div class="py-4">
+                <div class="grid grid-cols-6 gap-1.5">
+                    {% for p in pasos %}
+                    <div class="space-y-1">
+                        <div class="h-2 rounded-full {{ 'bg-emerald-500' if loop.index0 <= idx_actual else 'bg-slate-200' }}"></div>
+                        <p class="text-[9px] font-bold leading-tight {{ 'text-slate-900' if loop.index0 <= idx_actual else 'text-slate-400' }}">{{ p }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Datos del Vehículo -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase">Propietario</span>
+                    <span class="font-extrabold text-slate-900">{{ orden.cliente_nombre }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase">Vehículo</span>
+                    <span class="font-extrabold text-slate-900">{{ orden.vehiculo }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase">Placas</span>
+                    <span class="font-extrabold text-slate-900">{{ orden.placas or 'N/A' }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase">Kilometraje / Gas</span>
+                    <span class="font-extrabold text-slate-900">{{ orden.kilometraje or 'N/A' }} • {{ orden.nivel_gasolina }}</span>
+                </div>
+            </div>
+        </section>
 
