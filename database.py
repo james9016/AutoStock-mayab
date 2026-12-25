@@ -1,40 +1,40 @@
 import os
 from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DB_HOST = os.getenv("DB_HOST", "").strip()
-DB_USER = os.getenv("DB_USER", "").strip()
-DB_PASSWORD = os.getenv("DB_PASSWORD", "").strip()
-DB_PORT = int(os.getenv("DB_PORT", 5432))
-DB_NAME = os.getenv("DB_NAME", "postgres").strip()
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
-if not (DB_HOST and DB_USER and DB_PASSWORD):
-    raise RuntimeError(
-        "CRÍTICO: Faltan variables obligatorias de base de datos (DB_HOST, DB_USER o DB_PASSWORD)."
+if not DATABASE_URL:
+    ENV_ACTUAL = os.getenv("ENV", "production").strip().lower()
+    if ENV_ACTUAL != "development":
+        raise RuntimeError(
+            "CRÍTICO: Falta la variable de entorno DATABASE_URL en producción."
+        )
+    DATABASE_URL = "sqlite:///./autostock_dev.db"
+
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False},
     )
-
-url_conexion = URL.create(
-    drivername="postgresql",
-    username=DB_USER,
-    password=DB_PASSWORD,
-    host=DB_HOST,
-    port=DB_PORT,
-    database=DB_NAME,
-)
-
-engine = create_engine(
-    url_conexion,
-    connect_args={"sslmode": "require"},
-    pool_size=5,
-    max_overflow=10,
-    pool_timeout=30,
-    pool_pre_ping=True,
-    pool_recycle=300,
-)
+else:
+    connect_args = {"sslmode": "require"} if "supabase" in DATABASE_URL else {}
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=10,
+        pool_recycle=280,
+        pool_timeout=20,
+        connect_args=connect_args,
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
 
 def get_db():
     db = SessionLocal()
@@ -42,4 +42,3 @@ def get_db():
         yield db
     finally:
         db.close()
-
