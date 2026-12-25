@@ -668,11 +668,14 @@
 
                                 <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
                                     <div>
-                                        {% if p.tiene_descuento_taller %}
-                                            <span class="etiqueta-precio-taller block text-[9px] text-emerald-600 font-extrabold uppercase">{{ 'Tarifa Socio' if es_vendedor else 'Precio Taller' }}</span>
-                                            <span class="precio-dinamico text-sm sm:text-base font-black text-emerald-700" data-precio-base="{{ p.precio_sugerido }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
+                                        {% if p.tiene_descuento_taller and p.precio_publico_original > p.precio_sugerido %}
+                                            <div class="etiqueta-precio-taller flex items-center gap-1.5">
+                                                <span class="text-[9px] text-emerald-600 font-extrabold uppercase">{{ 'Tarifa Socio' if es_vendedor else 'Precio Taller' }}</span>
+                                                <span class="text-[10px] text-slate-400 line-through font-bold">${{ "{:,.0f}".format(p.precio_publico_original) }}</span>
+                                            </div>
+                                            <span class="precio-dinamico text-sm sm:text-base font-black text-emerald-700" data-precio-base="{{ p.precio_sugerido }}" data-precio-publico="{{ p.precio_publico_original }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
                                         {% else %}
-                                            <span class="precio-dinamico text-sm sm:text-base font-black text-slate-900" data-precio-base="{{ p.precio_sugerido }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
+                                            <span class="precio-dinamico text-sm sm:text-base font-black text-slate-900" data-precio-base="{{ p.precio_sugerido }}" data-precio-publico="{{ p.precio_publico_original }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
                                         {% endif %}
                                     </div>
                                     <button type="button" onclick="event.stopPropagation(); agregarAlCarrito('{{ p.id }}', false)" class="p-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 transition shadow-sm" title="Agregar al carrito">
