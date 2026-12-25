@@ -2686,7 +2686,8 @@
         const WHATSAPP_MOSTRADOR = "{{ whatsapp_mostrador }}";
         const STRIKES_USUARIO = {{ mis_strikes }};
         const NOMBRE_TALLER = {{ (mi_taller.nombre_taller if mi_taller else 'AutoStock Mayab')|tojson|safe }};
-        const MARGEN_TALLER = {{ mi_taller.margen_porcentaje if mi_taller else 15 }};
+        const MARGEN_TALLER = 13.5;
+
 
         // --- BARRA DE PROGRESO SUPERIOR Y SPINNERS ANTI-DOBLE CLIC ---
         let timerProgreso = null;
