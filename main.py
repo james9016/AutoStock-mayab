@@ -198,6 +198,27 @@ def on_startup():
                 "ADD COLUMN IF NOT EXISTS subasta_fin TIMESTAMPTZ NULL, "
                 "ADD COLUMN IF NOT EXISTS puja_actual NUMERIC(12,2) NULL;"
             )
+        )  
+        conn.execute(
+            text(
+                "ALTER TABLE respuestas_urgentes "
+                "ADD COLUMN IF NOT EXISTS mensaje VARCHAR(500) NOT NULL DEFAULT '', "
+                "ADD COLUMN IF NOT EXISTS precio_ofrecido NUMERIC(12,2) NULL, "
+                "ADD COLUMN IF NOT EXISTS fecha TIMESTAMPTZ NOT NULL DEFAULT NOW();"
+            )
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE diagnosticos_foro "
+                "ADD COLUMN IF NOT EXISTS solucionado BOOLEAN NOT NULL DEFAULT FALSE, "
+                "ADD COLUMN IF NOT EXISTS fecha TIMESTAMPTZ NOT NULL DEFAULT NOW();"
+            )
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE comentarios_diagnostico "
+                "ADD COLUMN IF NOT EXISTS fecha TIMESTAMPTZ NOT NULL DEFAULT NOW();"
+            )
         )        
     db = database.SessionLocal()
     try:
