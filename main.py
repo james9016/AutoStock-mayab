@@ -676,6 +676,9 @@ def vista_mostrador(
             recepciones_taller.append({
                 "id": rec.id,
                 "folio": rec.folio,
+                "token_qr": rec.token_qr or "",
+                "estado": rec.estado or "Recibido",
+                "notas_avance": rec.notas_avance or "",
                 "cliente_nombre": rec.cliente_nombre,
                 "cliente_telefono": rec.cliente_telefono or "",
                 "vehiculo": rec.vehiculo,
