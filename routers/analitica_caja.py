@@ -219,3 +219,78 @@ def calcular_metricas_bi(db: Session, dias: int) -> dict:
         "menos_vendidos": menos_vendidos,
         "serie_diaria": [{"fecha": k, **val} for k, val in list(serie_diaria.items())[-15:]],
     }
+
+
+@router.get("/api/analytics/dashboard")
+def analytics_dashboard_admin(
+    rango: str = "30d",
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    dias_map = {"7d": 7, "30d": 30, "90d": 90, "max": 3650}
+    return JSONResponse(calcular_metricas_bi(db, dias_map.get(rango, 30)))
+
+
+@router.get("/api/analytics/exportar/excel")
+def exportar_analytics_excel(
+    rango: str = "30d",
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    dias_map = {"7d": 7, "30d": 30, "90d": 90, "max": 3650}
+    dias = dias_map.get(rango, 30)
+    data = calcular_metricas_bi(db, dias)
+
+    wb = Workbook()
+    ws1 = wb.active
+    ws1.title = "Resumen Ejecutivo"
+    ws1.append(["REPORTE INTELIGENCIA DE NEGOCIO — AUTOSTOCK MAYAB CANCÚN"])
+    ws1.append(["Periodo analizado", f"Últimos {dias} días", "Generado", utils.formatear_cancun(utils.ahora_utc())])
+    ws1.append([])
+    ws1.append(["Indicador KPI", "Valor"])
+    ws1.append(["Ingresos Brutos ($ MXN)", data["ingresos_brutos"]])
+    ws1.append(["Variación Ingresos vs Periodo Previo (%)", data["delta_ingresos_pct"]])
+    ws1.append(["Ganancia Neta ($ MXN)", data["ganancia_neta"]])
+    ws1.append(["Margen Promedio (%)", data["margen_promedio_pct"]])
+    ws1.append(["Ticket Promedio ($ MXN)", data["ticket_promedio"]])
+    ws1.append(["Ventas Completadas", data["ventas_count"]])
+    ws1.append(["Devoluciones / Mermas", data["devoluciones_count"]])
+    ws1.append(["Capital en Bodega (Costo $)", data["capital_costo"]])
+    ws1.append(["Capital en Bodega (Público $)", data["capital_publico"]])
+    ws1.append(["Búsquedas Totales", data["total_busquedas"]])
+    ws1.append(["Búsquedas Sin Stock", data["busquedas_sin_stock"]])
+
+    ws2 = wb.create_sheet("Categorías y Operadores")
+    ws2.append(["Categoría", "Unidades Vendidas", "Ingresos ($ MXN)"])
+    for c in data["top_categorias"]:
+        ws2.append([utils.limpiar_celda_excel(c["categoria"]), c["ventas"], c["ingresos"]])
+    ws2.append([])
+    ws2.append(["Operador / Vendedor", "Ventas", "Ingresos ($ MXN)", "Utilidad ($)"])
+    for v in data["top_vendedores"]:
+        ws2.append([utils.limpiar_celda_excel(v["vendedor"]), v["ventas"], v["ingresos"], v["utilidad"]])
+
+    ws3 = wb.create_sheet("Demanda e Inventario")
+    ws3.append(["Búsqueda Sin Stock (Oportunidad Compra)", "Consultas"])
+    for op in data["top_oportunidades"]:
+        ws3.append([utils.limpiar_celda_excel(op["consulta"]), op["total"]])
+    ws3.append([])
+    ws3.append(["Folio / SKU", "Refacción Estancada", "Días", "Costo ($)", "Público ($)", "Ubicación"])
+    for m in data["menos_vendidos"]:
+        ws3.append([
+            utils.limpiar_celda_excel(m["sku"]),
+            utils.limpiar_celda_excel(m["pieza"]),
+            m["dias"],
+            m["costo"],
+            m["precio"],
+            utils.limpiar_celda_excel(m["ubicacion"]),
+        ])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    rango_safe = utils.sanitizar_filename(rango, "30d")
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="Analitica_BI_AutoStock_{rango_safe}.xlsx"'},
+    )
