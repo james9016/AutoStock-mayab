@@ -464,3 +464,125 @@ def generar_pdf_cotizacion(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="Cotizacion_{folio_safe}.pdf"'},
     )
+
+
+@router.post("/suite/diagramas/crear")
+def crear_diagrama_tecnico(
+    marca: str = Form(...),
+    modelo: str = Form(...),
+    ano_rango: str = Form(...),
+    motor: str = Form(""),
+    sistema: str = Form(...),
+    titulo: str = Form(...),
+    url_recurso: str = Form(...),
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    url_limpia = url_recurso.strip()[:600]
+    if not url_limpia.startswith("https://"):
+        return utils.redirigir_alerta(
+            "/mostrador?tab=suite&sub=diagramas", "error", "El enlace debe iniciar con https://"
+        )
+
+    db.add(
+        models.DiagramaTecnico(
+            marca=marca.strip()[:80],
+            modelo=modelo.strip()[:100],
+            ano_rango=ano_rango.strip()[:40],
+            motor=motor.strip()[:80] or None,
+            sistema=sistema.strip()[:100],
+            titulo=titulo.strip()[:180],
+            url_recurso=url_limpia,
+        )
+    )
+    utils.registrar_auditoria(db, admin.id, "ALTA_DIAGRAMA", f"{marca} {modelo} - {titulo}")
+    db.commit()
+    return utils.redirigir_alerta(
+        "/mostrador?tab=suite&sub=diagramas", "msg", "Diagrama técnico agregado a la bóveda"
+    )
+
+
+@router.get("/orden/{token_qr}", response_class=HTMLResponse)
+def vista_publica_orden_qr(
+    token_qr: str,
+    request: Request,
+    db: Session = Depends(database.get_db),
+):
+    token_limpio = re.sub(r"[^A-Za-z0-9-]", "", token_qr.strip().upper())[:24]
+    rec = (
+        db.query(models.RecepcionTaller)
+        .filter(models.RecepcionTaller.token_qr == token_limpio)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=404, detail="Orden de servicio no encontrada")
+
+    taller_user = db.query(models.Usuario).filter(models.Usuario.id == rec.usuario_id).first()
+    perfil_taller = (
+        db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == rec.usuario_id).first()
+    )
+
+    historial_placas = []
+    if rec.placas:
+        otros = (
+            db.query(models.RecepcionTaller)
+            .filter(
+                models.RecepcionTaller.usuario_id == rec.usuario_id,
+                models.RecepcionTaller.placas == rec.placas,
+                models.RecepcionTaller.id != rec.id,
+            )
+            .order_by(models.RecepcionTaller.id.desc())
+            .limit(10)
+            .all()
+        )
+        for o in otros:
+            historial_placas.append({
+                "folio": o.folio,
+                "fecha": utils.formatear_cancun(o.fecha_recepcion, "%d/%m/%Y"),
+                "motivo": o.motivo_ingreso,
+                "estado": o.estado,
+                "kilometraje": o.kilometraje or "",
+            })
+
+    try:
+        fotos = json.loads(rec.fotos_urls) if rec.fotos_urls else []
+    except Exception:
+        fotos = []
+
+    try:
+        cotizacion = json.loads(rec.cotizacion_json) if rec.cotizacion_json else None
+    except Exception:
+        cotizacion = None
+
+    return templates.TemplateResponse(
+        "orden_publica.html",
+        {
+            "request": request,
+            "orden": {
+                "folio": rec.folio,
+                "token_qr": rec.token_qr,
+                "estado": rec.estado,
+                "cliente_nombre": rec.cliente_nombre,
+                "vehiculo": rec.vehiculo,
+                "placas": rec.placas or "",
+                "kilometraje": rec.kilometraje or "",
+                "nivel_gasolina": rec.nivel_gasolina,
+                "motivo_ingreso": rec.motivo_ingreso,
+                "inventario_unidad": rec.inventario_unidad or "",
+                "danos_carroceria": rec.danos_carroceria or "",
+                "observaciones": rec.observaciones or "",
+                "notas_avance": rec.notas_avance or "",
+                "fotos": fotos,
+                "cotizacion": cotizacion,
+                "fecha": utils.formatear_cancun(rec.fecha_recepcion),
+            },
+            "taller": {
+                "nombre": perfil_taller.nombre_taller if perfil_taller else (taller_user.nombre if taller_user else "Taller Asociado"),
+                "zona": perfil_taller.colonia_region if perfil_taller else "Cancún, Q. Roo",
+                "especialidad": perfil_taller.especialidad if perfil_taller else "Servicio Automotriz",
+                "telefono": taller_user.telefono_celular if taller_user else "",
+                "logo": perfil_taller.logo_taller if perfil_taller else "",
+            },
+            "historial_placas": historial_placas,
+        },
+    )
