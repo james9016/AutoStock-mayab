@@ -76,7 +76,8 @@
                     Ya tengo cuenta
                 </button>
                 {% else %}
-                <a href="https://wa.me{{ ('Hola AutoStock Mayab, soy ' ~ usuario.nombre ~ ' (@' ~ usuario.usuario ~ ') y quiero activar mi licencia Suite Taller.') | urlencode }}" target="_blank" rel="noopener noreferrer"
+{% set tel_ventas = "52" ~ "9987363470" %}
+<a href="https://whatsapp.com{{ tel_ventas }}&text={{ ('Hola AutoStock Mayab, soy ' ~ usuario.nombre ~ ' (@' ~ usuario.usuario ~ ') y quiero activar mi licencia Suite Taller.') | urlencode }}" target="_blank" rel="noopener noreferrer"
                    class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
                     <i data-lucide="message-circle" class="w-4 h-4"></i>
                     <span>Activar Licencia por WhatsApp</span>
