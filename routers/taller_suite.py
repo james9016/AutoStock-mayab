@@ -337,3 +337,130 @@ def generar_pdf_recepcion(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="Recepcion_{folio_safe}.pdf"'},
     )
+
+
+@router.post("/cotizacion/pdf")
+def generar_pdf_cotizacion(
+    payload: dict = Body(...),
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor", "Mecanico"])),
+):
+    if not utils.validar_licencia_suite(u):
+        raise HTTPException(status_code=403, detail="Requiere licencia Suite Taller activa")
+
+    cliente = str(payload.get("cliente", "Cliente Mostrador")).strip()[:100]
+    telefono = str(payload.get("telefono", "")).strip()[:30]
+    vehiculo = str(payload.get("vehiculo", "Vehículo en Diagnóstico")).strip()[:100]
+    placas = str(payload.get("placas", "")).strip().upper()[:20]
+    notas = str(payload.get("notas", "")).strip()[:400]
+    folio = str(payload.get("folio", "")).strip()[:30] or f"COT-{uuid.uuid4().hex[:6].upper()}"
+    incluir_iva = bool(payload.get("iva", False))
+    descuento_monto = utils.a_decimal(payload.get("descuento", 0))
+    items = payload.get("items", [])
+
+    if not items or not isinstance(items, list):
+        raise HTTPException(status_code=400, detail="Agrega al menos una partida a la cotización")
+
+    nombre_negocio = "AUTOSTOCK MAYAB"
+    subtitulo_negocio = f"Cancún, Quintana Roo • Tel: {u.telefono_celular or 'N/D'}"
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    if perfil:
+        nombre_negocio = perfil.nombre_taller
+        subtitulo_negocio = f"{perfil.colonia_region} • {perfil.especialidad} • Tel: {u.telefono_celular or 'N/D'}"
+
+    filas_tabla = [["CANT.", "DESCRIPCIÓN DE REFACCIÓN O SERVICIO", "P. UNITARIO", "IMPORTE"]]
+    subtotal = Decimal("0.00")
+
+    for it in items[:40]:
+        cant = max(1, min(999, int(it.get("cantidad", 1))))
+        desc = utils.limpiar_texto_pdf(str(it.get("descripcion", "Concepto")).strip()[:180])
+        pu = utils.a_decimal(it.get("precio_unitario", 0))
+        importe = (pu * Decimal(cant)).quantize(Decimal("0.01"))
+        subtotal += importe
+        filas_tabla.append([str(cant), desc, f"${pu:,.2f}", f"${importe:,.2f}"])
+
+    if descuento_monto > subtotal:
+        descuento_monto = subtotal
+    base_gravable = subtotal - descuento_monto
+    iva_monto = (base_gravable * Decimal("0.16")).quantize(Decimal("0.01")) if incluir_iva else Decimal("0.00")
+    total = base_gravable + iva_monto
+
+    db.add(
+        models.CotizacionTaller(
+            usuario_id=u.id,
+            folio=folio,
+            cliente_nombre=cliente,
+            cliente_telefono=telefono or None,
+            vehiculo=vehiculo,
+            placas=placas or None,
+            total=total,
+            payload_json=json.dumps(payload, ensure_ascii=False)[:25000],
+        )
+    )
+    db.commit()
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=32, bottomMargin=32)
+    styles = getSampleStyleSheet()
+
+    elementos = [
+        Paragraph(f"<b>{utils.limpiar_texto_pdf(nombre_negocio.upper())}</b>", styles["Title"]),
+        Paragraph(utils.limpiar_texto_pdf(subtitulo_negocio), styles["Normal"]),
+        Spacer(1, 8),
+        Paragraph(
+            f"<b>COTIZACIÓN FORMAL #{utils.limpiar_texto_pdf(folio)}</b> &nbsp;&nbsp;|&nbsp;&nbsp; "
+            f"Fecha: {utils.formatear_cancun(utils.ahora_utc())}",
+            styles["Normal"],
+        ),
+        Paragraph(
+            f"<b>Cliente:</b> {utils.limpiar_texto_pdf(cliente)} &nbsp;&nbsp;|&nbsp;&nbsp; "
+            f"<b>Vehículo:</b> {utils.limpiar_texto_pdf(vehiculo)} {utils.limpiar_texto_pdf(placas)}",
+            styles["Normal"],
+        ),
+        Spacer(1, 10),
+    ]
+
+    tabla = Table(filas_tabla, colWidths=[45, 315, 80, 80])
+    tabla.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("ALIGN", (0, 0), (0, -1), "CENTER"),
+        ("ALIGN", (2, 0), (-1, -1), "RIGHT"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([tabla, Spacer(1, 10)])
+
+    totales_filas = [["SUBTOTAL:", f"${subtotal:,.2f} MXN"]]
+    if descuento_monto > Decimal("0.00"):
+        totales_filas.append(["DESCUENTO:", f"-${descuento_monto:,.2f} MXN"])
+    if incluir_iva:
+        totales_filas.append(["IVA (16%):", f"${iva_monto:,.2f} MXN"])
+    totales_filas.append(["TOTAL NETO:", f"${total:,.2f} MXN"])
+
+    t_tot = Table(totales_filas, colWidths=[430, 90])
+    t_tot.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, -1), (-1, -1), 11),
+        ("TEXTCOLOR", (0, -1), (-1, -1), colors.HexColor("#065f46")),
+        ("PADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elementos.append(t_tot)
+
+    if notas:
+        elementos.extend([
+            Spacer(1, 10),
+            Paragraph(f"<b>Notas / Condiciones:</b> {utils.limpiar_texto_pdf(notas)}", styles["Normal"]),
+        ])
+
+    doc.build(elementos)
+    buffer.seek(0)
+    folio_safe = utils.sanitizar_filename(folio, "Cotizacion")
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Cotizacion_{folio_safe}.pdf"'},
+    )
