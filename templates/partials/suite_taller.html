@@ -69,15 +69,15 @@
             </p>
             <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                 {% if not usuario %}
-                <button type="button" onclick="abrirModalLogin('registro')" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow transition">
+                <button type="button" onclick="abrirModalPorId('modal-login')" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow transition">
                     Crear Cuenta Gratis
                 </button>
-                <button type="button" onclick="abrirModalLogin('login')" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-4 py-3 rounded-xl transition">
+                <button type="button" onclick="abrirModalPorId('modal-login')" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-4 py-3 rounded-xl transition">
                     Ya tengo cuenta
                 </button>
                 {% else %}
-{% set tel_ventas = "52" ~ "9987363470" %}
-<a href="https://whatsapp.com{{ tel_ventas }}&text={{ ('Hola AutoStock Mayab, soy ' ~ usuario.nombre ~ ' (@' ~ usuario.usuario ~ ') y quiero activar mi licencia Suite Taller.') | urlencode }}" target="_blank" rel="noopener noreferrer"
+                {% set tel_ventas = "52" ~ "9987363470" %}
+                <a href="https://whatsapp.com{{ tel_ventas }}&text={{ ('Hola AutoStock Mayab, soy ' ~ usuario.nombre ~ ' (@' ~ usuario.usuario ~ ') y quiero activar mi licencia Suite Taller.') | urlencode }}" target="_blank" rel="noopener noreferrer"
                    class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
                     <i data-lucide="message-circle" class="w-4 h-4"></i>
                     <span>Activar Licencia por WhatsApp</span>
