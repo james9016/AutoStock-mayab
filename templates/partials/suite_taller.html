@@ -277,4 +277,73 @@
         </form>
     </div>
 
+    <!-- SUBTAB 2: ÓRDENES ACTIVAS, ESTADOS EN VIVO Y TICKET QR -->
+    <div id="suite-panel-historial" class="suite-panel hidden space-y-3">
+        {% if recepciones_taller %}
+            {% for r in recepciones_taller %}
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-black text-sm text-slate-900">{{ r.folio }}</span>
+                            <span class="text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md">QR: {{ r.token_qr }}</span>
+                            <span class="text-[10px] font-extrabold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md">{{ r.estado }}</span>
+                        </div>
+                        <p class="text-xs font-extrabold text-slate-800 mt-1">{{ r.vehiculo }} {% if r.placas %}• <span class="text-blue-700">{{ r.placas }}</span>{% endif %}</p>
+                        <p class="text-[11px] text-slate-500">Cliente: {{ r.cliente_nombre }} • {{ r.fecha }}</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="abrirModalTicketQR({{ r.id }}, '{{ r.folio }}', '{{ r.token_qr }}', '{{ r.vehiculo | e }}', '{{ r.placas }}')"
+                                class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5 text-emerald-400"></i> Ticket QR
+                        </button>
+                        <a href="/suite/recepcion/{{ r.id }}/pdf" target="_blank" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
+                            <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF
+                        </a>
+                        <button type="button" onclick="cargarOrdenEnCotizador({{ r.id }}, '{{ r.cliente_nombre | e }}', '{{ r.cliente_telefono }}', '{{ r.vehiculo | e }}', '{{ r.placas }}')"
+                                class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
+                            <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Cotizar
+                        </button>
+                    </div>
+                </div>
+
+                <form action="/suite/recepcion/{{ r.id }}/estado" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="sm:col-span-4">
+                        <select name="estado" class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-extrabold">
+                            {% for est_opt in ['Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'En Reparación', 'Terminado', 'Entregado'] %}
+                            <option value="{{ est_opt }}" {{ 'selected' if r.estado == est_opt else '' }}>{{ est_opt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="sm:col-span-6">
+                        <input type="text" name="notas_avance" value="{{ r.notas_avance }}" placeholder="Nota de avance visible en el QR del cliente..." class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-semibold">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="w-full h-full bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2 rounded-lg">
+                            Actualizar
+                        </button>
+                    </div>
+                </form>
+
+                {% if r.cliente_telefono %}
+                <div class="flex flex-wrap gap-2 pt-1">
+                    {% set link_qr_wa = (request.base_url | string) ~ 'orden/' ~ r.token_qr %}
+                    {% set tel_cli_wa = r.cliente_telefono | replace('+', '') %}
+                    <a href="https://wa.me{{ tel_cli_wa }}?text={{ ('Hola ' ~ r.cliente_nombre ~ ', aquí puedes ver el estatus en tiempo real de tu ' ~ r.vehiculo ~ ' (Orden ' ~ r.folio ~ '): ' ~ link_qr_wa) | urlencode }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Link QR por WhatsApp
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-xs font-bold">
+            Aún no tienes órdenes de recepción registradas. Crea la primera en "+ Nueva Recepción".
+        </div>
+        {% endif %}
+    </div>
             
