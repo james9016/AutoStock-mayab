@@ -347,3 +347,87 @@
         {% endif %}
     </div>
             
+    <!-- SUBTAB 3: COTIZADOR RÁPIDO EJECUTIVO (SIN PRECIOS FIJOS, EDITABLE EN VIVO) -->
+    <div id="suite-panel-cotizador" class="suite-panel hidden bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="font-black text-base text-slate-900">Cotizador Ejecutivo Marca Blanca</h3>
+                <p class="text-xs text-slate-500">Agrega refacciones del catálogo o mano de obra con tus propias tarifas.</p>
+            </div>
+            <input type="hidden" id="cotiz-orden-vinculada-id" value="">
+            <span id="badge-orden-vinculada" class="hidden text-[11px] font-black bg-amber-100 text-amber-800 px-3 py-1 rounded-full"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <input type="text" id="cotiz-cliente" placeholder="Nombre del Cliente *" class="bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+            <input type="tel" inputmode="tel" id="cotiz-telefono" placeholder="Teléfono WhatsApp" class="bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+            <input type="text" id="cotiz-vehiculo" placeholder="Vehículo (Ej: Jetta 2016) *" class="bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+            <input type="text" id="cotiz-placas" oninput="this.value=this.value.toUpperCase()" placeholder="Placas" class="bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-black uppercase">
+        </div>
+
+        <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-200 space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold uppercase text-blue-900">Buscar Refacción en Catálogo AutoStock</span>
+                <span class="text-[10px] font-bold text-emerald-700">Margen Taller +13.5% sugerido</span>
+            </div>
+            <input type="text" id="cotiz-buscador-prod" oninput="buscarProductoParaCotiz(this.value)" placeholder="Escribe nombre de refacción, marca o #ID..." class="w-full bg-white border border-blue-200 p-2.5 rounded-xl text-xs font-semibold">
+            <div id="cotiz-resultados-prod" class="space-y-1 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+            <span class="text-[10px] font-extrabold uppercase text-slate-600 block">Agregar Concepto Manual / Mano de Obra</span>
+            <input type="text" id="cotiz-extra-desc" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="Ej: Mano de obra cambio de embrague / Diagnóstico..." class="w-full bg-white border border-slate-300 p-3 rounded-xl text-xs font-semibold">
+            <div class="grid grid-cols-12 gap-2">
+                <div class="col-span-3">
+                    <label class="block text-[9px] font-bold text-slate-500 uppercase mb-0.5">Cant.</label>
+                    <input type="number" inputmode="numeric" min="1" value="1" id="cotiz-extra-cant" class="w-full bg-white border border-slate-300 p-2.5 rounded-xl text-xs font-black text-center">
+                </div>
+                <div class="col-span-5">
+                    <label class="block text-[9px] font-bold text-slate-500 uppercase mb-0.5">Precio Unit. ($)</label>
+                    <input type="number" inputmode="decimal" step="0.01" min="0" id="cotiz-extra-monto" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarConceptoExtraCotiz();}" placeholder="0.00" class="w-full bg-white border border-slate-300 p-2.5 rounded-xl text-xs font-bold">
+                </div>
+                <div class="col-span-4 flex items-end">
+                    <button type="button" onclick="agregarConceptoExtraCotiz()" class="w-full h-[42px] bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Agregar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cotiz-lista-items" class="space-y-2"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Descuento ($ MXN)</label>
+                <input type="number" inputmode="decimal" min="0" step="0.01" id="cotiz-descuento" value="0" oninput="renderizarCotizador()" class="w-full bg-white border border-slate-300 p-2.5 rounded-lg text-xs font-bold">
+            </div>
+            <div class="flex items-center pt-4">
+                <label class="flex items-center gap-2 text-xs font-extrabold text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="cotiz-iva" onchange="renderizarCotizador()" class="w-4 h-4 rounded text-blue-600">
+                    <span>Incluir IVA (16%)</span>
+                </label>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Notas / Condiciones</label>
+                <input type="text" id="cotiz-notas" placeholder="Ej: Garantía 30 días en mano de obra" class="w-full bg-white border border-slate-300 p-2.5 rounded-lg text-xs font-semibold">
+            </div>
+        </div>
+
+        <div class="bg-slate-900 text-white p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Cotización</span>
+                <span id="cotiz-total-display" class="text-2xl font-black text-emerald-400">$0.00 MXN</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="descargarPdfCotizacion()" class="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
+                    <i data-lucide="file-down" class="w-4 h-4"></i> PDF Formal
+                </button>
+                <button type="button" onclick="vincularCotizacionAOrden()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i> Vincular a Orden QR
+                </button>
+                <button type="button" onclick="enviarCotizacionWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
+                    <i data-lucide="send" class="w-4 h-4"></i> WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
