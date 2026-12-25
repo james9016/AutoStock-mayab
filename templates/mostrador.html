@@ -557,10 +557,19 @@
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Fotos Reales de la Pieza (Máximo 6)</label>
-                                <input type="file" id="foto-camara" accept="image/*" multiple class="w-full text-xs bg-slate-50 p-2 border border-dashed border-slate-400 rounded-xl">
-                                <p id="contador-fotos-pieza" class="text-[10px] font-bold text-emerald-700 mt-1"></p>
+                            <div class="space-y-1.5">
+                                <label class="block text-[10px] font-extrabold text-slate-500 uppercase">Fotos de la Pieza (Máximo 6)</label>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <label class="bg-slate-900 hover:bg-slate-800 text-orange-400 font-extrabold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1 cursor-pointer">
+                                        <i data-lucide="camera" class="w-4 h-4"></i> Cámara
+                                        <input type="file" id="alta-cam-directa" accept="image/*" capture="environment" class="hidden">
+                                    </label>
+                                    <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-extrabold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1 cursor-pointer">
+                                        <i data-lucide="images" class="w-4 h-4"></i> Galería
+                                        <input type="file" id="foto-camara" accept="image/*" multiple class="hidden">
+                                    </label>
+                                </div>
+                                <p id="contador-fotos-pieza" class="text-[10px] font-bold text-emerald-700"></p>
                                 <input type="hidden" name="url_imagen" id="url_imagen_string">
                             </div>
                             <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
