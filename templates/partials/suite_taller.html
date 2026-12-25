@@ -431,3 +431,52 @@
             </div>
         </div>
     </div>
+
+     <!-- SUBTAB 4: BÓVEDA DE DIAGRAMAS TÉCNICOS -->
+    <div id="suite-panel-diagramas" class="suite-panel hidden bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="font-black text-base text-slate-900">Bóveda de Diagramas y Pinouts ECU</h3>
+                <p class="text-xs text-slate-500">Catálogo técnico con actualización constante para miembros Suite Taller.</p>
+            </div>
+            <input type="text" id="filtro-diagramas" oninput="filtrarDiagramasTabla(this.value)" placeholder="Filtrar marca, modelo o sistema..." class="bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold w-full sm:w-64">
+        </div>
+
+        {% if es_admin %}
+        <form action="/suite/diagramas/crear" method="POST" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="marca" required placeholder="Marca (Ej: Nissan)" class="bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+            <input type="text" name="modelo" required placeholder="Modelo (Ej: Versa)" class="bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+            <input type="text" name="ano_rango" required placeholder="Años (2012-2019)" class="bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+            <input type="text" name="sistema" required placeholder="Sistema (Pinout ECU)" class="bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+            <input type="text" name="titulo" required placeholder="Título del diagrama" class="bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+            <div class="flex gap-1">
+                <input type="url" name="url_recurso" required placeholder="https://..." class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+                <button type="submit" class="bg-slate-900 text-white font-black text-xs px-3 rounded-lg shrink-0">+</button>
+            </div>
+        </form>
+        {% endif %}
+
+        <div id="lista-diagramas-tecnicos" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {% for d in diagramas_tecnicos %}
+            <div class="item-diagrama p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3" data-busqueda="{{ (d.marca ~ ' ' ~ d.modelo ~ ' ' ~ d.ano_rango ~ ' ' ~ d.sistema ~ ' ' ~ d.titulo) | lower }}">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-black uppercase bg-purple-100 text-purple-800 px-2 py-0.5 rounded">{{ d.sistema }}</span>
+                    <h4 class="font-black text-xs text-slate-900 mt-1 truncate">{{ d.marca }} {{ d.modelo }} ({{ d.ano_rango }})</h4>
+                    <p class="text-[11px] text-slate-600 truncate">{{ d.titulo }} {% if d.motor %}• {{ d.motor }}{% endif %}</p>
+                </div>
+                <a href="{{ d.url_recurso }}" target="_blank" rel="noopener noreferrer" class="bg-slate-900 hover:bg-blue-600 text-white font-black text-xs px-3.5 py-2.5 rounded-xl shrink-0">
+                    Abrir
+                </a>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center py-8 text-xs font-bold text-slate-400">
+                Catálogo en sincronización constante. Pronto verás nuevos diagramas técnicos aquí.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% endif %}
+</section>
+   
