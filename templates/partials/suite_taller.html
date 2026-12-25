@@ -1,1 +1,118 @@
+<!-- SECCIÓN: SUITE TALLER EJECUTIVA (MODULAR) -->
+<section id="sec-suite-taller" class="hidden space-y-4">
 
+    {% if not tiene_licencia_suite %}
+    <!-- PANTALLA DE INVITACIÓN PROFESIONAL PARA VISITANTES Y CUENTAS GRATUITAS -->
+    <div class="bg-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+            <div class="space-y-1.5">
+                <span class="inline-flex items-center gap-1.5 bg-blue-600/20 text-blue-400 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Plataforma Profesional para Talleres
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Suite Taller AutoStock Mayab</h2>
+                <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                    Digitaliza la recepción de vehículos, entrega carnets QR de seguimiento en vivo a tus clientes y genera cotizaciones marca blanca en segundos.
+                </p>
+            </div>
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 shrink-0 text-center">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase">Membresía Taller</span>
+                <span class="text-2xl font-black text-emerald-400">$299 <span class="text-xs text-slate-400 font-bold">MXN/mes</span></span>
+                <span class="block text-[10px] text-slate-400 mt-0.5">o $2,499 MXN / año</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl space-y-2">
+                <div class="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center">
+                    <i data-lucide="qr-code" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-black text-sm text-white">Carnet QR y Estados</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Genera un QR único por vehículo para que tu cliente consulte avances, fotos, historial por placas y autorice reparaciones por WhatsApp.
+                </p>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl space-y-2">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center">
+                    <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-black text-sm text-white">Checklist y Firma Digital</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Captura fotos con cámara directa, marca golpes en diagrama automotriz, recaba firma táctil y descarga o imprime el PDF membretado.
+                </p>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl space-y-2">
+                <div class="w-9 h-9 rounded-xl bg-orange-600/20 text-orange-400 flex items-center justify-center">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-black text-sm text-white">Cotizador Marca Blanca</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Arma presupuestos con el logotipo de tu taller, precios libres, descuento, IVA y vinculación directa al QR del vehículo.
+                </p>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl space-y-2">
+                <div class="w-9 h-9 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-black text-sm text-white">Diagramas y Mejoras</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Acceso a la bóveda técnica con <strong class="text-slate-200">actualización constante de diagramas</strong> y mejoras continuas de interfaz incluidas.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p class="text-xs text-slate-300 font-medium">
+                <strong class="text-white">¿Listo para profesionalizar tu taller?</strong> Crea tu cuenta gratuita y solicita la activación inmediata con soporte en Cancún.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                {% if not usuario %}
+                <button type="button" onclick="abrirModalLogin('registro')" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow transition">
+                    Crear Cuenta Gratis
+                </button>
+                <button type="button" onclick="abrirModalLogin('login')" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-4 py-3 rounded-xl transition">
+                    Ya tengo cuenta
+                </button>
+                {% else %}
+                <a href="https://wa.me{{ ('Hola AutoStock Mayab, soy ' ~ usuario.nombre ~ ' (@' ~ usuario.usuario ~ ') y quiero activar mi licencia Suite Taller.') | urlencode }}" target="_blank" rel="noopener noreferrer"
+                   class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Activar Licencia por WhatsApp</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- CABECERA OPERATIVA PARA USUARIOS CON LICENCIA ACTIVA -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md">Suite Taller Pro</span>
+                {% if mi_taller %}
+                <span class="text-xs font-extrabold text-slate-800">{{ mi_taller.nombre_taller }}</span>
+                {% endif %}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">
+                Actualización constante de diagramas y herramientas • Margen taller estandarizado <strong>13.5%</strong>
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button type="button" data-sub="recepcion" onclick="activarSubtabSuite('recepcion')" class="subtab-suite bg-slate-900 text-white text-xs font-extrabold px-3 py-2 rounded-lg transition">
+                + Nueva Recepción
+            </button>
+            <button type="button" data-sub="historial" onclick="activarSubtabSuite('historial')" class="subtab-suite text-slate-600 text-xs font-extrabold px-3 py-2 rounded-lg transition">
+                Órdenes y QR ({{ recepciones_taller | length }})
+            </button>
+            <button type="button" data-sub="cotizador" onclick="activarSubtabSuite('cotizador')" class="subtab-suite text-slate-600 text-xs font-extrabold px-3 py-2 rounded-lg transition">
+                Cotizador
+            </button>
+            <button type="button" data-sub="diagramas" onclick="activarSubtabSuite('diagramas')" class="subtab-suite text-slate-600 text-xs font-extrabold px-3 py-2 rounded-lg transition">
+                Diagramas
+            </button>
+        </div>
+    </div>
