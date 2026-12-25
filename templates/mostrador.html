@@ -120,11 +120,9 @@
                     <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Admin
                 </button>
                 {% endif %}
-                {% if es_mecanico or es_vendedor or es_admin %}
                 <button type="button" onclick="cambiarVista('suite')" id="nav-desk-suite" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-blue-300 hover:bg-slate-700/70 transition flex items-center gap-1.5 shrink-0">
                     <i data-lucide="cpu" class="w-3.5 h-3.5 text-blue-400"></i> Suite Taller
                 </button>
-                {% endif %}
                 <button type="button" onclick="cambiarVista('carrito')" id="nav-desk-carrito" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
                     <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Carrito
                     <span id="badge-cart-desk" class="hidden bg-orange-500 text-slate-950 text-[10px] font-black px-1.5 rounded-full">0</span>
