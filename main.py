@@ -136,6 +136,11 @@ def get_serviceworker():
         "self.addEventListener('fetch', () => {});", media_type="application/javascript"
     )
 
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "AutoStock Mayab"}
+
+
 @app.on_event("startup")
 def on_startup():
     import seed
@@ -151,11 +156,32 @@ def on_startup():
         )
         conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS sku VARCHAR(40) NULL;"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_productos_sku ON productos (sku);"))
+        conn.execute(text("UPDATE perfiles_taller SET margen_porcentaje = 13.50 WHERE margen_porcentaje != 13.50;"))
+        conn.execute(text("ALTER TABLE historial_ventas ADD COLUMN IF NOT EXISTS metodo_pago VARCHAR(30) NOT NULL DEFAULT 'Efectivo';"))
+        conn.execute(
+            text(
+                "ALTER TABLE recepciones_taller "
+                "ADD COLUMN IF NOT EXISTS token_qr VARCHAR(24) NULL, "
+                "ADD COLUMN IF NOT EXISTS estado VARCHAR(40) NOT NULL DEFAULT 'Recibido', "
+                "ADD COLUMN IF NOT EXISTS notas_avance VARCHAR(1500) NULL, "
+                "ADD COLUMN IF NOT EXISTS cotizacion_json TEXT NULL, "
+                "ADD COLUMN IF NOT EXISTS proximo_servicio_fecha VARCHAR(20) NULL, "
+                "ADD COLUMN IF NOT EXISTS proximo_servicio_nota VARCHAR(200) NULL;"
+            )
+        )
+        conn.execute(
+            text(
+                "UPDATE recepciones_taller SET token_qr = 'ASM-' || UPPER(SUBSTRING(MD5(id::text || folio), 1, 6)) "
+                "WHERE token_qr IS NULL OR token_qr = '';"
+            )
+        )
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_recepciones_token_qr ON recepciones_taller (token_qr);"))
     db = database.SessionLocal()
     try:
         seed.seed_database(db)
     finally:
         db.close()
+        
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 if os.path.exists(STATIC_DIR):
