@@ -823,8 +823,27 @@ def vista_mostrador(
             "plan_membresia_actual": plan_membresia_actual,
             "membresia_vence_str": membresia_vence_str,
             "recepciones_taller": recepciones_taller,
+            "diagramas_tecnicos": [
+                {
+                    "id": d.id,
+                    "marca": d.marca,
+                    "modelo": d.modelo,
+                    "ano_rango": d.ano_rango,
+                    "motor": d.motor or "",
+                    "sistema": d.sistema,
+                    "titulo": d.titulo,
+                    "url_recurso": d.url_recurso,
+                }
+                for d in db.query(models.DiagramaTecnico)
+                .order_by(models.DiagramaTecnico.id.desc())
+                .limit(100)
+                .all()
+            ],
+            "tiene_licencia_suite": es_suite_activa,
+            "csrf_token": security.generar_token_csrf(str(usuario.id) if usuario else "anon"),
         },
     )
+    
 @app.post("/auth/login")
 def login(
     request: Request,
