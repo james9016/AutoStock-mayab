@@ -4451,16 +4451,9 @@
         }
         
            // --- COMUNIDAD, FORO Y SUBTABS ADMIN ---
-          function activarSubtabComunidad(tab, btn) {
-            document.querySelectorAll('.subtab-comunidad').forEach(b => {
-                b.classList.remove('bg-blue-600', 'bg-slate-900', 'text-white', 'shadow-sm');
-                b.classList.add('text-slate-600');
-            });
-            const btnObj = btn || document.getElementById(`btn-subtab-${tab}`);
-            if (btnObj) {
-                btnObj.classList.remove('text-slate-600');
-                btnObj.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
-            }
+        function activarSubtabComunidad(tab, btn) {
+            const objetivo = btn || document.getElementById(`btn-subtab-${tab}`);
+            _pintarSubtabs('.subtab-comunidad', objetivo, 'subtab-comunidad flex-1 py-2 px-3 rounded-xl text-xs');
             document.getElementById('panel-comunidad-diagnostico')?.classList.toggle('hidden', tab !== 'diagnostico');
             document.getElementById('panel-comunidad-talleres')?.classList.toggle('hidden', tab !== 'talleres');
         }
