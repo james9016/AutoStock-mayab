@@ -1465,6 +1465,7 @@ def procesar_venta_producto(
         precio_costo_dueno=costo_dueno,
         precio_venta_publico=precio_final,
         ganancia_comision=max(Decimal("0.00"), precio_final - costo_dueno),
+        metodo_pago=metodo_pago.strip()[:30] or "Efectivo",
         liquidado_al_dueno=False,
         saldo_por_cobrar=costo_dueno,
     )
