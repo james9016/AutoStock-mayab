@@ -197,3 +197,143 @@ def generar_qr_imagen(
     img.save(buf, format="PNG")
     buf.seek(0)
     return StreamingResponse(buf, media_type="image/png")
+
+
+@router.get("/suite/recepcion/{rec_id}/pdf")
+def generar_pdf_recepcion(
+    rec_id: int,
+    request: Request,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Mecanico", "Vendedor"])),
+):
+    rec = (
+        db.query(models.RecepcionTaller)
+        .filter(models.RecepcionTaller.id == rec_id, models.RecepcionTaller.usuario_id == u.id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=404, detail="Orden no encontrada")
+
+    nombre_negocio = u.nombre
+    subtitulo_negocio = f"Tel: {u.telefono_celular or 'N/D'}"
+    perfil = db.query(models.PerfilTaller).filter(models.PerfilTaller.usuario_id == u.id).first()
+    if perfil:
+        nombre_negocio = perfil.nombre_taller
+        subtitulo_negocio = f"{perfil.colonia_region} • {perfil.especialidad} • Tel: {u.telefono_celular or 'N/D'}"
+
+    base_url = str(request.base_url).rstrip("/")
+    url_orden = f"{base_url}/orden/{rec.token_qr}"
+    qr_img = qrcode.make(url_orden)
+    qr_buf = io.BytesIO()
+    qr_img.save(qr_buf, format="PNG")
+    qr_buf.seek(0)
+    rl_qr = RLImage(qr_buf, width=74, height=74)
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=28, bottomMargin=28)
+    styles = getSampleStyleSheet()
+
+    enc_izq = [
+        Paragraph(f"<b>{utils.limpiar_texto_pdf(nombre_negocio.upper())}</b>", styles["Title"]),
+        Paragraph(utils.limpiar_texto_pdf(subtitulo_negocio), styles["Normal"]),
+        Paragraph(
+            f"<b>ORDEN DE RECEPCIÓN Y CHECKLIST — FOLIO: {utils.limpiar_texto_pdf(rec.folio)}</b>",
+            styles["Heading4"],
+        ),
+    ]
+    enc_der = [
+        rl_qr,
+        Paragraph(
+            f"<font size='7'><b>ESCANEA TU ORDEN</b><br/>{utils.limpiar_texto_pdf(rec.token_qr)}</font>",
+            styles["Normal"],
+        ),
+    ]
+    t_header = Table([[enc_izq, enc_der]], colWidths=[425, 95])
+    t_header.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (1, 0), (1, 0), "CENTER"),
+        ("BOX", (1, 0), (1, 0), 0.75, colors.HexColor("#cbd5e1")),
+        ("BACKGROUND", (1, 0), (1, 0), colors.HexColor("#f8fafc")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+
+    elementos = [t_header, Spacer(1, 10)]
+
+    datos_unidad = [
+        ["PROPIETARIO:", utils.limpiar_texto_pdf(rec.cliente_nombre), "INGRESO:", utils.formatear_cancun(rec.fecha_recepcion)],
+        ["TELÉFONO:", utils.limpiar_texto_pdf(rec.cliente_telefono or "No registrado"), "PLACAS:", utils.limpiar_texto_pdf(rec.placas or "N/A")],
+        ["VEHÍCULO:", utils.limpiar_texto_pdf(rec.vehiculo), "KILOMETRAJE:", utils.limpiar_texto_pdf(rec.kilometraje or "N/A")],
+        ["COMBUSTIBLE:", utils.limpiar_texto_pdf(rec.nivel_gasolina), "ESTATUS:", utils.limpiar_texto_pdf((rec.estado or "RECIBIDO").upper())],
+    ]
+    t_info = Table(datos_unidad, colWidths=[95, 180, 105, 140])
+    t_info.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f1f5f9")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#f1f5f9")),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t_info, Spacer(1, 10)])
+
+    detalles_tabla = [
+        ["MOTIVO DE INGRESO / FALLA REPORTADA"],
+        [Paragraph(utils.limpiar_texto_pdf(rec.motivo_ingreso), styles["Normal"])],
+        ["INVENTARIO DE ACCESORIOS Y PERTENENCIAS"],
+        [Paragraph(utils.limpiar_texto_pdf(rec.inventario_unidad or "Sin accesorios marcados"), styles["Normal"])],
+        ["INSPECCIÓN EXTERIOR / ZONAS CON OBSERVACIÓN PREVIA"],
+        [Paragraph(utils.limpiar_texto_pdf(rec.danos_carroceria or "Sin daños exteriores reportados"), styles["Normal"])],
+        ["OBSERVACIONES / NOTAS TÉCNICAS DE AVANCE"],
+        [Paragraph(utils.limpiar_texto_pdf(rec.notas_avance or rec.observaciones or "Ninguna"), styles["Normal"])],
+    ]
+    t_det = Table(detalles_tabla, colWidths=[520])
+    t_det.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, 0), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 2), (0, 2), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 4), (0, 4), colors.HexColor("#0f172a")),
+        ("BACKGROUND", (0, 6), (0, 6), colors.HexColor("#0f172a")),
+        ("TEXTCOLOR", (0, 0), (0, 0), colors.white),
+        ("TEXTCOLOR", (0, 2), (0, 2), colors.white),
+        ("TEXTCOLOR", (0, 4), (0, 4), colors.white),
+        ("TEXTCOLOR", (0, 6), (0, 6), colors.white),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elementos.extend([t_det, Spacer(1, 16)])
+
+    celda_firma = "________________________________________"
+    if rec.firma_cliente and rec.firma_cliente.startswith("https://"):
+        try:
+            with urllib.request.urlopen(rec.firma_cliente, timeout=5) as resp_f:
+                firma_bytes = io.BytesIO(resp_f.read())
+                celda_firma = RLImage(firma_bytes, width=145, height=44)
+        except Exception:
+            pass
+
+    t_firmas = Table(
+        [
+            [celda_firma, "________________________________________"],
+            ["FIRMA DE CONFORMIDAD DEL CLIENTE", "FIRMA Y SELLO DE RECEPCIÓN DEL TALLER"],
+        ],
+        colWidths=[260, 260],
+    )
+    t_firmas.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+        ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 1), (-1, 1), 8),
+        ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#475569")),
+    ]))
+    elementos.append(t_firmas)
+
+    doc.build(elementos)
+    buffer.seek(0)
+    folio_safe = utils.sanitizar_filename(rec.folio, "Recepcion")
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Recepcion_{folio_safe}.pdf"'},
+    )
