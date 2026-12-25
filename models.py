@@ -97,7 +97,7 @@ class Producto(Base):
     id = Column(Integer, primary_key=True, index=True)
     sku = Column(String(40), nullable=True, index=True)
     categoria = Column(
-        SqlEnum(CategoriaEnum, values_callable=lambda x: [e.value for e in x]),
+        SqlEnum(CategoriaEnum),
         nullable=False,
         default=CategoriaEnum.varios,
     )
