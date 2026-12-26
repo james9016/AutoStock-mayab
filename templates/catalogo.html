@@ -19,7 +19,7 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 <body data-admin="{{ 1 if es_admin else 0 }}">
 <header><strong>AutoStock Mayab · Catálogo técnico</strong><a href="/mostrador">← Volver al mostrador</a></header>
 <main>
-<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button></nav>
+<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button><button data-t="garantias">Garantías</button></nav>
 <section id="t-piezas">
   <form id="buscar"><label>Pieza, número de parte, SKU, vehículo o motor<input name="q" placeholder="Ej. balata versa 2.4"></label><label>Año<input name="anio" type="number" min="1900" max="2100"></label><button class="pri">Buscar</button></form>
   <div class="tabla"><table><thead><tr><th>Pieza</th><th>SKU</th><th>Ubicación</th><th>Existencia</th><th>Precio real</th><th>Precio venta</th><th></th></tr></thead><tbody id="piezas"></tbody></table></div>
@@ -54,6 +54,11 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
     <h3>Más vendidas</h3><label style="max-width:13rem">Periodo<select id="dias"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="365">1 año</option></select></label><div class="tabla" id="r-top"></div>
     <h3>Proveedores más usados</h3><div class="tabla" id="r-prov"></div>
   </div>
+</section>
+<section id="t-garantias" hidden>
+  <p>Partes eléctricas: 30 días a partir de la venta.</p>
+  <label>Motivo del reclamo<input id="g-motivo" maxlength="300" placeholder="Escríbelo y pulsa Registrar en la venta"></label>
+  <div class="tabla" id="r-gar"></div>
 </section>
 </main><div id="aviso" role="status"></div>
 <script>
@@ -114,5 +119,14 @@ async function cargarReportes() {
 }
 $('#dias').onchange = cargarReportes;
 $('nav [data-t=reportes]').addEventListener('click', cargarReportes);
+async function cargarGarantias() {
+  const l = await api('/garantias');
+  tabla('#r-gar', ['Venta', 'Pieza', 'Vence', 'Garantía'], l.map(x => [x.venta_id, x.pieza, new Date(x.vence).toLocaleDateString('es-MX'),
+    x.reclamo ? 'Reclamo: ' + x.reclamo : !x.vigente ? 'Vencida' : boton('Registrar', async () => {
+      const motivo = $('#g-motivo').value.trim();
+      if (motivo.length < 3) { avisar('Escribe el motivo del reclamo'); $('#g-motivo').focus(); return; }
+      await api('/garantias/' + x.venta_id, 'POST', { motivo }); $('#g-motivo').value = ''; avisar('Reclamo registrado'); cargarGarantias(); })]));
+}
+$('nav [data-t=garantias]').addEventListener('click', cargarGarantias);
 cargarPiezas(); cargarVehiculos();
 </script></body></html>
