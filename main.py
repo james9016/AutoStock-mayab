@@ -30,11 +30,45 @@ import database
 import models
 import security
 import utils
+from urllib.parse import quote
+from fastapi import Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy.exc import DataError, StatementError
 from routers import analitica_caja, taller_suite, catalogo
 
 app = FastAPI(title="AutoStock Mayab")
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.include_router(taller_suite.router)
+
+
+def _dato_invalido(request: Request, exc: Exception):
+    """Convierte datos mal capturados en un aviso en lugar de un error 500."""
+    mensaje = "Revisa los datos capturados: hay un valor no válido o demasiado largo."
+    if request.method == "POST" and "form" in request.headers.get("content-type", ""):
+        return RedirectResponse("/mostrador?msg=" + quote(mensaje), status_code=303)
+    return JSONResponse({"ok": False, "detail": mensaje, "error": mensaje}, status_code=400)
+
+
+def _error_sql(request: Request, exc: StatementError):
+    if isinstance(exc, DataError) or isinstance(exc.orig, LookupError):
+        return _dato_invalido(request, exc)
+    raise exc
+
+
+app.add_exception_handler(InvalidOperation, _dato_invalido)
+
+
+@app.on_event("startup")
+def _asegurar_estados_venta():
+    """Bases antiguas pueden no tener estos valores en el tipo enum de PostgreSQL."""
+    for valor in ("Devuelta", "Cancelada"):
+        try:
+            with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
+                con.execute(text(f"ALTER TYPE estadoventaenum ADD VALUE IF NOT EXISTS '{valor}'"))
+        except Exception as exc:
+            print(f"[AVISO] No se pudo verificar el estado {valor}: {exc}")
+app.add_exception_handler(StatementError, _error_sql)
+app.add_exception_handler(DataError, _error_sql)
 app.include_router(analitica_caja.router)
 app.include_router(catalogo.router)
 app.include_router(catalogo.paginas)
@@ -78,6 +112,8 @@ def a_decimal(valor, default: str = "0.00") -> Decimal:
         return Decimal(default)
     if isinstance(valor, Decimal):
         return valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if str(valor).strip().lower().lstrip("+-").startswith(("nan", "inf", "snan")):
+        raise InvalidOperation("Importe inválido")
     try:
         return Decimal(str(valor).strip()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     except (InvalidOperation, ValueError):
@@ -640,7 +676,7 @@ def vista_mostrador(
                 .filter(
                     models.HistorialVenta.liquidado_al_dueno == False,
                     models.HistorialVenta.saldo_por_cobrar != 0,
-                    models.HistorialVenta.estado_venta.in_([models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]),
+                    models.HistorialVenta.estado_venta.in_([models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta, models.EstadoVentaEnum.Devuelta]),
                 )
                 .all()
             )
@@ -1586,7 +1622,7 @@ def rechazar_venta_pendiente(
     )
     if prod:
         prod.cantidad_disponible += 1
-    venta.estado_venta = models.EstadoVentaEnum.Cancelada_Devuelta
+    venta.estado_venta = models.EstadoVentaEnum.Cancelada
     venta.saldo_por_cobrar = Decimal("0.00")
     db.add(
         models.BitacoraAuditoria(
@@ -1626,7 +1662,7 @@ def devolver_venta(
     )
     if prod:
         prod.cantidad_disponible += 1
-    venta.estado_venta = models.EstadoVentaEnum.Cancelada_Devuelta
+    venta.estado_venta = models.EstadoVentaEnum.Devuelta
     if venta.liquidado_al_dueno:
         venta.liquidado_al_dueno = False
         venta.saldo_por_cobrar = -abs(a_decimal(venta.precio_costo_dueno))
@@ -1668,7 +1704,7 @@ def procesar_liquidacion(
             models.HistorialVenta.liquidado_al_dueno == False,
             models.HistorialVenta.saldo_por_cobrar != Decimal("0.00"),
             models.HistorialVenta.estado_venta.in_(
-                [models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]
+                [models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta, models.EstadoVentaEnum.Devuelta]
             ),
         )
         .with_for_update(of=models.HistorialVenta)
