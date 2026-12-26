@@ -193,14 +193,18 @@
                         <span class="text-[10px] font-extrabold text-slate-600 uppercase">Inspección Exterior (Toca para marcar)</span>
                         <button type="button" onclick="limpiarMarcadoresAuto()" class="text-[11px] font-bold text-red-600 hover:underline">Limpiar Puntos</button>
                     </div>
-                    <div id="contenedor-diagrama-auto" onclick="marcarGolpeAuto(event)" class="relative w-full h-44 bg-white rounded-xl border border-slate-300 overflow-hidden cursor-crosshair select-none flex items-center justify-center">
-                        <svg viewBox="0 0 380 175" class="w-full h-full pointer-events-none">
-                            <rect x="45" y="28" width="290" height="119" rx="34" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
-                            <rect x="105" y="40" width="165" height="95" rx="16" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-                            <line x1="185" y1="28" x2="185" y2="147" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
-                            <text x="22" y="92" font-size="10" font-weight="bold" fill="#64748b">FRENTE</text>
-                            <text x="342" y="92" font-size="10" font-weight="bold" fill="#64748b">ATRÁS</text>
-                        </svg>
+                    <div id="contenedor-diagrama-auto" style="aspect-ratio:380/175;height:auto" onclick="marcarGolpeAuto(event)" class="relative w-full h-44 bg-white rounded-xl border border-slate-300 overflow-hidden cursor-crosshair select-none flex items-center justify-center">
+                        <svg viewBox="0 0 380 175" class="w-full h-full pointer-events-none" role="img" aria-label="Vista superior del vehículo">
+<defs><linearGradient id="pint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset=".5" stop-color="#f8fafc"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient></defs>
+<g fill="#1e293b"><rect x="76" y="16" width="48" height="18" rx="7"/><rect x="262" y="16" width="48" height="18" rx="7"/><rect x="76" y="141" width="48" height="18" rx="7"/><rect x="262" y="141" width="48" height="18" rx="7"/></g>
+<path d="M36 62C38 40 55 29 82 27L145 24H270C318 25 345 34 349 58Q354 87 349 117C345 141 318 150 270 151H145L82 148C55 146 38 135 36 113Q31 87 36 62Z" fill="url(#pint)" stroke="#475569" stroke-width="2"/>
+<g fill="#334155"><path d="M124 42Q112 87 124 133L156 121Q150 87 156 54Z"/><path d="M279 45L256 55Q262 87 256 120L279 130Q290 87 279 45Z"/><path d="M160 36H250L244 49H166Z"/><path d="M160 139H250L244 126H166Z"/></g>
+<g fill="none" stroke="#94a3b8" stroke-width="1.2"><rect x="160" y="53" width="92" height="69" rx="10"/><path d="M48 60Q75 52 114 49M48 115Q75 123 114 126M205 27V49M205 126V148M296 42Q304 87 296 133"/></g>
+<g fill="#94a3b8" stroke="#475569"><path d="M138 26l-4-14 14 2 4 11z"/><path d="M138 149l-4 14 14-2 4-11z"/></g>
+<g fill="#fde68a" stroke="#a16207"><path d="M40 52Q45 39 61 34L59 46Z"/><path d="M40 123Q45 136 61 141L59 129Z"/></g>
+<g fill="#ef4444"><rect x="341" y="44" width="6" height="22" rx="3"/><rect x="341" y="109" width="6" height="22" rx="3"/></g>
+<g font-size="9" font-weight="700" fill="#64748b" text-anchor="middle"><text x="16" y="90" transform="rotate(-90 16 87)">FRENTE</text><text x="368" y="90" transform="rotate(90 368 87)">ATRÁS</text><text x="205" y="11">COPILOTO</text><text x="205" y="172">PILOTO</text></g>
+</svg>
                         <div id="capa-pines-auto" class="absolute inset-0 pointer-events-none"></div>
                     </div>
                     <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pt-1">
@@ -294,14 +298,14 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="abrirModalTicketQR({{ r.id }}, '{{ r.folio }}', '{{ r.token_qr }}', '{{ r.vehiculo | e }}', '{{ r.placas }}')"
+                        <button type="button" onclick='abrirModalTicketQR({{ r.id }}, {{ r.folio|tojson }}, {{ r.token_qr|tojson }}, {{ r.vehiculo|tojson }}, {{ r.placas|tojson }})'
                                 class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="qr-code" class="w-3.5 h-3.5 text-emerald-400"></i> Ticket QR
                         </button>
                         <a href="/suite/recepcion/{{ r.id }}/pdf" target="_blank" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF
                         </a>
-                        <button type="button" onclick="cargarOrdenEnCotizador({{ r.id }}, '{{ r.cliente_nombre | e }}', '{{ r.cliente_telefono }}', '{{ r.vehiculo | e }}', '{{ r.placas }}')"
+                        <button type="button" onclick='cargarOrdenEnCotizador({{ r.id }}, {{ r.cliente_nombre|tojson }}, {{ r.cliente_telefono|tojson }}, {{ r.vehiculo|tojson }}, {{ r.placas|tojson }})'
                                 class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Cotizar
                         </button>
@@ -331,7 +335,7 @@
                 <div class="flex flex-wrap gap-2 pt-1">
                     {% set link_qr_wa = (request.base_url | string) ~ 'orden/' ~ r.token_qr %}
                     {% set tel_cli_wa = r.cliente_telefono | replace('+', '') %}
-                    <a href="https://whatsapp.com{{ tel_cli_wa }}?text={{ ('Hola ' ~ r.cliente_nombre ~ ', aquí puedes ver el estatus en tiempo real de tu ' ~ r.vehiculo ~ ' (Orden ' ~ r.folio ~ '): ' ~ link_qr_wa) | urlencode }}"
+                    <a href="https://wa.me/{{ tel_cli_wa }}?text={{ ('Hola ' ~ r.cliente_nombre ~ ', aquí puedes ver el estatus en tiempo real de tu ' ~ r.vehiculo ~ ' (Orden ' ~ r.folio ~ '): ' ~ link_qr_wa) | urlencode }}"
                        target="_blank" rel="noopener noreferrer"
                        class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
                         <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar Link QR por WhatsApp
@@ -478,4 +482,3 @@
 
     {% endif %}
 </section>
-   
