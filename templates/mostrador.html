@@ -20,6 +20,15 @@
       html, body { background-color: #f1f5f9; overflow-x: hidden; max-width: 100%; margin: 0; }
       body { opacity: 0; transition: opacity 0.12s ease-out; }
       header img, header svg { max-width: 40px; max-height: 40px; }
+      .subtab-suite{background:#fff!important;color:#475569!important}
+      .subtab-suite.activo{background:#2563eb!important;color:#fff!important}
+      button:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+      @media (min-width:1024px){
+        main{max-width:90rem!important;padding:1.5rem 2rem!important}
+        button:not(:disabled){cursor:pointer}
+        #form-recepcion-taller,#suite-panel-cotizador{max-width:68rem;margin-inline:auto}
+        #sec-suite-taller input:not([type=checkbox]),#sec-suite-taller select,#sec-suite-taller textarea{font-size:.875rem;min-height:2.6rem}
+      }
     </style>
     <script>
       window.__twListo = false;
@@ -95,7 +104,7 @@
             </div>
     <!-- NAVEGACIÓN EMPRESARIAL SUPERIOR (PC Y TABLET) -->
             <nav class="hidden md:flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700 overflow-x-auto no-scrollbar">
-                <button type="button" onclick="cambiarVista('inicio')" id="nav-desk-inicio" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-slate-950 transition flex items-center gap-1 shrink-0">
+                <button type="button" onclick="cambiarVista('inicio')" id="nav-desk-inicio" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white transition flex items-center gap-1 shrink-0">
                     <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Catálogo
                 </button>
                 <button type="button" onclick="cambiarVista('garaje')" id="nav-desk-garaje" class="nav-desk-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/70 transition flex items-center gap-1 shrink-0">
@@ -2605,7 +2614,7 @@
 
      <!-- BLOQUES DE DATOS SEGUROS ANTI-XSS -->
     <script id="data-productos" type="application/json">{{ productos|tojson|safe }}</script>
-    <script id="data-anuncios" type="application/json">{{ anuncios_json|safe }}</script>
+    <script id="data-anuncios" type="application/json">{{ anuncios_mercado|tojson }}</script>
 
     <script>
         let VEHICULOS = {};
@@ -2768,13 +2777,13 @@
             if (destino) destino.classList.remove('hidden');
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('text-orange-600', 'text-blue-600', 'font-extrabold');
+                btn.classList.remove('text-blue-600', 'font-extrabold');
                 btn.classList.add('text-slate-500', 'font-bold');
             });
             const navActivo = document.getElementById('nav-' + vista);
             if (navActivo) {
                 navActivo.classList.remove('text-slate-500', 'font-bold');
-                navActivo.classList.add(vista === 'suite' ? 'text-blue-600' : 'text-orange-600', 'font-extrabold');
+                navActivo.classList.add('text-blue-600', 'font-extrabold');
             }
 
             document.querySelectorAll('.nav-desk-btn').forEach(btn => {
@@ -2784,11 +2793,7 @@
             const navDeskActivo = document.getElementById('nav-desk-' + vista);
             if (navDeskActivo) {
                 navDeskActivo.classList.remove('text-slate-300', 'font-bold', 'text-amber-300', 'text-orange-300', 'text-blue-300');
-                if (vista === 'suite') {
-                    navDeskActivo.classList.add('bg-blue-600', 'text-white', 'font-extrabold');
-                } else {
-                    navDeskActivo.classList.add('bg-orange-500', 'text-slate-950', 'font-extrabold');
-                }
+                navDeskActivo.classList.add('bg-blue-600', 'text-white', 'font-extrabold');
             }
 
             if (vista === 'favoritos') renderizarFavoritos();
@@ -3135,12 +3140,12 @@
             let actuales = inp.value.split('•').map(x => x.trim()).filter(Boolean);
             if (actuales.includes(etiqueta)) {
                 actuales = actuales.filter(x => x !== etiqueta);
-                btn.classList.remove('bg-orange-500', 'text-white', 'border-orange-600');
+                btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
                 btn.classList.add('bg-white', 'text-slate-700');
             } else {
                 actuales.push(etiqueta);
                 btn.classList.remove('bg-white', 'text-slate-700');
-                btn.classList.add('bg-orange-500', 'text-white', 'border-orange-600');
+                btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
             }
             inp.value = actuales.join(' • ');
         }
@@ -4162,6 +4167,8 @@
             else filtrarMercadoLocal();
         }
 
+        function argJS(v) { return escaparHTML(JSON.stringify(String(v ?? ''))); }
+
         function escaparHTML(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -4292,7 +4299,7 @@
             if (!USUARIO_ID) {
                 html += `<button type="button" id="btn-chat-mercado-det" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
             } else if (USUARIO_ID !== a.usuario_id && !a.vendido) {
-                html += `<button type="button" onclick="abrirChatMercado(${a.id}, ${a.usuario_id}, '${escaparHTML(a.autor_nombre)}', '${escaparHTML(a.titulo)}')" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
+                html += `<button type="button" onclick="abrirChatMercado(${a.id}, ${a.usuario_id}, ${argJS(a.autor_nombre)}, ${argJS(a.titulo)})" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
                 const telAutor = (a.autor_telefono || '').replace(/\D/g, '');
                 if (telAutor) {
                     const msgWa = `Hola ${a.autor_nombre}, vi tu publicación "${a.titulo}" en AutoStock Mayab Cancún.`;
@@ -4370,7 +4377,7 @@
                     return;
                 }
                 cont.innerHTML = d.hilos.map(h => `
-                    <div onclick="abrirChatMercado(${h.anuncio_id}, ${h.otro_id}, '${escaparHTML(h.otro_nombre)}', '${escaparHTML(h.anuncio_titulo)}')" class="bg-white p-3.5 rounded-2xl border ${h.sin_leer ? 'border-orange-500 bg-orange-50/30' : 'border-slate-200'} shadow-sm cursor-pointer flex justify-between items-center gap-2">
+                    <div onclick="abrirChatMercado(${h.anuncio_id}, ${h.otro_id}, ${argJS(h.otro_nombre)}, ${argJS(h.anuncio_titulo)})" class="bg-white p-3.5 rounded-2xl border ${h.sin_leer ? 'border-orange-500 bg-orange-50/30' : 'border-slate-200'} shadow-sm cursor-pointer flex justify-between items-center gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
                                 ${h.sin_leer ? '<span class="w-2 h-2 rounded-full bg-orange-500"></span>' : ''}
@@ -5157,10 +5164,7 @@
                 document.querySelectorAll('.suite-panel').forEach(p => p.classList.add('hidden'));
                 document.getElementById(`suite-panel-${sub}`)?.classList.remove('hidden');
                 document.querySelectorAll('.subtab-suite').forEach(b => {
-                    const act = b.dataset.sub === sub;
-                    b.classList.toggle('bg-slate-900', act);
-                    b.classList.toggle('text-white', act);
-                    b.classList.toggle('text-slate-600', !act);
+                    b.classList.toggle('activo', b.dataset.sub === sub);
                 });
             };
 
@@ -5287,7 +5291,8 @@
                 const xPct = Math.round(((e.clientX - r.left) / r.width) * 100);
                 const yPct = Math.round(((e.clientY - r.top) / r.height) * 100);
                 const lado = yPct < 50 ? 'Lado Copiloto' : 'Lado Piloto';
-                const zona = xPct < 28 ? `Frente (${lado})` : (xPct > 72 ? `Atrás (${lado})` : `Costado (${lado})`);
+                const parte = xPct < 30 ? ['Salpicadera delantera', 'Cofre / fascia delantera'] : xPct > 72 ? ['Salpicadera trasera', 'Cajuela / fascia trasera'] : ['Puertas', 'Toldo / cristales'];
+                const zona = (yPct > 30 && yPct < 70) ? parte[1] : `${parte[0]} (${lado})`;
                 PUNTOS_CARROCERIA.push({ xPct, yPct, zona });
                 renderizarPinesDiagrama();
             };
@@ -5306,7 +5311,7 @@
                 const c = document.getElementById('canvas-firma-recepcion');
                 if (c && firmaModificada) document.getElementById('rec-firma-hidden').value = c.toDataURL('image/png');
             };
-            if (tabUrl === 'suite' && subUrl) activarSubtabSuite(subUrl);
+            activarSubtabSuite(tabUrl === 'suite' && subUrl ? subUrl : 'recepcion');
             window.buscarProductoParaCotiz = (q) => {
                 const cont = document.getElementById('cotiz-resultados-prod');
                 if (!cont) return;
@@ -5329,7 +5334,9 @@
                 lineas.push('');
                 ITEMS_COTIZ.forEach(it => lineas.push(`• (${it.cantidad}x) ${it.descripcion} — $${(it.cantidad * it.precio_unitario).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`));
                 lineas.push(`\n*TOTAL: ${document.getElementById('cotiz-total-display')?.textContent || '$0.00'}*`);
-                const url = tel ? `https://whatsapp.com{tel.slice(-10)}&text=${encodeURIComponent(lineas.join('\n'))}` : `https://whatsapp.com{encodeURIComponent(lineas.join('\n'))}`;
+                const txt = encodeURIComponent(lineas.join('
+'));
+                const url = tel ? `https://wa.me/52${tel.slice(-10)}?text=${txt}` : `https://wa.me/?text=${txt}`;
                 window.open(url, '_blank');
             };
 
@@ -5355,4 +5362,3 @@
     </script>
 </body>
 </html>
-
