@@ -1,1 +1,95 @@
-
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo técnico · AutoStock Mayab</title>
+<style>
+:root{--azul:#0f172a;--nar:#f97316;--borde:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 Inter,system-ui,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:var(--azul);color:#fff;border-bottom:4px solid var(--nar);padding:.8rem 1.5rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header a{color:#fff}main{max-width:75rem;margin:auto;padding:1.25rem}
+button{font:700 .85rem inherit;border:1px solid var(--borde);background:#fff;border-radius:.7rem;padding:.6rem 1rem;cursor:pointer;color:var(--azul)}
+button.pri,nav button.on{background:var(--azul);color:#fff;border-color:var(--azul)}nav{display:flex;gap:.5rem;flex-wrap:wrap}nav button.on{box-shadow:inset 0 -3px 0 var(--nar)}
+section,.caja{background:#fff;border:1px solid var(--borde);border-radius:1rem;padding:1rem;margin-top:1rem}
+form{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.7rem;align-items:end}
+label{display:grid;gap:.2rem;font-size:.75rem;font-weight:700;color:#475569}
+input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;border-radius:.6rem;width:100%}
+.tabla{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:.8rem}td,th{padding:.55rem;border-bottom:1px solid var(--borde);text-align:left}th{font-size:.72rem;text-transform:uppercase;color:#64748b}
+#aviso{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:.7rem 1.1rem;border-radius:2rem}
+#aviso:empty{display:none}[hidden]{display:none!important}
+</style></head>
+<body data-admin="{{ 1 if es_admin else 0 }}">
+<header><strong>AutoStock Mayab · Catálogo técnico</strong><a href="/mostrador">← Volver al mostrador</a></header>
+<main>
+<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button></nav>
+<section id="t-piezas">
+  <form id="buscar"><label>Pieza, número de parte, SKU, vehículo o motor<input name="q" placeholder="Ej. balata versa 2.4"></label><label>Año<input name="anio" type="number" min="1900" max="2100"></label><button class="pri">Buscar</button></form>
+  <div class="tabla"><table><thead><tr><th>Pieza</th><th>SKU</th><th>Ubicación</th><th>Existencia</th><th>Precio real</th><th>Precio venta</th><th></th></tr></thead><tbody id="piezas"></tbody></table></div>
+  <div id="detalle" class="caja" hidden>
+    <h3 id="d-titulo"></h3>
+    <form id="ficha">
+      <label>Subcategoría<input name="subcategoria" maxlength="50"></label><label>Marca de la pieza<input name="marca_pieza" maxlength="50"></label>
+      <label>Número de parte<input name="numero_parte" maxlength="60"></label><label>Proveedor<input name="proveedor" maxlength="100"></label>
+      <label>Estado<select name="estado"><option>usado</option><option>nuevo</option><option>remanufacturado</option></select></label>
+      <label>Stock mínimo<input name="stock_minimo" type="number" min="0" value="1" required></label>
+      <label>Descripción técnica<textarea name="descripcion" maxlength="2000"></textarea></label><button class="pri solo-admin">Guardar ficha</button>
+    </form>
+    <h4>Vehículos compatibles</h4><div id="compat"></div>
+    <form id="ligar" class="solo-admin"><label>Agregar vehículo<select name="vid" required></select></label><button class="pri">Agregar</button></form>
+  </div>
+</section>
+<section id="t-vehiculos" hidden>
+  <form id="vehiculo" class="solo-admin">
+    <label>Marca<input name="marca" required maxlength="50"></label><label>Modelo<input name="modelo" required maxlength="60"></label>
+    <label>Año<input name="anio" type="number" min="1900" max="2100" required></label><label>Versión<input name="version" maxlength="60"></label>
+    <label>Motor (litros)<input name="motor_litros" maxlength="10" placeholder="2.4"></label><label>Cilindros<input name="cilindros" type="number" min="1" max="16"></label>
+    <label>Código de motor<input name="motor_codigo" maxlength="30"></label><label>Transmisión<select name="transmision"><option value="">—</option><option>Manual</option><option>Automática</option><option>CVT</option></select></label>
+    <label>Tracción<select name="traccion"><option value="">—</option><option>Delantera</option><option>Trasera</option><option>4x4</option></select></label>
+    <label>Combustible<select name="combustible"><option value="">—</option><option>Gasolina</option><option>Diésel</option><option>Híbrido</option><option>Eléctrico</option></select></label>
+    <button class="pri">Registrar vehículo</button>
+  </form>
+  <div class="tabla"><table><thead><tr><th>Marca</th><th>Modelo</th><th>Año</th><th>Motor</th><th>Transmisión</th><th></th></tr></thead><tbody id="vehiculos"></tbody></table></div>
+</section>
+</main><div id="aviso" role="status"></div>
+<script>
+const $ = s => document.querySelector(s), admin = document.body.dataset.admin === '1';
+let actual = null;
+if (!admin) { document.querySelectorAll('.solo-admin').forEach(e => e.hidden = true); document.querySelectorAll('#ficha input,#ficha select,#ficha textarea').forEach(e => e.disabled = true); }
+function avisar(t) { $('#aviso').textContent = t; setTimeout(() => $('#aviso').textContent = '', 3500); }
+async function api(url, method = 'GET', body) {
+  const r = await fetch('/api' + url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { avisar(typeof d.detail === 'string' ? d.detail : 'Revisa los datos capturados'); throw new Error(r.status); }
+  return d;
+}
+function boton(texto, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = fn; return b; }
+function fila(celdas) { const tr = document.createElement('tr'); celdas.forEach(c => { const td = document.createElement('td'); td.append(c ?? ''); tr.append(td); }); return tr; }
+const nombreAuto = v => `${v.marca} ${v.modelo} ${v.anio} ${v.motor_litros ? v.motor_litros + 'L' : ''}`;
+const pesos = n => '$' + n.toLocaleString('es-MX');
+async function cargarPiezas() {
+  const f = new FormData($('#buscar')), p = new URLSearchParams({ q: f.get('q') });
+  if (f.get('anio')) p.set('anio', f.get('anio'));
+  const lista = await api('/piezas?' + p);
+  $('#piezas').replaceChildren(...lista.map(x => fila([`#${x.id} ${x.nombre}`, x.ficha?.sku || 'Sin ficha', x.ubicacion, x.existencia, pesos(x.precio_compra), pesos(x.precio_venta), boton('Ver ficha', () => abrir(x))])));
+  if (!lista.length) $('#piezas').append(fila(['Sin resultados']));
+}
+async function abrir(x) {
+  actual = x.id; $('#detalle').hidden = false; $('#d-titulo').textContent = x.nombre; $('#ficha').reset();
+  for (const [k, v] of Object.entries(x.ficha || {})) { const c = $('#ficha').elements[k]; if (c) c.value = v ?? ''; }
+  await compatibles(); $('#detalle').scrollIntoView({ behavior: 'smooth' });
+}
+async function compatibles() {
+  const l = await api(`/piezas/${actual}/vehiculos`);
+  $('#compat').replaceChildren(...l.map(v => admin ? boton(nombreAuto(v) + ' ✕', async () => { await api(`/compatibilidad/${actual}/${v.id}`, 'DELETE'); await compatibles(); cargarPiezas(); }) : Object.assign(document.createElement('p'), { textContent: nombreAuto(v) })));
+  if (!l.length) $('#compat').textContent = 'Todavía no hay vehículos ligados.';
+}
+async function cargarVehiculos() {
+  const l = await api('/vehiculos');
+  $('#vehiculos').replaceChildren(...l.map(v => fila([v.marca, v.modelo, v.anio, v.motor_litros, v.transmision, admin ? boton('Eliminar', async e => { const b = e.target; if (b.textContent === 'Eliminar') { b.textContent = '¿Confirmar?'; return; } await api('/vehiculos/' + v.id, 'DELETE'); cargarVehiculos(); }) : ''])));
+  $('#ligar select').replaceChildren(...l.map(v => new Option(nombreAuto(v), v.id)));
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => document.querySelectorAll('nav button').forEach(o => { o.classList.toggle('on', o === b); $('#t-' + o.dataset.t).hidden = o !== b; }));
+$('#buscar').onsubmit = e => { e.preventDefault(); cargarPiezas(); };
+$('#ficha').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); await api(`/piezas/${actual}/ficha`, 'PUT', d); avisar('Ficha guardada'); cargarPiezas(); };
+$('#ligar').onsubmit = async e => { e.preventDefault(); await api(`/compatibilidad/${actual}/${new FormData(e.target).get('vid')}`, 'POST'); await compatibles(); cargarPiezas(); };
+$('#vehiculo').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); d.cilindros = d.cilindros || null; await api('/vehiculos', 'POST', d); e.target.reset(); avisar('Vehículo registrado'); cargarVehiculos(); };
+cargarPiezas(); cargarVehiculos();
+</script></body></html>
