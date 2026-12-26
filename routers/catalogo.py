@@ -224,7 +224,11 @@ def ajustar(pid: int, d: Ajuste, db: Session = DB, u=Depends(admin)):
 
 @router.get("/inventario/movimientos/{pid}")
 def movimientos(pid: int, db: Session = DB, u=Depends(lector)):
-    return [_dic(m) for m in db.query(Movimiento).filter_by(producto_id=pid).order_by(Movimiento.id.desc()).limit(200)]
+    H = models.HistorialVenta
+    filas = [(m.fecha, f"Ajuste {m.cantidad:+d}", m.motivo) for m in db.query(Movimiento).filter_by(producto_id=pid)]
+    filas += [(v.fecha_venta, "Venta", v.estado_venta.value.replace("_", " ")) for v in db.query(H).filter(H.producto_id == pid)]
+    filas.sort(key=lambda x: x[0].replace(tzinfo=None), reverse=True)
+    return [{"fecha": f.isoformat(), "tipo": t, "detalle": d} for f, t, d in filas[:100]]
 
 @router.get("/reportes/bajo-stock")
 def bajo_stock(db: Session = DB, u=Depends(lector)):
@@ -279,4 +283,14 @@ def reclamar(venta_id: int, d: Reclamo, db: Session = DB, u=Depends(lector)):
     if db.get(Garantia, venta_id): raise HTTPException(409, "Ya tiene un reclamo registrado")
     db.add(Garantia(venta_id=venta_id, usuario_id=u.id, motivo=d.motivo.strip()))
     utils.registrar_auditoria(db, u.id, "GARANTIA", f"Venta {venta_id}")
+    db.commit(); return {"ok": True}
+
+@router.get("/piezas/{pid}/equivalencias")
+def ver_equivalencias(pid: int, db: Session = DB, u=Depends(lector)):
+    ids = db.query(Equivalencia.equivalente_id).filter_by(producto_id=pid)
+    return [_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids))]
+
+@router.delete("/equivalencias/{a}/{b}")
+def quitar_equivalencia(a: int, b: int, db: Session = DB, u=Depends(admin)):
+    for x, y in ((a, b), (b, a)): db.query(Equivalencia).filter_by(producto_id=x, equivalente_id=y).delete()
     db.commit(); return {"ok": True}
