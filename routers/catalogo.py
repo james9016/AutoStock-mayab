@@ -356,3 +356,21 @@ def pendientes(db: Session = DB, u=Depends(reportes)):
     H = models.HistorialVenta
     q = db.query(H).filter(H.estado_venta == models.EstadoVentaEnum.Pendiente).order_by(H.id)
     return [{"id": v.id, "pieza": f"#{v.producto_id} {v.producto.nombre_refaccion}", "importe": float(v.precio_venta_publico)} for v in q]
+
+@router.get("/reportes/rotacion")
+def rotacion(dias: int = 30, db: Session = DB, u=Depends(reportes)):
+    """Rotación = vendidas / (vendidas + existencia actual)."""
+    H = models.HistorialVenta
+    desde = datetime.now(timezone.utc) - timedelta(days=min(max(dias, 1), 3650))
+    q = (db.query(P.id, P.nombre_refaccion, P.cantidad_disponible, func.count(H.id)).join(H, H.producto_id == P.id)
+         .filter(H.estado_venta == models.EstadoVentaEnum.Completada, H.fecha_venta >= desde)
+         .group_by(P.id, P.nombre_refaccion, P.cantidad_disponible))
+    filas = [{"id": i, "nombre": n, "vendidas": v, "existencia": e, "rotacion": round(100 * v / (v + e))} for i, n, e, v in q]
+    return sorted(filas, key=lambda x: (-x["rotacion"], -x["vendidas"]))[:20]
+
+@router.get("/reportes/vehiculos")
+def vehiculos_atendidos(db: Session = DB, u=Depends(reportes)):
+    R = models.RecepcionTaller
+    nombre = func.upper(func.trim(R.vehiculo))
+    q = db.query(nombre, func.count(R.id)).group_by(nombre).order_by(func.count(R.id).desc()).limit(20)
+    return [{"vehiculo": v, "recepciones": n} for v, n in q]
