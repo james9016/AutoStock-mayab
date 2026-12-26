@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import re
 import urllib.request
 import uuid
@@ -33,9 +34,16 @@ ESTADOS_ORDEN_VALIDOS = [
 ]
 
 
+def _base_publica(request: Request) -> str:
+    base = os.getenv("PUBLIC_BASE_URL", "").strip() or str(request.base_url)
+    if os.getenv("RENDER"):
+        base = base.replace("http://", "https://", 1)
+    return base.rstrip("/")
+
+
 def _generar_token_qr_unico(db: Session) -> str:
     while True:
-        candidato = f"ASM-{uuid.uuid4().hex[:6].upper()}"
+        candidato = f"ASM-{uuid.uuid4().hex[:16].upper()}"
         existe = (
             db.query(models.RecepcionTaller.id)
             .filter(models.RecepcionTaller.token_qr == candidato)
@@ -190,7 +198,7 @@ def generar_qr_imagen(
     if not rec:
         raise HTTPException(status_code=404, detail="Orden no encontrada")
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _base_publica(request)
     url_orden = f"{base_url}/orden/{rec.token_qr}"
     img = qrcode.make(url_orden)
     buf = io.BytesIO()
@@ -221,7 +229,7 @@ def generar_pdf_recepcion(
         nombre_negocio = perfil.nombre_taller
         subtitulo_negocio = f"{perfil.colonia_region} • {perfil.especialidad} • Tel: {u.telefono_celular or 'N/D'}"
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _base_publica(request)
     url_orden = f"{base_url}/orden/{rec.token_qr}"
     qr_img = qrcode.make(url_orden)
     qr_buf = io.BytesIO()
@@ -580,7 +588,7 @@ def vista_publica_orden_qr(
                 "nombre": perfil_taller.nombre_taller if perfil_taller else (taller_user.nombre if taller_user else "Taller Asociado"),
                 "zona": perfil_taller.colonia_region if perfil_taller else "Cancún, Q. Roo",
                 "especialidad": perfil_taller.especialidad if perfil_taller else "Servicio Automotriz",
-                "telefono": taller_user.telefono_celular if taller_user else "",
+                "telefono": utils.normalizar_telefono_mx(taller_user.telefono_celular) if taller_user else "",
                 "logo": perfil_taller.logo_taller if perfil_taller else "",
             },
             "historial_placas": historial_placas,
