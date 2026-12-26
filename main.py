@@ -30,12 +30,13 @@ import database
 import models
 import security
 import utils
-from routers import analitica_caja, taller_suite
+from routers import analitica_caja, taller_suite, catalogo
 
 app = FastAPI(title="AutoStock Mayab")
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.include_router(taller_suite.router)
 app.include_router(analitica_caja.router)
+app.include_router(catalogo.router)
 
 TZ_CANCUN = ZoneInfo("America/Cancun")
 WHATSAPP_MOSTRADOR = re.sub(r"\D", "", os.getenv("WHATSAPP_MOSTRADOR", "529980000000"))
@@ -468,7 +469,7 @@ def vista_mostrador(
             precio_final = tarifa_taller
             tiene_descuento_taller = True
         elif es_vendedor:
-            precio_final = tarifa_afiliado
+            precio_final = costo_dueno
             tiene_descuento_taller = True
 
         f_ing = a_utc_aware(prod.fecha_ingreso)
@@ -1477,19 +1478,13 @@ def procesar_venta_producto(
     costo_dueno = a_decimal(prod.precio_real)
     ganancia = max(Decimal("0.00"), precio_pub - costo_dueno)
 
-    if tipo_cliente == "Taller":
+    if not es_admin_v:
+        precio_final = costo_dueno
+    elif tipo_cliente == "Taller":
         precio_final = (
             a_decimal(prod.precio_taller)
             if prod.precio_taller is not None
             else (precio_pub - (ganancia * Decimal("0.15"))).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP
-            )
-        )
-    elif not es_admin_v:
-        precio_final = (
-            a_decimal(prod.precio_afiliado)
-            if prod.precio_afiliado is not None
-            else (costo_dueno + (ganancia * Decimal("0.35"))).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
         )
