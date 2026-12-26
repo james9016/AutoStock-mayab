@@ -37,6 +37,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.include_router(taller_suite.router)
 app.include_router(analitica_caja.router)
 app.include_router(catalogo.router)
+app.include_router(catalogo.paginas)
 
 TZ_CANCUN = ZoneInfo("America/Cancun")
 WHATSAPP_MOSTRADOR = re.sub(r"\D", "", os.getenv("WHATSAPP_MOSTRADOR", "529980000000"))
