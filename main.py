@@ -637,7 +637,8 @@ def vista_mostrador(
                 .options(selectinload(models.HistorialVenta.producto))
                 .filter(
                     models.HistorialVenta.liquidado_al_dueno == False,
-                    models.HistorialVenta.estado_venta == models.EstadoVentaEnum.Completada,
+                    models.HistorialVenta.saldo_por_cobrar != 0,
+                    models.HistorialVenta.estado_venta.in_([models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]),
                 )
                 .all()
             )
@@ -2581,4 +2582,3 @@ def analytics_registrar_busqueda(
     )
     db.commit()
     return JSONResponse({"ok": True})
-           
