@@ -100,7 +100,7 @@ def validar_licencia_suite(u: models.Usuario | None) -> bool:
     rol_val = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
     if rol_val == "Administrador":
         return True
-    if u.plan_membresia == "ilimitado":
+    if u.plan_membresia in ("vitalicio", "ilimitado"):
         return True
     if u.plan_membresia and u.plan_membresia != "gratuito" and u.membresia_hasta:
         return a_utc_aware(u.membresia_hasta) >= ahora_utc()
