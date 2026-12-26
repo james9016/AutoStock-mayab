@@ -16,10 +16,10 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 #aviso{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:.7rem 1.1rem;border-radius:2rem}
 #aviso:empty{display:none}[hidden]{display:none!important}
 </style></head>
-<body data-admin="{{ 1 if es_admin else 0 }}">
+<body data-admin="{{ 1 if es_admin else 0 }}" data-rol="{{ rol }}">
 <header><strong>AutoStock Mayab · Catálogo técnico</strong><a href="/mostrador">← Volver al mostrador</a></header>
 <main>
-<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button><button data-t="garantias">Garantías</button></nav>
+<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button><button data-t="garantias" data-roles="Administrador Vendedor">Garantías</button><button data-t="alta" data-roles="Administrador Almacen">Alta de pieza</button><button data-t="ventas" data-roles="Administrador Supervisor">Ventas por confirmar</button></nav>
 <section id="t-piezas">
   <form id="buscar"><label>Pieza, número de parte, SKU, vehículo o motor<input name="q" placeholder="Ej. balata versa 2.4"></label><label>Año<input name="anio" type="number" min="1900" max="2100"></label><button class="pri">Buscar</button></form>
   <div class="tabla"><table><thead><tr><th>Pieza</th><th>SKU</th><th>Ubicación</th><th>Existencia</th><th>Precio real</th><th>Precio venta</th><th></th></tr></thead><tbody id="piezas"></tbody></table></div>
@@ -37,7 +37,8 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
     <h4>Equivalencias y alternativas</h4><div id="equiv"></div>
     <form id="f-equiv" class="solo-admin"><label>Número de la pieza equivalente (#)<input name="otra" type="number" min="1" required></label><button class="pri">Ligar equivalente</button></form>
     <h4>Inventario</h4><p id="existencia"></p>
-    <form id="ajuste" class="solo-admin"><label>Cantidad (+ entra, − sale)<input name="cantidad" type="number" required></label><label>Motivo<input name="motivo" minlength="3" maxlength="200" required></label><button class="pri">Registrar ajuste</button></form>
+    <form id="f-ubic" data-roles="Administrador Almacen"><label>Nueva ubicación<input name="ubicacion" required maxlength="50"></label><button class="pri">Cambiar ubicación</button></form>
+    <form id="ajuste" data-roles="Administrador Almacen"><label>Cantidad (+ entra, − sale)<input name="cantidad" type="number" required></label><label>Motivo<input name="motivo" minlength="3" maxlength="200" required></label><button class="pri">Registrar ajuste</button></form>
     <div class="tabla" id="movs"></div>
   </div>
 </section>
@@ -55,7 +56,7 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 </section>
 <section id="t-reportes" hidden>
   <h3>Piezas con bajo stock</h3><div class="tabla" id="r-bajo"></div>
-  <div class="solo-admin">
+  <div data-roles="Administrador Supervisor">
     <h3>Más vendidas</h3><label style="max-width:13rem">Periodo<select id="dias"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="365">1 año</option></select></label><div class="tabla" id="r-top"></div>
     <h3>Proveedores más usados</h3><div class="tabla" id="r-prov"></div>
   </div>
@@ -65,10 +66,22 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
   <label>Motivo del reclamo<input id="g-motivo" maxlength="300" placeholder="Escríbelo y pulsa Registrar en la venta"></label>
   <div class="tabla" id="r-gar"></div>
 </section>
+<section id="t-alta" hidden><form id="f-alta">
+  <label>Nombre<input name="nombre" required minlength="2" maxlength="100"></label>
+  <label>Categoría<select name="categoria"></select></label>
+  <label>Marca del auto<input name="marca" required maxlength="50"></label><label>Modelo<input name="modelo" required maxlength="50"></label>
+  <label>Año o rango<input name="ano" required minlength="2" maxlength="20"></label><label>Ubicación<input name="ubicacion" required maxlength="50"></label>
+  <label>Cantidad<input name="cantidad" type="number" min="1" value="1" required></label><label>Dueño<select name="dueno_id" required></select></label>
+  <label>Precio real<input name="precio_real" type="number" min="0" step="0.01" required></label><label>Precio de venta<input name="precio_sugerido" type="number" min="0.01" step="0.01" required></label>
+  <button class="pri">Registrar pieza</button></form></section>
+<section id="t-ventas" hidden><div class="tabla" id="r-pend"></div></section>
 </main><div id="aviso" role="status"></div>
 <script>
 const $ = s => document.querySelector(s), admin = document.body.dataset.admin === '1';
 let actual = null;
+const rol = document.body.dataset.rol, sinPrecios = rol === 'Almacen' || rol === 'Supervisor';
+document.querySelectorAll('[data-roles]').forEach(e => { if (!e.dataset.roles.split(' ').includes(rol)) e.hidden = true; });
+if (sinPrecios) document.querySelectorAll('#t-piezas th').forEach(e => { if (e.textContent.startsWith('Precio')) e.hidden = true; });
 if (!admin) { document.querySelectorAll('.solo-admin').forEach(e => e.hidden = true); document.querySelectorAll('#ficha input,#ficha select,#ficha textarea').forEach(e => e.disabled = true); }
 function avisar(t) { $('#aviso').textContent = t; setTimeout(() => $('#aviso').textContent = '', 3500); }
 async function api(url, method = 'GET', body) {
@@ -85,7 +98,7 @@ async function cargarPiezas() {
   const f = new FormData($('#buscar')), p = new URLSearchParams({ q: f.get('q') });
   if (f.get('anio')) p.set('anio', f.get('anio'));
   const lista = await api('/piezas?' + p);
-  $('#piezas').replaceChildren(...lista.map(x => fila([`#${x.id} ${x.nombre}`, x.ficha?.sku || 'Sin ficha', x.ubicacion, x.existencia, pesos(x.precio_compra), pesos(x.precio_venta), boton('Ver ficha', () => abrir(x))])));
+  $('#piezas').replaceChildren(...lista.map(x => fila([`#${x.id} ${x.nombre}`, x.ficha?.sku || 'Sin ficha', x.ubicacion, x.existencia, ...(sinPrecios ? [] : [pesos(x.precio_compra), pesos(x.precio_venta)]), boton('Ver ficha', () => abrir(x))])));
   if (!lista.length) $('#piezas').append(fila(['Sin resultados']));
 }
 async function abrir(x) {
@@ -117,7 +130,7 @@ function tabla(id, titulos, filas) {
 async function cargarReportes() {
   const bajo = await api('/reportes/bajo-stock');
   tabla('#r-bajo', ['Pieza', 'Ubicación', 'Existencia', 'Mínimo'], bajo.map(x => [`#${x.id} ${x.nombre}`, x.ubicacion, x.existencia, x.ficha?.stock_minimo ?? 1]));
-  if (!admin) return;
+  if (rol !== 'Administrador' && rol !== 'Supervisor') return;
   const [top, prov] = await Promise.all([api('/reportes/mas-vendidas?dias=' + $('#dias').value), api('/reportes/proveedores')]);
   tabla('#r-top', ['Pieza', 'Unidades', 'Importe'], top.map(x => [`#${x.id} ${x.nombre}`, x.unidades, pesos(x.importe)]));
   tabla('#r-prov', ['Proveedor', 'Piezas'], prov.map(x => [x.proveedor, x.piezas]));
@@ -147,5 +160,19 @@ async function historial() {
 }
 $('#f-equiv').onsubmit = async e => { e.preventDefault(); await api(`/equivalencias/${actual}/${new FormData(e.target).get('otra')}`, 'POST'); e.target.reset(); equivalentes(); };
 $('#ajuste').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(`/inventario/${actual}/ajuste`, 'POST', d); $('#existencia').textContent = 'Existencia actual: ' + r.existencia; e.target.reset(); avisar('Ajuste registrado'); historial(); cargarPiezas(); };
+const CATEGORIAS = {{ categorias|tojson }};
+$('#f-alta select[name=categoria]').replaceChildren(...CATEGORIAS.map(c => new Option(c)));
+async function cargarDuenos() { const l = await api('/duenos'); $('#f-alta select[name=dueno_id]').replaceChildren(...l.map(d => new Option(d.nombre, d.id))); }
+$('#f-alta').onsubmit = async e => { e.preventDefault(); const r = await api('/piezas', 'POST', Object.fromEntries(new FormData(e.target))); e.target.reset(); avisar('Pieza #' + r.id + ' registrada'); cargarPiezas(); };
+$('#f-ubic').onsubmit = async e => { e.preventDefault(); await api(`/piezas/${actual}/ubicacion`, 'PUT', Object.fromEntries(new FormData(e.target))); e.target.reset(); avisar('Ubicación actualizada'); historial(); cargarPiezas(); };
+async function cargarPendientes() {
+  const l = await api('/ventas/pendientes');
+  const accion = (texto, tipo, id) => boton(texto, async () => {
+    const r = await fetch(`/ventas/${tipo}/${id}`, { method: 'POST' });
+    avisar(r.ok ? 'Listo' : 'No se pudo completar'); cargarPendientes(); });
+  tabla('#r-pend', ['Venta', 'Pieza', 'Importe', '', ''], l.map(x => [x.id, x.pieza, pesos(x.importe), accion('Confirmar', 'confirmar', x.id), accion('Rechazar', 'rechazar', x.id)]));
+}
+$('nav [data-t=ventas]').addEventListener('click', cargarPendientes);
+if (rol === 'Administrador' || rol === 'Almacen') cargarDuenos();
 cargarPiezas(); cargarVehiculos();
 </script></body></html>
