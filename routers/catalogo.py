@@ -56,6 +56,18 @@ class Movimiento(database.Base):
     motivo = Column(String(200), nullable=False)
     fecha = Column(DateTime(timezone=True), server_default=func.now())
 
+GARANTIA_DIAS = {models.CategoriaEnum.electrica: 30}
+
+class Garantia(database.Base):
+    __tablename__ = "cat_garantias"
+    venta_id = Column(Integer, _fk("historial_ventas"), primary_key=True)
+    usuario_id = Column(Integer)
+    motivo = Column(String(300), nullable=False)
+    fecha = Column(DateTime(timezone=True), server_default=func.now())
+
+class Reclamo(BaseModel):
+    motivo: str = Field(min_length=3, max_length=300)
+
 class VehiculoIn(BaseModel):
     marca: str = Field(min_length=1, max_length=50)
     modelo: str = Field(min_length=1, max_length=60)
@@ -237,3 +249,34 @@ def proveedores(db: Session = DB, u=Depends(admin)):
 @router.get("/piezas/{pid}/vehiculos")
 def vehiculos_de_pieza(pid: int, db: Session = DB, u=Depends(lector)):
     return [_dic(v) for v in db.query(V).join(C, C.vehiculo_id == V.id).filter(C.producto_id == pid).order_by(V.anio)]
+
+def _vence(venta):
+    dias = GARANTIA_DIAS.get(venta.producto.categoria)
+    if not dias: return None
+    f = venta.fecha_venta
+    return (f if f.tzinfo else f.replace(tzinfo=timezone.utc)) + timedelta(days=dias)
+
+@router.get("/garantias")
+def garantias(db: Session = DB, u=Depends(lector)):
+    H = models.HistorialVenta
+    q = db.query(H).join(P, P.id == H.producto_id).filter(
+        P.categoria.in_(list(GARANTIA_DIAS)), H.estado_venta == models.EstadoVentaEnum.Completada)
+    if u.rol != models.RolEnum.Administrador: q = q.filter(H.vendedor_id == u.id)
+    salida, ahora = [], datetime.now(timezone.utc)
+    for v in q.order_by(H.id.desc()).limit(200):
+        g = db.get(Garantia, v.id)
+        salida.append({"venta_id": v.id, "pieza": f"#{v.producto_id} {v.producto.nombre_refaccion}",
+                       "vence": _vence(v).isoformat(), "vigente": ahora <= _vence(v), "reclamo": g.motivo if g else None})
+    return salida
+
+@router.post("/garantias/{venta_id}", status_code=201)
+def reclamar(venta_id: int, d: Reclamo, db: Session = DB, u=Depends(lector)):
+    v = db.get(models.HistorialVenta, venta_id)
+    if not v or (u.rol != models.RolEnum.Administrador and v.vendedor_id != u.id): raise HTTPException(404, "Venta no encontrada")
+    vence = _vence(v)
+    if v.estado_venta != models.EstadoVentaEnum.Completada or not vence: raise HTTPException(422, "Esta venta no tiene garantía")
+    if datetime.now(timezone.utc) > vence: raise HTTPException(422, "La garantía ya venció")
+    if db.get(Garantia, venta_id): raise HTTPException(409, "Ya tiene un reclamo registrado")
+    db.add(Garantia(venta_id=venta_id, usuario_id=u.id, motivo=d.motivo.strip()))
+    utils.registrar_auditoria(db, u.id, "GARANTIA", f"Venta {venta_id}")
+    db.commit(); return {"ok": True}
