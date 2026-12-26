@@ -356,6 +356,12 @@ def generar_pdf_cotizacion(
     if not utils.validar_licencia_suite(u):
         raise HTTPException(status_code=403, detail="Requiere licencia Suite Taller activa")
 
+    try:
+        for it in payload.get("items", []):
+            float(it.get("cantidad", 1)), float(it.get("precio_unitario", 0))
+    except (AttributeError, TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="Revisa las cantidades y precios de la cotización")
+
     cliente = str(payload.get("cliente", "Cliente Mostrador")).strip()[:100]
     telefono = str(payload.get("telefono", "")).strip()[:30]
     vehiculo = str(payload.get("vehiculo", "Vehículo en Diagnóstico")).strip()[:100]
