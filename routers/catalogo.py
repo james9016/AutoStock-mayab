@@ -1,7 +1,9 @@
 """Catálogo técnico: vehículos, ficha de pieza con SKU, compatibilidad, inventario y reportes."""
 import re
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func, or_
 from sqlalchemy.orm import Session
@@ -90,6 +92,14 @@ def admin(u=Depends(lector)):
 
 router = APIRouter(prefix="/api", tags=["catalogo"])
 DB = Depends(database.get_db)
+paginas = APIRouter()
+templates = Jinja2Templates(directory="templates")
+
+@paginas.get("/catalogo")
+def pantalla(request: Request, u=Depends(security.obtener_usuario_actual)):
+    if not u or u.rol not in (models.RolEnum.Administrador, models.RolEnum.Vendedor):
+        return RedirectResponse("/mostrador", status_code=303)
+    return templates.TemplateResponse(request=request, name="catalogo.html", context={"es_admin": u.rol == models.RolEnum.Administrador})
 P, F, V, C = models.Producto, FichaPieza, Vehiculo, Compatibilidad
 
 def _o404(db, modelo, id):
@@ -223,3 +233,7 @@ def mas_vendidas(dias: int = 30, db: Session = DB, u=Depends(admin)):
 def proveedores(db: Session = DB, u=Depends(admin)):
     q = db.query(F.proveedor, func.count()).filter(F.proveedor != "").group_by(F.proveedor).order_by(func.count().desc())
     return [{"proveedor": p, "piezas": n} for p, n in q]
+
+@router.get("/piezas/{pid}/vehiculos")
+def vehiculos_de_pieza(pid: int, db: Session = DB, u=Depends(lector)):
+    return [_dic(v) for v in db.query(V).join(C, C.vehiculo_id == V.id).filter(C.producto_id == pid).order_by(V.anio)]
