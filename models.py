@@ -26,6 +26,8 @@ class RolEnum(str, enum.Enum):
     Vendedor = "Vendedor"
     Mecanico = "Mecanico"
     Publico_General = "Publico_General"
+    Almacen = "Almacen"
+    Supervisor = "Supervisor"
 
 
 class CategoriaEnum(str, enum.Enum):
