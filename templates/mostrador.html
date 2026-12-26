@@ -316,7 +316,7 @@
             </div>
 
             {% if usuario %}
-                {% if es_operador %}<a href="/catalogo" class="mt-4 block text-center bg-blue-600 text-white font-extrabold py-3 rounded-xl text-xs uppercase shadow">Catálogo técnico y reportes</a>{% endif %}
+                {% if es_operador or (usuario and usuario.rol.value in ['Almacen', 'Supervisor']) %}<a href="/catalogo" class="mt-4 block text-center bg-blue-600 text-white font-extrabold py-3 rounded-xl text-xs uppercase shadow">Catálogo técnico y reportes</a>{% endif %}
                 <a href="/auth/logout" onclick="iniciarCargaGlobal()" class="mt-4 block text-center bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 rounded-xl text-xs uppercase shadow">
                     <i data-lucide="log-out" class="w-4 h-4 inline mr-1.5"></i> Cerrar Sesión
                 </a>
@@ -1131,6 +1131,8 @@
                                             <option value="Mecanico">Mecánico / Taller (-15% Ganancia)</option>
                                             <option value="Vendedor">Socio Afiliado</option>
                                             <option value="Administrador">Administrador</option>
+                                            <option value="Almacen">Almacén</option>
+                                            <option value="Supervisor">Supervisor</option>
                                             <option value="Publico_General">Público General</option>
                                         </select>
                                         <button type="submit" class="text-xs bg-blue-600 text-white font-extrabold px-3 py-2 rounded-lg uppercase">Asignar</button>
@@ -1180,6 +1182,8 @@
                                     <option value="Mecanico" {{ 'selected' if u_rol == 'Mecanico' else '' }}>Mecánico / Taller</option>
                                     <option value="Vendedor" {{ 'selected' if u_rol == 'Vendedor' else '' }}>Socio Afiliado</option>
                                     <option value="Administrador" {{ 'selected' if u_rol == 'Administrador' else '' }}>Administrador</option>
+                                    <option value="Almacen" {{ 'selected' if u_rol == 'Almacen' else '' }}>Almacén</option>
+                                    <option value="Supervisor" {{ 'selected' if u_rol == 'Supervisor' else '' }}>Supervisor</option>
                                 </select>
                                 <button type="submit" class="text-[11px] bg-slate-900 hover:bg-slate-800 text-orange-400 font-extrabold px-3 py-1.5 rounded-lg uppercase">Rol</button>
                             </form>
