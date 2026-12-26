@@ -442,7 +442,7 @@ def generar_pdf_liquidacion_socio(
             models.Producto.dueno_id == socio.id,
             models.HistorialVenta.liquidado_al_dueno.is_(False),
             models.HistorialVenta.saldo_por_cobrar != Decimal("0.00"),
-            models.HistorialVenta.estado_venta.in_([models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]),
+            models.HistorialVenta.estado_venta.in_([models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta, models.EstadoVentaEnum.Devuelta]),
         )
         .order_by(models.HistorialVenta.id.asc())
         .all()
