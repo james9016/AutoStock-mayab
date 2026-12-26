@@ -34,6 +34,11 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
     </form>
     <h4>Vehículos compatibles</h4><div id="compat"></div>
     <form id="ligar" class="solo-admin"><label>Agregar vehículo<select name="vid" required></select></label><button class="pri">Agregar</button></form>
+    <h4>Equivalencias y alternativas</h4><div id="equiv"></div>
+    <form id="f-equiv" class="solo-admin"><label>Número de la pieza equivalente (#)<input name="otra" type="number" min="1" required></label><button class="pri">Ligar equivalente</button></form>
+    <h4>Inventario</h4><p id="existencia"></p>
+    <form id="ajuste" class="solo-admin"><label>Cantidad (+ entra, − sale)<input name="cantidad" type="number" required></label><label>Motivo<input name="motivo" minlength="3" maxlength="200" required></label><button class="pri">Registrar ajuste</button></form>
+    <div class="tabla" id="movs"></div>
   </div>
 </section>
 <section id="t-vehiculos" hidden>
@@ -86,7 +91,7 @@ async function cargarPiezas() {
 async function abrir(x) {
   actual = x.id; $('#detalle').hidden = false; $('#d-titulo').textContent = x.nombre; $('#ficha').reset();
   for (const [k, v] of Object.entries(x.ficha || {})) { const c = $('#ficha').elements[k]; if (c) c.value = v ?? ''; }
-  await compatibles(); $('#detalle').scrollIntoView({ behavior: 'smooth' });
+  $('#existencia').textContent = 'Existencia actual: ' + x.existencia; await Promise.all([compatibles(), equivalentes(), historial()]); $('#detalle').scrollIntoView({ behavior: 'smooth' });
 }
 async function compatibles() {
   const l = await api(`/piezas/${actual}/vehiculos`);
@@ -128,5 +133,19 @@ async function cargarGarantias() {
       await api('/garantias/' + x.venta_id, 'POST', { motivo }); $('#g-motivo').value = ''; avisar('Reclamo registrado'); cargarGarantias(); })]));
 }
 $('nav [data-t=garantias]').addEventListener('click', cargarGarantias);
+async function equivalentes() {
+  const id = actual, l = await api(`/piezas/${id}/equivalencias`);
+  $('#equiv').replaceChildren(...l.map(p => {
+    const texto = `#${p.id} ${p.nombre} · ${p.existencia > 0 ? p.existencia + ' disponibles · ' + p.ubicacion : 'agotada'}`;
+    return admin ? boton(texto + ' ✕', async () => { await api(`/equivalencias/${id}/${p.id}`, 'DELETE'); equivalentes(); }) : Object.assign(document.createElement('p'), { textContent: texto });
+  }));
+  if (!l.length) $('#equiv').textContent = 'Sin equivalencias registradas.';
+}
+async function historial() {
+  const l = await api('/inventario/movimientos/' + actual);
+  tabla('#movs', ['Fecha', 'Movimiento', 'Detalle'], l.map(m => [new Date(m.fecha).toLocaleString('es-MX'), m.tipo, m.detalle]));
+}
+$('#f-equiv').onsubmit = async e => { e.preventDefault(); await api(`/equivalencias/${actual}/${new FormData(e.target).get('otra')}`, 'POST'); e.target.reset(); equivalentes(); };
+$('#ajuste').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(`/inventario/${actual}/ajuste`, 'POST', d); $('#existencia').textContent = 'Existencia actual: ' + r.existencia; e.target.reset(); avisar('Ajuste registrado'); historial(); cargarPiezas(); };
 cargarPiezas(); cargarVehiculos();
 </script></body></html>
