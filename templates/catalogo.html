@@ -19,7 +19,7 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 <body data-admin="{{ 1 if es_admin else 0 }}">
 <header><strong>AutoStock Mayab · Catálogo técnico</strong><a href="/mostrador">← Volver al mostrador</a></header>
 <main>
-<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button></nav>
+<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button></nav>
 <section id="t-piezas">
   <form id="buscar"><label>Pieza, número de parte, SKU, vehículo o motor<input name="q" placeholder="Ej. balata versa 2.4"></label><label>Año<input name="anio" type="number" min="1900" max="2100"></label><button class="pri">Buscar</button></form>
   <div class="tabla"><table><thead><tr><th>Pieza</th><th>SKU</th><th>Ubicación</th><th>Existencia</th><th>Precio real</th><th>Precio venta</th><th></th></tr></thead><tbody id="piezas"></tbody></table></div>
@@ -47,6 +47,13 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
     <button class="pri">Registrar vehículo</button>
   </form>
   <div class="tabla"><table><thead><tr><th>Marca</th><th>Modelo</th><th>Año</th><th>Motor</th><th>Transmisión</th><th></th></tr></thead><tbody id="vehiculos"></tbody></table></div>
+</section>
+<section id="t-reportes" hidden>
+  <h3>Piezas con bajo stock</h3><div class="tabla" id="r-bajo"></div>
+  <div class="solo-admin">
+    <h3>Más vendidas</h3><label style="max-width:13rem">Periodo<select id="dias"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="365">1 año</option></select></label><div class="tabla" id="r-top"></div>
+    <h3>Proveedores más usados</h3><div class="tabla" id="r-prov"></div>
+  </div>
 </section>
 </main><div id="aviso" role="status"></div>
 <script>
@@ -91,5 +98,21 @@ $('#buscar').onsubmit = e => { e.preventDefault(); cargarPiezas(); };
 $('#ficha').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); await api(`/piezas/${actual}/ficha`, 'PUT', d); avisar('Ficha guardada'); cargarPiezas(); };
 $('#ligar').onsubmit = async e => { e.preventDefault(); await api(`/compatibilidad/${actual}/${new FormData(e.target).get('vid')}`, 'POST'); await compatibles(); cargarPiezas(); };
 $('#vehiculo').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); d.cilindros = d.cilindros || null; await api('/vehiculos', 'POST', d); e.target.reset(); avisar('Vehículo registrado'); cargarVehiculos(); };
+function tabla(id, titulos, filas) {
+  const t = document.createElement('table'), h = t.createTHead().insertRow(), b = t.createTBody();
+  titulos.forEach(x => h.append(Object.assign(document.createElement('th'), { textContent: x })));
+  b.append(...filas.map(fila)); if (!filas.length) b.append(fila(['Sin datos todavía']));
+  $(id).replaceChildren(t);
+}
+async function cargarReportes() {
+  const bajo = await api('/reportes/bajo-stock');
+  tabla('#r-bajo', ['Pieza', 'Ubicación', 'Existencia', 'Mínimo'], bajo.map(x => [`#${x.id} ${x.nombre}`, x.ubicacion, x.existencia, x.ficha?.stock_minimo ?? 1]));
+  if (!admin) return;
+  const [top, prov] = await Promise.all([api('/reportes/mas-vendidas?dias=' + $('#dias').value), api('/reportes/proveedores')]);
+  tabla('#r-top', ['Pieza', 'Unidades', 'Importe'], top.map(x => [`#${x.id} ${x.nombre}`, x.unidades, pesos(x.importe)]));
+  tabla('#r-prov', ['Proveedor', 'Piezas'], prov.map(x => [x.proveedor, x.piezas]));
+}
+$('#dias').onchange = cargarReportes;
+$('nav [data-t=reportes]').addEventListener('click', cargarReportes);
 cargarPiezas(); cargarVehiculos();
 </script></body></html>
