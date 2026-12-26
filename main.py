@@ -60,7 +60,13 @@ app.add_exception_handler(InvalidOperation, _dato_invalido)
 
 @app.on_event("startup")
 def _asegurar_estados_venta():
-    """Bases antiguas pueden no tener estos valores en el tipo enum de PostgreSQL."""
+    """Bases antiguas pueden no tener estos valores en los tipos enum de PostgreSQL."""
+    for valor in ("Almacen", "Supervisor"):
+        try:
+            with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
+                con.execute(text(f"ALTER TYPE rolenum ADD VALUE IF NOT EXISTS '{valor}'"))
+        except Exception as exc:
+            print(f"[AVISO] No se pudo verificar el rol {valor}: {exc}")
     for valor in ("Devuelta", "Cancelada"):
         try:
             with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
@@ -1068,7 +1074,7 @@ def aprobar_usuario(
             url="/mostrador?tab=afiliados&error=Usuario+no+encontrado",
             status_code=status.HTTP_303_SEE_OTHER,
         )
-    if nuevo_rol in ["Vendedor", "Mecanico", "Administrador", "Publico_General"]:
+    if nuevo_rol in ["Vendedor", "Mecanico", "Administrador", "Publico_General", "Almacen", "Supervisor"]:
         user_target.rol = getattr(models.RolEnum, nuevo_rol)
     db.query(models.BitacoraAuditoria).filter(
         models.BitacoraAuditoria.usuario_id == user_target.id,
@@ -1570,7 +1576,7 @@ def procesar_venta_producto(
 def confirmar_venta_pendiente(
     venta_id: int,
     db: Session = Depends(database.get_db),
-    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador", "Supervisor"])),
 ):
     venta = (
         db.query(models.HistorialVenta)
@@ -1601,7 +1607,7 @@ def confirmar_venta_pendiente(
 def rechazar_venta_pendiente(
     venta_id: int,
     db: Session = Depends(database.get_db),
-    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador", "Supervisor"])),
 ):
     venta = (
         db.query(models.HistorialVenta)
