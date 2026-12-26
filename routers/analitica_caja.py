@@ -384,10 +384,10 @@ def exportar_analytics_pdf(
     elementos.append(t_est)
 
     doc.build(elementos)
-    buffer.seek(0)
+    buf.seek(0)
     rango_safe = utils.sanitizar_filename(rango, "30d")
     return StreamingResponse(
-        buffer,
+        buf,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="Reporte_BI_AutoStock_{rango_safe}.pdf"'},
     )
@@ -442,6 +442,7 @@ def generar_pdf_liquidacion_socio(
             models.Producto.dueno_id == socio.id,
             models.HistorialVenta.liquidado_al_dueno.is_(False),
             models.HistorialVenta.saldo_por_cobrar != Decimal("0.00"),
+            models.HistorialVenta.estado_venta.in_([models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta]),
         )
         .order_by(models.HistorialVenta.id.asc())
         .all()
