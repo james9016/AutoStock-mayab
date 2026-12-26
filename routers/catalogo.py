@@ -93,10 +93,28 @@ class Ajuste(BaseModel):
     cantidad: int = Field(ge=-10000, le=10000)
     motivo: str = Field(min_length=3, max_length=200)
 
+PERSONAL = ("Administrador", "Vendedor", "Almacen", "Supervisor")
+
 def lector(u=Depends(security.obtener_usuario_actual)):
     if not u: raise HTTPException(401, "Inicia sesión")
-    if u.rol not in (models.RolEnum.Administrador, models.RolEnum.Vendedor): raise HTTPException(403, "Sin permiso")
+    if u.rol.value not in PERSONAL: raise HTTPException(403, "Sin permiso")
     return u
+
+def _solo(*roles):
+    def dep(u=Depends(lector)):
+        if u.rol.value not in roles: raise HTTPException(403, "Sin permiso")
+        return u
+    return dep
+
+inventario = _solo("Administrador", "Almacen")
+reportes = _solo("Administrador", "Supervisor")
+comercial = _solo("Administrador", "Vendedor")
+
+def _visible(piezas, u):
+    """Almacén y Supervisor no ven precios en el catálogo."""
+    if u.rol.value in ("Almacen", "Supervisor"):
+        for p in piezas: p.pop("precio_compra"), p.pop("precio_venta")
+    return piezas
 
 def admin(u=Depends(lector)):
     if u.rol != models.RolEnum.Administrador: raise HTTPException(403, "Solo administrador")
@@ -109,9 +127,10 @@ templates = Jinja2Templates(directory="templates")
 
 @paginas.get("/catalogo")
 def pantalla(request: Request, u=Depends(security.obtener_usuario_actual)):
-    if not u or u.rol not in (models.RolEnum.Administrador, models.RolEnum.Vendedor):
+    if not u or u.rol.value not in PERSONAL:
         return RedirectResponse("/mostrador", status_code=303)
-    return templates.TemplateResponse(request=request, name="catalogo.html", context={"es_admin": u.rol == models.RolEnum.Administrador})
+    return templates.TemplateResponse(request=request, name="catalogo.html", context={"es_admin": u.rol == models.RolEnum.Administrador, "rol": u.rol.value,
+        "categorias": [c.value for c in models.CategoriaEnum]})
 P, F, V, C = models.Producto, FichaPieza, Vehiculo, Compatibilidad
 
 def _o404(db, modelo, id):
@@ -180,7 +199,7 @@ def buscar(q: str = "", categoria: str = "", anio: int | None = None, pagina: in
         sel = sel.filter(or_(*[col.ilike(like) for col in (P.nombre_refaccion, P.marca, P.modelo, F.sku, F.numero_parte, F.marca_pieza, V.marca, V.modelo, V.motor_litros, V.motor_codigo)]))
     if categoria: sel = sel.filter(P.categoria.in_([c for c in models.CategoriaEnum if categoria.lower() in c.value.lower()]))
     if anio: sel = sel.filter(V.anio == anio)
-    return [_pieza(db, p) for p in sel.distinct().order_by(P.id).offset((max(pagina, 1) - 1) * 50).limit(50)]
+    return _visible([_pieza(db, p) for p in sel.distinct().order_by(P.id).offset((max(pagina, 1) - 1) * 50).limit(50)], u)
 
 @router.put("/piezas/{pid}/ficha")
 def guardar_ficha(pid: int, d: FichaIn, db: Session = DB, u=Depends(admin)):
@@ -211,10 +230,10 @@ def equivaler(a: int, b: int, db: Session = DB, u=Depends(admin)):
 def alternativas(pid: int, db: Session = DB, u=Depends(lector)):
     _o404(db, P, pid)
     ids = db.query(Equivalencia.equivalente_id).filter_by(producto_id=pid)
-    return [_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids), P.cantidad_disponible > 0)]
+    return _visible([_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids), P.cantidad_disponible > 0)], u)
 
 @router.post("/inventario/{pid}/ajuste")
-def ajustar(pid: int, d: Ajuste, db: Session = DB, u=Depends(admin)):
+def ajustar(pid: int, d: Ajuste, db: Session = DB, u=Depends(inventario)):
     p = db.query(P).filter(P.id == pid).with_for_update().first()
     if not p: raise HTTPException(404, "No encontrado")
     if p.cantidad_disponible + d.cantidad < 0: raise HTTPException(422, "La existencia quedaría negativa")
@@ -226,17 +245,17 @@ def ajustar(pid: int, d: Ajuste, db: Session = DB, u=Depends(admin)):
 def movimientos(pid: int, db: Session = DB, u=Depends(lector)):
     H = models.HistorialVenta
     filas = [(m.fecha, f"Ajuste {m.cantidad:+d}", m.motivo) for m in db.query(Movimiento).filter_by(producto_id=pid)]
-    filas += [(v.fecha_venta, "Venta", v.estado_venta.value.replace("_", " ")) for v in db.query(H).filter(H.producto_id == pid)]
+    filas += [(v.fecha_venta, "Venta", v.estado_venta.value.replace("_", " ")) for v in db.query(H).filter(H.producto_id == pid) if u.rol.value in ("Administrador", "Vendedor")]
     filas.sort(key=lambda x: x[0].replace(tzinfo=None), reverse=True)
     return [{"fecha": f.isoformat(), "tipo": t, "detalle": d} for f, t, d in filas[:100]]
 
 @router.get("/reportes/bajo-stock")
 def bajo_stock(db: Session = DB, u=Depends(lector)):
     q = db.query(P).outerjoin(F, F.producto_id == P.id).filter(P.cantidad_disponible <= func.coalesce(F.stock_minimo, 1))
-    return [_pieza(db, p) for p in q.order_by(P.cantidad_disponible).limit(200)]
+    return _visible([_pieza(db, p) for p in q.order_by(P.cantidad_disponible).limit(200)], u)
 
 @router.get("/reportes/mas-vendidas")
-def mas_vendidas(dias: int = 30, db: Session = DB, u=Depends(admin)):
+def mas_vendidas(dias: int = 30, db: Session = DB, u=Depends(reportes)):
     H = models.HistorialVenta
     desde = datetime.now(timezone.utc) - timedelta(days=min(max(dias, 1), 3650))
     q = (db.query(P.id, P.nombre_refaccion, func.count(H.id), func.sum(H.precio_venta_publico))
@@ -246,7 +265,7 @@ def mas_vendidas(dias: int = 30, db: Session = DB, u=Depends(admin)):
     return [{"id": i, "nombre": n, "unidades": c, "importe": float(t or 0)} for i, n, c, t in q]
 
 @router.get("/reportes/proveedores")
-def proveedores(db: Session = DB, u=Depends(admin)):
+def proveedores(db: Session = DB, u=Depends(reportes)):
     q = db.query(F.proveedor, func.count()).filter(F.proveedor != "").group_by(F.proveedor).order_by(func.count().desc())
     return [{"proveedor": p, "piezas": n} for p, n in q]
 
@@ -261,7 +280,7 @@ def _vence(venta):
     return (f if f.tzinfo else f.replace(tzinfo=timezone.utc)) + timedelta(days=dias)
 
 @router.get("/garantias")
-def garantias(db: Session = DB, u=Depends(lector)):
+def garantias(db: Session = DB, u=Depends(comercial)):
     H = models.HistorialVenta
     q = db.query(H).join(P, P.id == H.producto_id).filter(
         P.categoria.in_(list(GARANTIA_DIAS)), H.estado_venta == models.EstadoVentaEnum.Completada)
@@ -274,7 +293,7 @@ def garantias(db: Session = DB, u=Depends(lector)):
     return salida
 
 @router.post("/garantias/{venta_id}", status_code=201)
-def reclamar(venta_id: int, d: Reclamo, db: Session = DB, u=Depends(lector)):
+def reclamar(venta_id: int, d: Reclamo, db: Session = DB, u=Depends(comercial)):
     v = db.get(models.HistorialVenta, venta_id)
     if not v or (u.rol != models.RolEnum.Administrador and v.vendedor_id != u.id): raise HTTPException(404, "Venta no encontrada")
     vence = _vence(v)
@@ -288,9 +307,52 @@ def reclamar(venta_id: int, d: Reclamo, db: Session = DB, u=Depends(lector)):
 @router.get("/piezas/{pid}/equivalencias")
 def ver_equivalencias(pid: int, db: Session = DB, u=Depends(lector)):
     ids = db.query(Equivalencia.equivalente_id).filter_by(producto_id=pid)
-    return [_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids))]
+    return _visible([_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids))], u)
 
 @router.delete("/equivalencias/{a}/{b}")
 def quitar_equivalencia(a: int, b: int, db: Session = DB, u=Depends(admin)):
     for x, y in ((a, b), (b, a)): db.query(Equivalencia).filter_by(producto_id=x, equivalente_id=y).delete()
     db.commit(); return {"ok": True}
+
+class AltaPieza(BaseModel):
+    nombre: str = Field(min_length=2, max_length=100)
+    categoria: models.CategoriaEnum
+    marca: str = Field(min_length=1, max_length=50)
+    modelo: str = Field(min_length=1, max_length=50)
+    ano: str = Field(min_length=2, max_length=20)
+    ubicacion: str = Field(min_length=1, max_length=50)
+    cantidad: int = Field(ge=1, le=10000)
+    dueno_id: int
+    precio_real: float = Field(ge=0, le=9999999, allow_inf_nan=False)
+    precio_sugerido: float = Field(gt=0, le=9999999, allow_inf_nan=False)
+
+class Ubicacion(BaseModel):
+    ubicacion: str = Field(min_length=1, max_length=50)
+
+@router.get("/duenos")
+def duenos(db: Session = DB, u=Depends(inventario)):
+    roles = [models.RolEnum.Administrador, models.RolEnum.Vendedor]
+    return [{"id": x.id, "nombre": x.nombre} for x in db.query(models.Usuario).filter(models.Usuario.rol.in_(roles))]
+
+@router.post("/piezas", status_code=201)
+def alta(d: AltaPieza, db: Session = DB, u=Depends(inventario)):
+    dueno = db.get(models.Usuario, d.dueno_id)
+    if not dueno or dueno.rol.value not in ("Administrador", "Vendedor"): raise HTTPException(422, "Dueño no válido")
+    p = P(categoria=d.categoria, nombre_refaccion=d.nombre.strip(), marca=d.marca.strip(), modelo=d.modelo.strip(),
+          ano_grupo=d.ano.strip(), ubicacion_fisica=d.ubicacion.strip(), dueno_id=d.dueno_id,
+          cantidad_disponible=d.cantidad, precio_real=d.precio_real, precio_sugerido=d.precio_sugerido)
+    db.add(p); db.flush()
+    utils.registrar_auditoria(db, u.id, "ALTA", f"Pieza {p.id}")
+    db.commit(); return {"id": p.id}
+
+@router.put("/piezas/{pid}/ubicacion")
+def mover(pid: int, d: Ubicacion, db: Session = DB, u=Depends(inventario)):
+    p = _o404(db, P, pid)
+    db.add(Movimiento(producto_id=pid, usuario_id=u.id, cantidad=0, motivo=f"Ubicación: {p.ubicacion_fisica} → {d.ubicacion}"[:200]))
+    p.ubicacion_fisica = d.ubicacion.strip(); db.commit(); return {"ok": True}
+
+@router.get("/ventas/pendientes")
+def pendientes(db: Session = DB, u=Depends(reportes)):
+    H = models.HistorialVenta
+    q = db.query(H).filter(H.estado_venta == models.EstadoVentaEnum.Pendiente).order_by(H.id)
+    return [{"id": v.id, "pieza": f"#{v.producto_id} {v.producto.nombre_refaccion}", "importe": float(v.precio_venta_publico)} for v in q]
