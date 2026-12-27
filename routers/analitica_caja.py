@@ -286,6 +286,10 @@ def exportar_analytics_excel(
         ])
 
     buf = io.BytesIO()
+    for hoja in wb.worksheets:
+        for columna in hoja.columns:
+            ancho = max(len(str(c.value)) if c.value is not None else 0 for c in columna)
+            hoja.column_dimensions[columna[0].column_letter].width = min(ancho + 3, 60)
     wb.save(buf)
     buf.seek(0)
     rango_safe = utils.sanitizar_filename(rango, "30d")
@@ -393,7 +397,7 @@ def exportar_analytics_pdf(
     )
 
 
-@router.post("/admin/caja/movimiento")
+@router.post("/admin/caja/movimiento", dependencies=[Depends(security.exigir_csrf)])
 def registrar_movimiento_caja(
     tipo: str = Form("Egreso"),
     concepto: str = Form(...),
