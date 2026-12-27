@@ -1,15 +1,15 @@
 import base64
 import concurrent.futures
 import html
-import io
 import json
+import logging
 import os
 import re
 import unicodedata
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 import models
 
 TZ_CANCUN = ZoneInfo("America/Cancun")
+log = logging.getLogger("autostock")
+MARGEN_TALLER_PCT = Decimal("13.50")
 
 
 def ahora_utc() -> datetime:
@@ -89,9 +91,10 @@ def sanitizar_filename(nombre: str, default: str = "Documento") -> str:
 
 
 def redirigir_alerta(ruta: str, tipo: str, mensaje: str) -> RedirectResponse:
-    sep = "&" if "?" in ruta else "?"
-    codificado = urllib.parse.quote_plus(mensaje)
-    return RedirectResponse(url=f"{ruta}{sep}{tipo}={codificado}", status_code=303)
+    partes = urllib.parse.urlsplit(ruta)
+    extra = urllib.parse.urlencode({tipo: mensaje})
+    consulta = f"{partes.query}&{extra}" if partes.query else extra
+    return RedirectResponse(url=urllib.parse.urlunsplit(partes._replace(query=consulta)), status_code=303)
 
 
 def validar_licencia_suite(u: models.Usuario | None) -> bool:
@@ -116,19 +119,6 @@ def registrar_auditoria(db: Session, usuario_id: int | None, accion: str, detall
     )
 
 
-def crear_notificacion(
-    db: Session, usuario_id: int, titulo: str, mensaje: str, enlace: str | None = None
-):
-    db.add(
-        models.NotificacionUsuario(
-            usuario_id=usuario_id,
-            titulo=titulo[:120],
-            mensaje=mensaje[:350],
-            enlace=enlace[:200] if enlace else None,
-        )
-    )
-
-
 def subir_archivo_a_storage(data_str: str, carpeta: str = "general") -> str | None:
     if not data_str:
         return None
@@ -146,7 +136,7 @@ def subir_archivo_a_storage(data_str: str, carpeta: str = "general") -> str | No
         return None
 
     header, b64_data = limpio.split(";base64,", 1)
-    if len(b64_data) > 2_600_000:
+    if len(b64_data) > 7_000_000:
         return None
 
     mime = header.replace("data:", "").lower()
@@ -162,7 +152,8 @@ def subir_archivo_a_storage(data_str: str, carpeta: str = "general") -> str | No
     ext, content_type = ext_map[mime]
 
     if not supabase_url or not supabase_key:
-        return limpio
+        log.error("Faltan SUPABASE_URL o SUPABASE_KEY; no se guardó el archivo")
+        return None
 
     try:
         raw_bytes = base64.b64decode(b64_data)
@@ -183,18 +174,33 @@ def subir_archivo_a_storage(data_str: str, carpeta: str = "general") -> str | No
             if resp.status in (200, 201):
                 return f"{supabase_url}/storage/v1/object/public/{bucket}/{nombre_archivo}"
     except Exception as e:
-        print(f"[STORAGE ERROR] {e}")
+        log.error("No se pudo subir el archivo: %s", e)
     return None
+
+
+def precio_taller(publico: Decimal, costo: Decimal) -> Decimal:
+    """Precio de mecánico: público menos el 13.5 % de la ganancia."""
+    ganancia = max(Decimal("0.00"), publico - costo)
+    return a_decimal(publico - ganancia * MARGEN_TALLER_PCT / 100)
+
+
+def contar_fotos(fotos_json: str, maximo: int) -> int:
+    """Cuántas fotos envió el navegador (para avisar si alguna no se guardó)."""
+    if not fotos_json:
+        return 0
+    try:
+        items = json.loads(fotos_json) if fotos_json.startswith("[") else [fotos_json]
+    except ValueError:
+        return 0
+    return min(len(items), maximo)
 
 
 def subir_fotos_paralelo(fotos_json: str, carpeta: str = "general", max_fotos: int = 6) -> list[str]:
     if not fotos_json:
         return []
     try:
-        items = json.loads(fotos_json)
-        if not isinstance(items, list):
-            return []
-    except Exception:
+        items = json.loads(fotos_json) if fotos_json.startswith("[") else [fotos_json]
+    except ValueError:
         return []
 
     candidatos = [str(it) for it in items[:max_fotos] if it]
@@ -224,5 +230,5 @@ def eliminar_archivo_storage(url: str | None):
             method="DELETE",
         )
         urllib.request.urlopen(req, timeout=5)
-    except Exception:
-        pass
+    except Exception as e:
+        log.warning("No se pudo borrar %s: %s", ruta_rel, e)
