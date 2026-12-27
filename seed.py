@@ -1,3 +1,4 @@
+import logging
 import os
 from sqlalchemy.orm import Session
 import models
@@ -963,8 +964,9 @@ def seed_database(db: Session):
             )
             db.add(new_admin)
             db.commit()
-            print("[SEED] Usuario Administrador raíz creado exitosamente.")
+            logging.getLogger("autostock").info("[SEED] Usuario Administrador raíz creado exitosamente.")
     except Exception as e:
         db.rollback()
-        print(f"[SEED ERROR] Fallo durante la precarga: {str(e)}")
+        logging.getLogger("autostock").exception("[SEED] Fallo durante la precarga: %s", e)
         raise e
+        
