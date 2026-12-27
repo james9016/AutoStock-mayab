@@ -23,6 +23,7 @@ import utils
 
 router = APIRouter(tags=["Suite Taller"])
 templates = Jinja2Templates(directory="templates")
+templates.env.filters["tel_mx"] = utils.normalizar_telefono_mx
 
 ESTADOS_ORDEN_VALIDOS = [
     "Recibido",
@@ -53,7 +54,7 @@ def _generar_token_qr_unico(db: Session) -> str:
             return candidato
 
 
-@router.post("/suite/recepcion/crear")
+@router.post("/suite/recepcion/crear", dependencies=[Depends(security.exigir_csrf), security.limitar("recepcion", 20)])
 def crear_recepcion_taller(
     folio: str = Form(""),
     cliente_nombre: str = Form(...),
@@ -86,6 +87,7 @@ def crear_recepcion_taller(
     )
     token_qr = _generar_token_qr_unico(db)
     urls_fotos = utils.subir_fotos_paralelo(fotos_json, "recepciones", 6)
+    fotos_perdidas = max(0, utils.contar_fotos(fotos_json, 6) - len(urls_fotos))
     url_firma = utils.subir_archivo_a_storage(firma_data_url, "firmas") if firma_data_url else None
     placas_limpias = re.sub(r"[^A-Z0-9-]", "", placas.strip().upper())[:20] or None
 
@@ -116,11 +118,11 @@ def crear_recepcion_taller(
     return utils.redirigir_alerta(
         f"/mostrador?tab=suite&sub=historial&qr_creado={token_qr}",
         "msg",
-        f"Orden {folio_limpio} creada con Carnet QR {token_qr}",
+        f"Orden {folio_limpio} creada con Carnet QR {token_qr}" + (f" ({fotos_perdidas} foto(s) no se guardaron)" if fotos_perdidas else ""),
     )
 
 
-@router.post("/suite/recepcion/{rec_id}/estado")
+@router.post("/suite/recepcion/{rec_id}/estado", dependencies=[Depends(security.exigir_csrf)])
 def actualizar_estado_recepcion(
     rec_id: int,
     estado: str = Form(...),
@@ -130,6 +132,8 @@ def actualizar_estado_recepcion(
     db: Session = Depends(database.get_db),
     u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Mecanico", "Vendedor"])),
 ):
+    if not utils.validar_licencia_suite(u):
+        return utils.redirigir_alerta("/mostrador?tab=suite", "error", "Requiere licencia Suite Taller activa")
     rec = (
         db.query(models.RecepcionTaller)
         .filter(models.RecepcionTaller.id == rec_id, models.RecepcionTaller.usuario_id == u.id)
@@ -205,6 +209,25 @@ def generar_qr_imagen(
     img.save(buf, format="PNG")
     buf.seek(0)
     return StreamingResponse(buf, media_type="image/png")
+
+
+def resumir_cotizacion(cot) -> dict | None:
+    """Subtotal, descuento, IVA y total de una cotización guardada."""
+    if not isinstance(cot, dict) or not isinstance(cot.get("items"), list):
+        return None
+    subtotal = Decimal("0.00")
+    for item in cot["items"][:40]:
+        if not isinstance(item, dict):
+            continue
+        try:
+            cantidad = max(1, min(999, int(float(item.get("cantidad") or 1))))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        subtotal += utils.a_decimal(item.get("precio_unitario")) * cantidad
+    descuento = min(max(utils.a_decimal(cot.get("descuento")), Decimal("0.00")), subtotal)
+    iva = utils.a_decimal((subtotal - descuento) * Decimal("0.16")) if cot.get("iva") else Decimal("0.00")
+    return {"subtotal": float(subtotal), "descuento": float(descuento), "iva": float(iva),
+            "total": float(subtotal - descuento + iva)}
 
 
 @router.get("/suite/recepcion/{rec_id}/pdf")
@@ -312,6 +335,16 @@ def generar_pdf_recepcion(
     ]))
     elementos.extend([t_det, Spacer(1, 16)])
 
+    try:
+        resumen = resumir_cotizacion(json.loads(rec.cotizacion_json or "null"))
+    except ValueError:
+        resumen = None
+    if resumen:
+        elementos.extend([
+            Paragraph(f"<b>PRESUPUESTO VINCULADO: ${resumen['total']:,.2f} MXN</b>", styles["Heading3"]),
+            Spacer(1, 10),
+        ])
+
     celda_firma = "________________________________________"
     if rec.firma_cliente and rec.firma_cliente.startswith("https://"):
         try:
@@ -358,7 +391,7 @@ def generar_pdf_cotizacion(
 
     try:
         for it in payload.get("items", []):
-            float(it.get("cantidad", 1)), float(it.get("precio_unitario", 0))
+            float(it.get("cantidad") or 1), float(it.get("precio_unitario") or 0)
     except (AttributeError, TypeError, ValueError):
         raise HTTPException(status_code=422, detail="Revisa las cantidades y precios de la cotización")
 
@@ -386,7 +419,12 @@ def generar_pdf_cotizacion(
     subtotal = Decimal("0.00")
 
     for it in items[:40]:
-        cant = max(1, min(999, int(it.get("cantidad", 1))))
+        if not isinstance(it, dict):
+            raise HTTPException(status_code=400, detail="Partida no válida")
+        try:
+            cant = max(1, min(999, int(float(it.get("cantidad") or 1))))
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(status_code=400, detail="Cantidad no válida")
         desc = utils.limpiar_texto_pdf(str(it.get("descripcion", "Concepto")).strip()[:180])
         pu = utils.a_decimal(it.get("precio_unitario", 0))
         importe = (pu * Decimal(cant)).quantize(Decimal("0.01"))
@@ -417,7 +455,18 @@ def generar_pdf_cotizacion(
     doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=32, bottomMargin=32)
     styles = getSampleStyleSheet()
 
+    logo = []
+    if perfil and (perfil.logo_taller or "").startswith("https://"):
+        try:
+            with urllib.request.urlopen(perfil.logo_taller, timeout=5) as resp:
+                imagen = RLImage(io.BytesIO(resp.read()), width=70, height=70, kind="proportional")
+            imagen.wrap(70, 70)
+            logo = [imagen]
+        except Exception as exc:
+            utils.log.warning("No se pudo cargar el logotipo: %s", exc)
+
     elementos = [
+        *logo,
         Paragraph(f"<b>{utils.limpiar_texto_pdf(nombre_negocio.upper())}</b>", styles["Title"]),
         Paragraph(utils.limpiar_texto_pdf(subtitulo_negocio), styles["Normal"]),
         Spacer(1, 8),
@@ -480,7 +529,7 @@ def generar_pdf_cotizacion(
     )
 
 
-@router.post("/suite/diagramas/crear")
+@router.post("/suite/diagramas/crear", dependencies=[Depends(security.exigir_csrf)])
 def crear_diagrama_tecnico(
     marca: str = Form(...),
     modelo: str = Form(...),
@@ -523,11 +572,9 @@ def vista_publica_orden_qr(
     db: Session = Depends(database.get_db),
 ):
     token_limpio = re.sub(r"[^A-Za-z0-9-]", "", token_qr.strip().upper())[:24]
-    rec = (
-        db.query(models.RecepcionTaller)
-        .filter(models.RecepcionTaller.token_qr == token_limpio)
-        .first()
-    )
+    rec = None
+    if re.fullmatch(r"ASM-(?:[0-9A-F]{6}|[0-9A-F]{16})", token_limpio):
+        rec = db.query(models.RecepcionTaller).filter(models.RecepcionTaller.token_qr == token_limpio).first()
     if not rec:
         raise HTTPException(status_code=404, detail="Orden de servicio no encontrada")
 
@@ -568,6 +615,8 @@ def vista_publica_orden_qr(
     except Exception:
         cotizacion = None
 
+    resumen = resumir_cotizacion(cotizacion)
+
     return templates.TemplateResponse(
         "orden_publica.html",
         {
@@ -588,6 +637,7 @@ def vista_publica_orden_qr(
                 "notas_avance": rec.notas_avance or "",
                 "fotos": fotos,
                 "cotizacion": cotizacion,
+                "resumen": resumen,
                 "fecha": utils.formatear_cancun(rec.fecha_recepcion),
             },
             "taller": {
