@@ -1,12 +1,10 @@
-import base64
-import html
 import io
 import json
+import logging
 import os
 import re
+import html
 import urllib.parse
-import urllib.request
-import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
@@ -23,18 +21,18 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from openpyxl import Workbook
-from sqlalchemy import func, text
+from sqlalchemy import func, or_, text
+from sqlalchemy.exc import DataError, IntegrityError, StatementError
 from sqlalchemy.orm import Session, selectinload
 
 import database
 import models
 import security
 import utils
-from urllib.parse import quote
-from fastapi import Request
-from fastapi.responses import JSONResponse, RedirectResponse
-from sqlalchemy.exc import DataError, StatementError
-from routers import analitica_caja, taller_suite, catalogo
+from routers import analitica_caja, catalogo, taller_suite
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("autostock")
 
 app = FastAPI(title="AutoStock Mayab")
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -45,7 +43,7 @@ def _dato_invalido(request: Request, exc: Exception):
     """Convierte datos mal capturados en un aviso en lugar de un error 500."""
     mensaje = "Revisa los datos capturados: hay un valor no válido o demasiado largo."
     if request.method == "POST" and "form" in request.headers.get("content-type", ""):
-        return RedirectResponse("/mostrador?msg=" + quote(mensaje), status_code=303)
+        return RedirectResponse("/mostrador?msg=" + urllib.parse.quote(mensaje), status_code=303)
     return JSONResponse({"ok": False, "detail": mensaje, "error": mensaje}, status_code=400)
 
 
@@ -58,23 +56,9 @@ def _error_sql(request: Request, exc: StatementError):
 app.add_exception_handler(InvalidOperation, _dato_invalido)
 
 
-@app.on_event("startup")
-def _asegurar_estados_venta():
-    """Bases antiguas pueden no tener estos valores en los tipos enum de PostgreSQL."""
-    for valor in ("Almacen", "Supervisor"):
-        try:
-            with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
-                con.execute(text(f"ALTER TYPE rolenum ADD VALUE IF NOT EXISTS '{valor}'"))
-        except Exception as exc:
-            print(f"[AVISO] No se pudo verificar el rol {valor}: {exc}")
-    for valor in ("Devuelta", "Cancelada"):
-        try:
-            with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
-                con.execute(text(f"ALTER TYPE estadoventaenum ADD VALUE IF NOT EXISTS '{valor}'"))
-        except Exception as exc:
-            print(f"[AVISO] No se pudo verificar el estado {valor}: {exc}")
 app.add_exception_handler(StatementError, _error_sql)
 app.add_exception_handler(DataError, _error_sql)
+app.add_exception_handler(IntegrityError, _dato_invalido)
 app.include_router(analitica_caja.router)
 app.include_router(catalogo.router)
 app.include_router(catalogo.paginas)
@@ -126,18 +110,50 @@ def a_decimal(valor, default: str = "0.00") -> Decimal:
         return Decimal(default)
 DUMMY_HASH = "$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.5g5.5g5.5g5.5g5.5g5.5g5."
 
+def _host_normalizado(netloc: str, esquema: str) -> str:
+    netloc = netloc.lower()
+    puerto = ":443" if esquema == "https" else ":80"
+    return netloc.removesuffix(puerto)
+
+
 def _es_origen_valido(request: Request) -> bool:
-    host_header = (request.headers.get("host") or "").lower()
-    if not host_header:
+    host = request.headers.get("host") or ""
+    fuente = request.headers.get("origin") or request.headers.get("referer")
+    if not host or not fuente:
         return False
-    origin = request.headers.get("origin")
-    referer = request.headers.get("referer")
-    fuente = origin or referer
-    if not fuente:
-        return request.headers.get("x-requested-with") == "XMLHttpRequest"
-    parsed = urllib.parse.urlparse(fuente)
-    netloc = (parsed.netloc or "").lower()
-    return netloc == host_header and parsed.scheme in ("http", "https")
+    partes = urllib.parse.urlsplit(fuente)
+    if partes.scheme not in ("http", "https"):
+        return False
+    return _host_normalizado(partes.netloc, partes.scheme) == _host_normalizado(host, partes.scheme)
+
+
+MAX_BYTES_PETICION = 20 * 1024 * 1024
+
+
+class LimiteCuerpo:
+    """Rechaza peticiones enormes, con o sin Content-Length."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        declarado = dict(scope["headers"]).get(b"content-length", b"0")
+        if declarado.isdigit() and int(declarado) > MAX_BYTES_PETICION:
+            return await JSONResponse({"detail": "Archivo demasiado grande"}, status_code=413)(scope, receive, send)
+        leido = 0
+
+        async def recibir():
+            nonlocal leido
+            mensaje = await receive()
+            leido += len(mensaje.get("body", b""))
+            if leido > MAX_BYTES_PETICION:
+                return {"type": "http.disconnect"}
+            return mensaje
+
+        await self.app(scope, recibir, send)
+
 
 @app.middleware("http")
 async def agregar_cabeceras_seguridad(request: Request, call_next):
@@ -147,6 +163,8 @@ async def agregar_cabeceras_seguridad(request: Request, call_next):
                 {"detail": "Origen de petición no autorizado (CSRF)"}, status_code=403
             )
     response = await call_next(request)
+    if request.cookies.get("access_token") and not request.url.path.startswith("/static"):
+        response.headers["Cache-Control"] = "no-store"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -154,6 +172,9 @@ async def agregar_cabeceras_seguridad(request: Request, call_next):
     if security.es_entorno_seguro(request):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
+
+app.add_middleware(LimiteCuerpo)
+
 
 @app.get("/static/manifest.json")
 def get_manifest():
@@ -171,7 +192,7 @@ def get_manifest():
         }
     )
 
-@app.get("/static/sw.js")
+@app.get("/sw.js")
 def get_serviceworker():
     ruta = os.path.join(os.path.dirname(__file__), "static", "sw.js")
     if os.path.exists(ruta):
@@ -190,6 +211,10 @@ def on_startup():
     import seed
 
     models.Base.metadata.create_all(bind=database.engine)
+    with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
+        for tipo, valores in (("rolenum", ("Almacen", "Supervisor")), ("estadoventaenum", ("Devuelta", "Cancelada"))):
+            for valor in valores:
+                con.execute(text(f"ALTER TYPE {tipo} ADD VALUE IF NOT EXISTS '{valor}'"))
     with database.engine.begin() as conn:
         conn.execute(
             text(
@@ -215,7 +240,7 @@ def on_startup():
         )
         conn.execute(
             text(
-                "UPDATE recepciones_taller SET token_qr = 'ASM-' || UPPER(SUBSTRING(MD5(id::text || folio), 1, 6)) "
+                "UPDATE recepciones_taller SET token_qr = 'ASM-' || UPPER(SUBSTRING(MD5(id::text || folio || random()::text), 1, 16)) "
                 "WHERE token_qr IS NULL OR token_qr = '';"
             )
         )
@@ -264,8 +289,19 @@ def on_startup():
                 "ADD COLUMN IF NOT EXISTS fecha TIMESTAMPTZ NOT NULL DEFAULT NOW();"
             )
         )        
+    with database.engine.begin() as conn:
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_mensajes_destino_leido ON mensajes_mercado (destinatario_id, leido);"))
+        conn.execute(text("ALTER TABLE productos ALTER COLUMN compatibilidad TYPE VARCHAR(1500);"))
+        conn.execute(text(
+            "DO $$ BEGIN ALTER TABLE movimientos_caja ADD CONSTRAINT ck_caja_monto_positivo "
+            "CHECK (monto > 0) NOT VALID; EXCEPTION WHEN duplicate_object THEN NULL; END $$;"
+        ))
+    limite = ahora_utc() - timedelta(days=90)
     db = database.SessionLocal()
     try:
+        db.query(models.SesionActiva).filter(models.SesionActiva.ultimo_latido < limite).delete(synchronize_session=False)
+        db.query(models.BusquedaLog).filter(models.BusquedaLog.fecha < limite).delete(synchronize_session=False)
+        db.commit()
         seed.seed_database(db)
     finally:
         db.close()
@@ -276,6 +312,7 @@ if os.path.exists(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 templates = Jinja2Templates(directory="templates")
+templates.env.filters["tel_mx"] = utils.normalizar_telefono_mx
 
 @app.get("/api/vehiculos.json")
 def obtener_catalogo_vehiculos():
@@ -285,79 +322,48 @@ def obtener_catalogo_vehiculos():
         content={"vehiculos": seed.DICCIONARIO_VEHICULOS, "rangos": seed.RANGOS_MODELOS_MX},
         headers={"Cache-Control": "public, max-age=86400"},
     )
-def subir_archivo_a_storage(data_url: str, carpeta: str) -> str | None:
-    if not data_url:
-        return None
-    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
-    supabase_key = os.getenv("SUPABASE_KEY", "")
-
-    if data_url.startswith("https://"):
-        if supabase_url and data_url.startswith(f"{supabase_url}/storage/v1/object/public/"):
-            return data_url
-        return None
-
-    if not (supabase_url and supabase_key):
-        print("[STORAGE ERROR] Faltan SUPABASE_URL o SUPABASE_KEY en variables de entorno.")
-        return None
-
-    if not (data_url.startswith("data:") and ";base64," in data_url):
-        return None
-
-    try:
-        encabezado, b64_data = data_url.split(";base64,", 1)
-        mime = encabezado.replace("data:", "").strip().lower()
-        permitidos = {
-            "image/jpeg": "jpg",
-            "image/jpg": "jpg",
-            "image/png": "png",
-            "image/webp": "webp",
-            "application/pdf": "pdf",
-        }
-        if mime not in permitidos:
-            return None
-
-        raw_bytes = base64.b64decode(b64_data, validate=True)
-        if len(raw_bytes) > 5 * 1024 * 1024:
-            return None
-
-        ext = permitidos[mime]
-        nombre_archivo = f"{carpeta}/{uuid.uuid4().hex}.{ext}"
-        endpoint = f"{supabase_url}/storage/v1/object/fotos-autostock/{nombre_archivo}"
-
-        req = urllib.request.Request(endpoint, data=raw_bytes, method="POST")
-        req.add_header("Authorization", f"Bearer {supabase_key}")
-        req.add_header("apikey", supabase_key)
-        req.add_header("Content-Type", mime)
-
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status in (200, 201):
-                return f"{supabase_url}/storage/v1/object/public/fotos-autostock/{nombre_archivo}"
-    except Exception as e:
-        print(f"[STORAGE ERROR] No se pudo subir archivo: {e}")
-    return None
-
-def subir_fotos_a_storage(url_imagen_raw: str | None, carpeta: str, limite: int) -> list[str]:
-    if not url_imagen_raw:
-        return []
-    try:
-        lista_items = (
-            json.loads(url_imagen_raw) if url_imagen_raw.startswith("[") else [url_imagen_raw]
-        )
-    except Exception:
-        lista_items = [url_imagen_raw]
-
-    urls_finales = []
-    for item in lista_items[:limite]:
-        if not item:
-            continue
-        url_subida = subir_archivo_a_storage(str(item), carpeta)
-        if url_subida:
-            urls_finales.append(url_subida)
-    return urls_finales
-
-
 async def enviar_alerta_whatsapp_task(telefono: str, producto_id: int, nombre_pieza: str):
-    print(f"[NOTIFICACION] Afiliado ({telefono}): Refacción #{producto_id} ({nombre_pieza}) vendida.")
+    log.info(f"Afiliado ({telefono}): Refacción #{producto_id} ({nombre_pieza}) vendida.")
+
+def resumen_caja_dia(db: Session, desde: datetime, hasta: datetime) -> dict:
+    """Ventas completadas + ingresos - egresos del día, por método de pago."""
+    saldos = {"Efectivo": Decimal("0.00"), "Transferencia": Decimal("0.00")}
+    ventas = Decimal("0.00")
+
+    def clave(metodo: str | None) -> str:
+        return "Transferencia" if (metodo or "").startswith("Transferencia") else "Efectivo"
+
+    H = models.HistorialVenta
+    for metodo, total in (
+        db.query(H.metodo_pago, func.sum(H.precio_venta_publico))
+        .filter(H.estado_venta == models.EstadoVentaEnum.Completada, H.fecha_venta >= desde, H.fecha_venta < hasta)
+        .group_by(H.metodo_pago)
+    ):
+        saldos[clave(metodo)] += a_decimal(total)
+        ventas += a_decimal(total)
+
+    C = models.MovimientoCaja
+    movimientos = db.query(C).filter(C.fecha >= desde, C.fecha < hasta).order_by(C.id.desc()).all()
+    for m in movimientos:
+        saldos[clave(m.metodo)] += a_decimal(m.monto) * (1 if m.tipo == "Ingreso" else -1)
+
+    return {
+        "ventas": float(ventas),
+        "efectivo": float(saldos["Efectivo"]),
+        "transferencia": float(saldos["Transferencia"]),
+        "total": float(saldos["Efectivo"] + saldos["Transferencia"]),
+        "movimientos": [
+            {"tipo": m.tipo, "concepto": m.concepto, "monto": float(m.monto), "metodo": m.metodo,
+             "hora": formatear_cancun(m.fecha, "%H:%M")}
+            for m in movimientos
+        ],
+    }
+
+
+def _pagina(request: Request, nombre: str) -> int:
+    valor = request.query_params.get(nombre, "1")
+    return min(int(valor), 10000) if valor.isdecimal() and int(valor) > 0 else 1
+
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/mostrador", response_class=HTMLResponse)
@@ -388,6 +394,13 @@ def vista_mostrador(
         if plan_membresia_actual == "vitalicio"
         else (formatear_cancun(f_mem, "%d/%m/%Y") if (f_mem and f_mem > ahora) else "")
     )
+    liberados = (
+        db.query(models.Producto)
+        .filter(models.Producto.apartado_hasta < ahora)
+        .update({"apartado_hasta": None, "apartado_por_id": None}, synchronize_session=False)
+    )
+    if liberados:
+        db.commit()
     productos_raw = (
         db.query(models.Producto)
         .options(selectinload(models.Producto.imagenes))
@@ -442,10 +455,14 @@ def vista_mostrador(
     if es_admin:
         usuarios_admin_lista = db.query(models.Usuario).order_by(models.Usuario.id.desc()).all()
         usuarios_map = {u.id: u for u in usuarios_admin_lista}
+        consulta_bit = db.query(models.BitacoraAuditoria)
+        bit_q = request.query_params.get("bit_q", "").strip()[:80]
+        if bit_q:
+            consulta_bit = consulta_bit.filter(models.BitacoraAuditoria.accion_realizada.icontains(bit_q, autoescape=True))
         regs_bitacora = (
-            db.query(models.BitacoraAuditoria)
-            .order_by(models.BitacoraAuditoria.id.desc())
-            .limit(150)
+            consulta_bit.order_by(models.BitacoraAuditoria.id.desc())
+            .offset((_pagina(request, "bit_p") - 1) * 100)
+            .limit(101)
             .all()
         )
     else:
@@ -458,8 +475,9 @@ def vista_mostrador(
         usuarios_map = {u.id: u for u in usuarios_relevantes}
 
     bitacora_lista, procedencias_map = [], {}
+    hay_mas_bitacora = len(regs_bitacora) > 100
     if es_admin:
-        for b in regs_bitacora:
+        for b in regs_bitacora[:100]:
             u_b = usuarios_map.get(b.usuario_id)
             bitacora_lista.append({
                 "id": b.id,
@@ -467,15 +485,16 @@ def vista_mostrador(
                 "accion": b.accion_realizada,
                 "fecha": formatear_cancun(b.fecha_hora),
             })
-            if b.accion_realizada.startswith("[PROCEDENCIA #"):
-                try:
-                    cabecera, resto = b.accion_realizada.split("]", 1)
-                    pid = int(cabecera.replace("[PROCEDENCIA #", "").strip())
-                    if pid not in procedencias_map:
-                        nota_p, url_p = (resto.split("| URL:", 1) + [""])[:2]
-                        procedencias_map[pid] = {"nota": nota_p.strip(), "url": url_p.strip()}
-                except Exception:
-                    pass
+        procedencias = (
+            db.query(models.BitacoraAuditoria.accion_realizada)
+            .filter(models.BitacoraAuditoria.accion_realizada.startswith("[PROCEDENCIA #"))
+            .order_by(models.BitacoraAuditoria.id.desc())
+        )
+        for (accion,) in procedencias:
+            hallado = re.match(r"\[PROCEDENCIA #(\d+)\](.*)", accion, re.S)
+            if hallado and int(hallado.group(1)) not in procedencias_map:
+                nota_p, url_p = (hallado.group(2).split("| URL:", 1) + [""])[:2]
+                procedencias_map[int(hallado.group(1))] = {"nota": nota_p.strip(), "url": url_p.strip()}
 
     strikes_regs = (
         db.query(models.BitacoraAuditoria.usuario_id, func.count(models.BitacoraAuditoria.id))
@@ -493,9 +512,7 @@ def vista_mostrador(
         tarifa_taller = (
             a_decimal(prod.precio_taller)
             if prod.precio_taller is not None
-            else (precio_publico - (ganancia * Decimal("0.15"))).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP
-            )
+            else utils.precio_taller(precio_publico, costo_dueno)
         )
         tarifa_afiliado = (
             a_decimal(prod.precio_afiliado)
@@ -547,6 +564,7 @@ def vista_mostrador(
             "precio_real": float(costo_dueno) if es_operador else None,
             "precio_afiliado": float(tarifa_afiliado) if es_admin else None,
             "precio_taller": float(tarifa_taller) if es_admin else None,
+            "precio_taller_fijo": float(prod.precio_taller) if es_admin and prod.precio_taller is not None else None,
             "ubicacion_fisica": prod.ubicacion_fisica
             if es_operador
             else "Disponible en Bodega Central",
@@ -592,7 +610,7 @@ def vista_mostrador(
 
         historial_pujas = []
         if a.es_subasta:
-            pujas_ordenadas = sorted(a.pujas, key=lambda x: x.monto, reverse=True)[:5]
+            pujas_ordenadas = sorted(a.pujas, key=lambda x: (-x.monto, x.id))[:5]
             for pj in pujas_ordenadas:
                 u_pj = usuarios_map.get(pj.usuario_id)
                 historial_pujas.append({
@@ -603,10 +621,6 @@ def vista_mostrador(
                     "hora": formatear_cancun(pj.fecha_puja, "%d/%m %H:%M"),
                 })
 
-        puede_ver_tel_ganador = bool(
-            ganador and usuario and (usuario.id == a.usuario_id or es_admin)
-        )
-        puede_ver_tel_autor = bool(autor and usuario and a.mostrar_whatsapp)
 
         anuncios_mercado.append({
             "id": a.id,
@@ -623,12 +637,10 @@ def vista_mostrador(
             "puja_actual": float(a_decimal(a.puja_actual or a.precio)),
             "ganador_id": a.ganador_id,
             "ganador_nombre": ganador.nombre if ganador else None,
-            "ganador_telefono": ganador.telefono_celular if puede_ver_tel_ganador else "",
             "historial_pujas": historial_pujas,
             "usuario_id": a.usuario_id,
             "mostrar_whatsapp": bool(a.mostrar_whatsapp),
             "autor_nombre": autor.nombre if autor else "Usuario Cancún",
-            "autor_telefono": autor.telefono_celular if puede_ver_tel_autor else "",
             "autor_rol": rol_autor,
             "fecha": formatear_cancun(a.fecha_publicacion, "%d/%m/%Y"),
         })
@@ -636,20 +648,50 @@ def vista_mostrador(
     ventas_detalle = []
     ventas_pendientes = []
     mis_ventas_socio = []
-    resumen_caja_hoy = {"efectivo": 0.0, "transferencia": 0.0, "total": 0.0}
-    total_caja_hoy_dec = Decimal("0.00")
-    hoy_cancun_str = ahora.astimezone(TZ_CANCUN).strftime("%d/%m/%Y")
+    resumen_caja_hoy = {}
+    mi_saldo = mi_cobrado = 0.0
+    hay_mas_ventas = False
 
     if es_operador:
+        H, P = models.HistorialVenta, models.Producto
+        base = db.query(H).join(P, P.id == H.producto_id).options(selectinload(H.producto))
+        consulta_ventas = base
+        if not es_admin:
+            consulta_ventas = base.filter(or_(P.dueno_id == usuario.id, H.vendedor_id == usuario.id))
+        ven_q = request.query_params.get("ven_q", "").strip()[:80]
+        if ven_q:
+            consulta_ventas = consulta_ventas.filter(P.nombre_refaccion.icontains(ven_q, autoescape=True))
         ultimas_ventas = (
-            db.query(models.HistorialVenta)
-            .options(selectinload(models.HistorialVenta.producto))
-            .order_by(models.HistorialVenta.id.desc())
-            .limit(80)
+            consulta_ventas.order_by(H.id.desc())
+            .offset((_pagina(request, "ven_p") - 1) * 80)
+            .limit(81)
             .all()
         )
+        hay_mas_ventas = len(ultimas_ventas) > 80
+        ultimas_ventas = ultimas_ventas[:80]
+        pendientes_confirmar = (
+            base.filter(H.estado_venta == models.EstadoVentaEnum.Pendiente).order_by(H.id.desc()).all()
+            if es_admin
+            else []
+        )
+
+        propias = [P.dueno_id == usuario.id]
+        mi_saldo = float(a_decimal(
+            db.query(func.sum(H.saldo_por_cobrar)).join(P, P.id == H.producto_id)
+            .filter(*propias, H.liquidado_al_dueno.is_(False), H.estado_venta.in_([
+                models.EstadoVentaEnum.Completada,
+                models.EstadoVentaEnum.Devuelta,
+                models.EstadoVentaEnum.Cancelada_Devuelta,
+            ])).scalar()
+        ))
+        mi_cobrado = float(a_decimal(
+            db.query(func.sum(H.precio_costo_dueno)).join(P, P.id == H.producto_id)
+            .filter(*propias, H.liquidado_al_dueno.is_(True), H.estado_venta == models.EstadoVentaEnum.Completada)
+            .scalar()
+        ))
+
         ids_extra_ventas = set()
-        for v in ultimas_ventas:
+        for v in ultimas_ventas + pendientes_confirmar:
             ids_extra_ventas.add(v.vendedor_id)
             if v.producto:
                 ids_extra_ventas.add(v.producto.dueno_id)
@@ -665,16 +707,7 @@ def vista_mostrador(
             inicio_dia_utc = inicio_dia_cancun.astimezone(timezone.utc)
             fin_dia_utc = inicio_dia_utc + timedelta(days=1)
 
-            suma_hoy = (
-                db.query(func.coalesce(func.sum(models.HistorialVenta.precio_venta_publico), 0))
-                .filter(
-                    models.HistorialVenta.estado_venta == models.EstadoVentaEnum.Completada,
-                    models.HistorialVenta.fecha_venta >= inicio_dia_utc,
-                    models.HistorialVenta.fecha_venta < fin_dia_utc,
-                )
-                .scalar()
-            )
-            total_caja_hoy_dec = a_decimal(suma_hoy)
+            resumen_caja_hoy = resumen_caja_dia(db, inicio_dia_utc, fin_dia_utc)
 
             pendientes_raw = (
                 db.query(models.HistorialVenta)
@@ -703,7 +736,7 @@ def vista_mostrador(
             for d_id, data_liq in liquidaciones_pendientes.items():
                 data_liq["saldo"] = float(data_liq.pop("saldo_dec"))
 
-        for v in ultimas_ventas:
+        def detalle_venta(v):
             prod = v.producto
             vendedor = usuarios_map.get(v.vendedor_id)
             dueno = usuarios_map.get(prod.dueno_id) if prod else None
@@ -730,14 +763,12 @@ def vista_mostrador(
                 "fecha": fecha_str,
                 "liquidado": bool(v.liquidado_al_dueno),
             }
-            if es_admin:
-                ventas_detalle.append(item_venta)
-                if estado_val == "Pendiente":
-                    ventas_pendientes.append(item_venta)
-            if usuario and ((prod and prod.dueno_id == usuario.id) or v.vendedor_id == usuario.id):
-                mis_ventas_socio.append(item_venta)
+            return item_venta
 
-        resumen_caja_hoy["total"] = float(total_caja_hoy_dec)
+        for v in ultimas_ventas:
+            item = detalle_venta(v)
+            (ventas_detalle if es_admin else mis_ventas_socio).append(item)
+        ventas_pendientes = [detalle_venta(v) for v in pendientes_confirmar]
     mi_garaje = (
         db.query(models.GarajeUsuario).filter(models.GarajeUsuario.usuario_id == usuario.id).all()
         if usuario
@@ -780,6 +811,7 @@ def vista_mostrador(
                 "observaciones": rec.observaciones or "",
                 "fotos": fotos_rec,
                 "firma_cliente": rec.firma_cliente or "",
+                "proximo_servicio_fecha": rec.proximo_servicio_fecha or "",
                 "fecha": formatear_cancun(rec.fecha_recepcion),
             })
 
@@ -893,12 +925,15 @@ def vista_mostrador(
             "usuarios": usuarios_admin_lista,
             "solicitudes_ids": solicitudes_ids,
             "anuncios_mercado": anuncios_mercado,
-            "anuncios_json": json.dumps(anuncios_mercado, ensure_ascii=False),
             "liquidaciones": liquidaciones_pendientes,
             "ventas_detalle": ventas_detalle,
             "ventas_pendientes": ventas_pendientes,
             "mis_ventas_socio": mis_ventas_socio,
             "resumen_caja_hoy": resumen_caja_hoy,
+            "mi_saldo": mi_saldo,
+            "mi_cobrado": mi_cobrado,
+            "hay_mas_ventas": hay_mas_ventas,
+            "hay_mas_bitacora": hay_mas_bitacora,
             "bitacora": bitacora_lista,
             "mi_garaje": mi_garaje,
             "mi_taller": mi_taller,
@@ -933,6 +968,14 @@ def vista_mostrador(
         },
     )
     
+def _variantes_telefono(texto: str) -> list[str]:
+    digitos = re.sub(r"\D", "", texto)
+    if len(digitos) < 10:
+        return [texto.strip()]
+    normal = utils.normalizar_telefono_mx(digitos)
+    return list({texto.strip(), digitos, normal, f"+{normal}", digitos[-10:]})
+
+
 @app.post("/auth/login")
 def login(
     request: Request,
@@ -963,7 +1006,7 @@ def login(
         db.query(models.Usuario)
         .filter(
             (func.lower(models.Usuario.usuario) == identificador)
-            | (models.Usuario.telefono_celular == usuario.strip())
+            | (models.Usuario.telefono_celular.in_(_variantes_telefono(usuario)))
         )
         .first()
     )
@@ -1002,7 +1045,7 @@ def registrar_usuario_publico(
     db: Session = Depends(database.get_db),
 ):
     user_norm = re.sub(r"[^a-z0-9._-]", "", usuario.strip().lower())[:60]
-    tel_limpio = re.sub(r"[^\d+]", "", telefono_celular.strip())[:25]
+    tel_limpio = utils.normalizar_telefono_mx(telefono_celular)
     if len(user_norm) < 3:
         return RedirectResponse(
             url="/mostrador?error=El+usuario+debe+tener+al+menos+3+caracteres",
@@ -1060,6 +1103,7 @@ def registrar_usuario_publico(
 def logout():
     response = RedirectResponse(url="/mostrador", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie("access_token")
+    response.headers["Clear-Site-Data"] = '"cache", "storage"'
     return response
 @app.post("/usuarios/aprobar/{user_id}")
 def aprobar_usuario(
@@ -1250,6 +1294,13 @@ def quitar_strikes_admin(
         url="/mostrador?tab=afiliados&msg=Strikes+restablecidos",
         status_code=status.HTTP_303_SEE_OTHER,
         )
+def _compatibilidad(valor: str | None) -> str | None:
+    limpio = (valor or "").strip()
+    if len(limpio) > 1500:
+        raise HTTPException(status_code=422, detail="Demasiados vehículos compatibles; quita algunos.")
+    return limpio or None
+
+
 @app.post("/productos/crear")
 def registrar_producto(
     sku: str = Form(""),
@@ -1298,7 +1349,7 @@ def registrar_producto(
         marca=marca.strip()[:80],
         modelo=modelo.strip()[:80],
         ano_grupo=ano_grupo.strip()[:40],
-        compatibilidad=compatibilidad.strip()[:300] if compatibilidad else None,
+        compatibilidad=_compatibilidad(compatibilidad),
         condicion=(condicion.strip() or "Original Usada")[:180],
         cantidad_disponible=cantidad_disponible,
         ubicacion_fisica=ubicacion_fisica.strip()[:150],
@@ -1312,9 +1363,9 @@ def registrar_producto(
     db.commit()
     db.refresh(nuevo_prod)
 
-    for u_img in subir_fotos_a_storage(url_imagen, "piezas", 6):
+    for u_img in utils.subir_fotos_paralelo(url_imagen, "piezas", 6):
         db.add(models.ImagenesPieza(producto_id=nuevo_prod.id, url_imagen=u_img))
-    url_doc = subir_archivo_a_storage(procedencia_archivo, "procedencia") if procedencia_archivo else ""
+    url_doc = utils.subir_archivo_a_storage(procedencia_archivo, "procedencia") if procedencia_archivo else ""
     if procedencia_nota.strip() or url_doc:
         db.add(
             models.BitacoraAuditoria(
@@ -1335,6 +1386,7 @@ def registrar_producto(
 @app.post("/productos/editar/{prod_id}")
 def editar_producto(
     prod_id: int,
+    background_tasks: BackgroundTasks,
     sku: str = Form(""),
     categoria: str = Form(...),
     nombre_refaccion: str = Form(...),
@@ -1347,7 +1399,6 @@ def editar_producto(
     cantidad_disponible: int = Form(1),
     dueno_id: int = Form(...),
     precio_real: float = Form(...),
-    precio_afiliado: str = Form(""),
     precio_taller: str = Form(""),
     precio_sugerido: float = Form(...),
     fotos_eliminar: str = Form(""),
@@ -1379,7 +1430,7 @@ def editar_producto(
     prod.marca = marca.strip()[:80]
     prod.modelo = modelo.strip()[:80]
     prod.ano_grupo = ano_grupo.strip()[:40]
-    prod.compatibilidad = compatibilidad.strip()[:300] or None
+    prod.compatibilidad = _compatibilidad(compatibilidad)
     prod.ubicacion_fisica = ubicacion_fisica.strip()[:150]
     prod.condicion = condicion.strip()[:180]
     dueno_nuevo = db.query(models.Usuario).filter(models.Usuario.id == dueno_id).first()
@@ -1392,22 +1443,24 @@ def editar_producto(
     prod.dueno_id = dueno_id
     prod.precio_real = costo_dec
     prod.precio_sugerido = pub_dec
-    prod.precio_afiliado = a_decimal(precio_afiliado) if precio_afiliado.strip() else None
     prod.precio_taller = a_decimal(precio_taller) if precio_taller.strip() else None
 
     if fotos_eliminar:
         ids_borrar = [int(x) for x in fotos_eliminar.split(",") if x.strip().isdigit()]
         if ids_borrar:
-            db.query(models.ImagenesPieza).filter(
+            sobrantes = db.query(models.ImagenesPieza).filter(
                 models.ImagenesPieza.producto_id == prod.id,
                 models.ImagenesPieza.id.in_(ids_borrar),
-            ).delete(synchronize_session=False)
+            )
+            for img in sobrantes:
+                background_tasks.add_task(utils.eliminar_archivo_storage, img.url_imagen)
+            sobrantes.delete(synchronize_session=False)
             cambios.append(f"{len(ids_borrar)} foto(s) eliminada(s)")
     if nuevas_fotos:
-        for u_img in subir_fotos_a_storage(nuevas_fotos, "piezas", 6):
+        for u_img in utils.subir_fotos_paralelo(nuevas_fotos, "piezas", 6):
             db.add(models.ImagenesPieza(producto_id=prod.id, url_imagen=u_img))
         cambios.append("Fotos nuevas agregadas")
-    url_doc = subir_archivo_a_storage(procedencia_archivo, "procedencia") if procedencia_archivo else ""
+    url_doc = utils.subir_archivo_a_storage(procedencia_archivo, "procedencia") if procedencia_archivo else ""
     if procedencia_nota.strip() or url_doc:
         db.add(
             models.BitacoraAuditoria(
@@ -1432,6 +1485,7 @@ def editar_producto(
 @app.post("/productos/eliminar/{prod_id}")
 def eliminar_producto_admin(
     prod_id: int,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(database.get_db),
     admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
 ):
@@ -1441,6 +1495,8 @@ def eliminar_producto_admin(
         if db.query(models.HistorialVenta).filter(models.HistorialVenta.producto_id == prod.id).first():
             prod.cantidad_disponible = 0
         else:
+            for img in prod.imagenes:
+                background_tasks.add_task(utils.eliminar_archivo_storage, img.url_imagen)
             db.delete(prod)
         db.add(
             models.BitacoraAuditoria(
@@ -1519,7 +1575,6 @@ def procesar_venta_producto(
 
     precio_pub = a_decimal(prod.precio_sugerido)
     costo_dueno = a_decimal(prod.precio_real)
-    ganancia = max(Decimal("0.00"), precio_pub - costo_dueno)
 
     if not es_admin_v:
         precio_final = costo_dueno
@@ -1527,9 +1582,7 @@ def procesar_venta_producto(
         precio_final = (
             a_decimal(prod.precio_taller)
             if prod.precio_taller is not None
-            else (precio_pub - (ganancia * Decimal("0.15"))).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP
-            )
+            else utils.precio_taller(precio_pub, costo_dueno)
         )
     else:
         precio_final = precio_pub
@@ -1548,7 +1601,7 @@ def procesar_venta_producto(
         precio_costo_dueno=costo_dueno,
         precio_venta_publico=precio_final,
         ganancia_comision=max(Decimal("0.00"), precio_final - costo_dueno),
-        metodo_pago=metodo_pago.strip()[:30] or "Efectivo",
+        metodo_pago="Transferencia" if metodo_pago == "Transferencia" else "Efectivo",
         liquidado_al_dueno=False,
         saldo_por_cobrar=costo_dueno,
     )
@@ -1713,6 +1766,7 @@ def procesar_liquidacion(
                 [models.EstadoVentaEnum.Completada, models.EstadoVentaEnum.Cancelada_Devuelta, models.EstadoVentaEnum.Devuelta]
             ),
         )
+        .order_by(models.HistorialVenta.id.asc())
         .with_for_update(of=models.HistorialVenta)
         .all()
     )
@@ -1784,7 +1838,7 @@ def exportar_inventario_excel(
     ])
     for p in productos:
         cat_txt = p.categoria.value if hasattr(p.categoria, "value") else str(p.categoria)
-        ws.append([
+        ws.append([utils.limpiar_celda_excel(valor) for valor in (
             p.id,
             cat_txt,
             p.nombre_refaccion,
@@ -1796,7 +1850,7 @@ def exportar_inventario_excel(
             usuarios_map.get(p.dueno_id, "Bodega"),
             float(a_decimal(p.precio_real)) if es_admin_op else 0,
             float(a_decimal(p.precio_sugerido)),
-        ])
+        )])
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -1843,7 +1897,6 @@ def guardar_perfil_taller(
     nombre_taller: str = Form(...),
     colonia_region: str = Form(...),
     especialidad: str = Form("Mecánica General"),
-    margen_porcentaje: float = Form(15.0),
     pin_seguridad: str = Form(""),
     logo_taller: str = Form(""),
     db: Session = Depends(database.get_db),
@@ -1863,8 +1916,8 @@ def guardar_perfil_taller(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    url_logo = subir_archivo_a_storage(logo_taller, "talleres") if logo_taller else None
-    margen_dec = Decimal("13.50")
+    url_logo = utils.subir_archivo_a_storage(logo_taller, "talleres") if logo_taller else None
+    margen_dec = utils.MARGEN_TALLER_PCT
 
     if perfil:
         perfil.nombre_taller = nombre_taller.strip()[:150]
@@ -1926,6 +1979,7 @@ def verificar_pin_taller(
         
 @app.post("/auth/foto-perfil")
 def actualizar_foto_perfil(
+    background_tasks: BackgroundTasks,
     foto_perfil: str = Form(""),
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
@@ -1934,10 +1988,12 @@ def actualizar_foto_perfil(
         return RedirectResponse(
             url="/mostrador?error=Inicia+sesion", status_code=status.HTTP_303_SEE_OTHER
         )
-    url_foto = subir_archivo_a_storage(foto_perfil, "perfiles")
+    url_foto = utils.subir_archivo_a_storage(foto_perfil, "perfiles")
     if url_foto:
-        u.foto_perfil = url_foto
+        anterior, u.foto_perfil = u.foto_perfil, url_foto
         db.commit()
+        if anterior and anterior != url_foto:
+            background_tasks.add_task(utils.eliminar_archivo_storage, anterior)
     return RedirectResponse(
         url="/mostrador?msg=Foto+de+perfil+actualizada", status_code=status.HTTP_303_SEE_OTHER
     )
@@ -1993,6 +2049,47 @@ def eliminar_auto_garaje(
     )
 
 
+def _fotos_de_anuncio(anuncio: models.AnuncioMercado) -> list[str]:
+    valor = anuncio.url_imagen
+    if not valor:
+        return []
+    try:
+        return json.loads(valor) if valor.startswith("[") else [valor]
+    except ValueError:
+        return [valor]
+
+
+def _subasta_con_pujas(anuncio: models.AnuncioMercado, rol: str) -> bool:
+    return bool(anuncio.es_subasta and anuncio.pujas and rol != "Administrador")
+
+
+ERROR_SUBASTA_ACTIVA = "/mostrador?tab=mercado&error=Una+subasta+con+pujas+no+se+puede+editar+ni+eliminar"
+
+
+@app.get("/mercado/contacto/{anuncio_id}")
+def contacto_anuncio(
+    anuncio_id: int,
+    tipo: str = "autor",
+    db: Session = Depends(database.get_db),
+    u: models.Usuario | None = Depends(security.obtener_usuario_actual),
+    _=security.limitar("contacto", 20),
+):
+    if not u:
+        raise HTTPException(status_code=401, detail="Inicia sesión")
+    a = db.get(models.AnuncioMercado, anuncio_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Anuncio no encontrado")
+    if tipo == "ganador":
+        permitido = a.ganador_id and (u.id == a.usuario_id or u.rol == models.RolEnum.Administrador)
+        destino = a.ganador_id if permitido else None
+    else:
+        destino = a.usuario_id if a.mostrar_whatsapp else None
+    persona = db.get(models.Usuario, destino) if destino else None
+    if not persona:
+        raise HTTPException(status_code=403, detail="Contacto no disponible")
+    return {"telefono": utils.normalizar_telefono_mx(persona.telefono_celular)}
+
+
 @app.post("/mercado/publicar")
 def publicar_en_mercado(
     titulo: str = Form(...),
@@ -2018,7 +2115,7 @@ def publicar_en_mercado(
             status_code=status.HTTP_303_SEE_OTHER,
         )
     es_sub = es_subasta == "si"
-    urls_subidas = subir_fotos_a_storage(url_imagen, "mercado", 10)
+    urls_subidas = utils.subir_fotos_paralelo(url_imagen, "mercado", 10)
     nuevo = models.AnuncioMercado(
         titulo=titulo.strip()[:160],
         categoria=categoria,
@@ -2134,7 +2231,7 @@ def subasta_incumplida(
         siguiente_puja = (
             db.query(models.PujaSubasta)
             .filter(models.PujaSubasta.anuncio_id == anuncio.id)
-            .order_by(models.PujaSubasta.monto.desc())
+            .order_by(models.PujaSubasta.monto.desc(), models.PujaSubasta.id.asc())
             .first()
         )
         if siguiente_puja:
@@ -2157,6 +2254,7 @@ def subasta_incumplida(
 @app.post("/mercado/editar/{anuncio_id}")
 def editar_anuncio_mercado(
     anuncio_id: int,
+    background_tasks: BackgroundTasks,
     titulo: str = Form(...),
     categoria: str = Form(...),
     precio: float = Form(...),
@@ -2171,6 +2269,8 @@ def editar_anuncio_mercado(
         return RedirectResponse(url="/mostrador?tab=mercado", status_code=status.HTTP_303_SEE_OTHER)
     rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
     anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+    if anuncio and anuncio.usuario_id == u.id and _subasta_con_pujas(anuncio, rol_u):
+        return RedirectResponse(url=ERROR_SUBASTA_ACTIVA, status_code=status.HTTP_303_SEE_OTHER)
     if anuncio and (anuncio.usuario_id == u.id or rol_u == "Administrador"):
         anuncio.titulo = titulo.strip()[:160]
         anuncio.categoria = categoria
@@ -2178,17 +2278,13 @@ def editar_anuncio_mercado(
         anuncio.zona_cancun = zona_cancun.strip()[:120]
         anuncio.descripcion = descripcion.strip()[:2000]
         if nuevas_fotos:
-            urls_nuevas = subir_fotos_a_storage(nuevas_fotos, "mercado", 10)
+            urls_nuevas = utils.subir_fotos_paralelo(nuevas_fotos, "mercado", 10)
             if urls_nuevas:
-                if reemplazar_fotos == "si" or not anuncio.url_imagen:
-                    anuncio.url_imagen = json.dumps(urls_nuevas)
-                else:
-                    actuales = (
-                        json.loads(anuncio.url_imagen)
-                        if anuncio.url_imagen.startswith("[")
-                        else [anuncio.url_imagen]
-                    )
-                    anuncio.url_imagen = json.dumps((actuales + urls_nuevas)[:10])
+                actuales = _fotos_de_anuncio(anuncio)
+                finales = urls_nuevas if reemplazar_fotos == "si" else (actuales + urls_nuevas)[:10]
+                for url in set(actuales + urls_nuevas) - set(finales):
+                    background_tasks.add_task(utils.eliminar_archivo_storage, url)
+                anuncio.url_imagen = json.dumps(finales)
         db.commit()
     return RedirectResponse(
         url="/mostrador?tab=mercado&msg=Publicación+actualizada",
@@ -2216,6 +2312,7 @@ def marcar_anuncio_vendido(
 @app.post("/mercado/eliminar/{anuncio_id}")
 def eliminar_anuncio_mercado(
     anuncio_id: int,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
 ):
@@ -2223,7 +2320,11 @@ def eliminar_anuncio_mercado(
         return RedirectResponse(url="/mostrador?tab=mercado", status_code=status.HTTP_303_SEE_OTHER)
     rol_u = u.rol.value if hasattr(u.rol, "value") else str(u.rol)
     anuncio = db.query(models.AnuncioMercado).filter(models.AnuncioMercado.id == anuncio_id).first()
+    if anuncio and anuncio.usuario_id == u.id and _subasta_con_pujas(anuncio, rol_u):
+        return RedirectResponse(url=ERROR_SUBASTA_ACTIVA, status_code=status.HTTP_303_SEE_OTHER)
     if anuncio and (anuncio.usuario_id == u.id or rol_u == "Administrador"):
+        for url in _fotos_de_anuncio(anuncio):
+            background_tasks.add_task(utils.eliminar_archivo_storage, url)
         db.delete(anuncio)
         db.commit()
     return RedirectResponse(
@@ -2327,7 +2428,7 @@ def obtener_hilo_mercado(
     })
 
 
-@app.post("/mercado/mensajes/enviar")
+@app.post("/mercado/mensajes/enviar", dependencies=[security.limitar("mensajes", 30)])
 def enviar_mensaje_mercado(
     data: dict,
     db: Session = Depends(database.get_db),
@@ -2367,7 +2468,7 @@ def enviar_mensaje_mercado(
     db.commit()
     return JSONResponse({"ok": True})
 
-@app.post("/urgente/crear")
+@app.post("/urgente/crear", dependencies=[security.limitar("urgente", 5)])
 def crear_solicitud_urgente(
     titulo: str = Form(...),
     vehiculo: str = Form(...),
@@ -2382,7 +2483,7 @@ def crear_solicitud_urgente(
             url="/mostrador?tab=mercado&sub=busco&error=Inicia+sesión",
             status_code=status.HTTP_303_SEE_OTHER,
         )
-    url_foto = subir_archivo_a_storage(url_imagen, "urgentes") if url_imagen else None
+    url_foto = utils.subir_archivo_a_storage(url_imagen, "urgentes") if url_imagen else None
     db.add(
         models.SolicitudUrgente(
             usuario_id=u.id,
@@ -2413,6 +2514,11 @@ def responder_solicitud_urgente(
             status_code=status.HTTP_303_SEE_OTHER,
         )
     sol = db.query(models.SolicitudUrgente).filter(models.SolicitudUrgente.id == sol_id).first()
+    if sol and sol.usuario_id == u.id:
+        return RedirectResponse(
+            url="/mostrador?tab=mercado&sub=busco&error=No+puedes+responder+tu+propia+solicitud",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
     if not sol or sol.resuelto:
         return RedirectResponse(
             url="/mostrador?tab=mercado&sub=busco&error=Solicitud+cerrada+o+inexistente",
@@ -2456,7 +2562,7 @@ def cerrar_solicitud_urgente(
         url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+marcada+como+conseguida",
         status_code=status.HTTP_303_SEE_OTHER,
     )
-@app.post("/diagnostico/crear")
+@app.post("/diagnostico/crear", dependencies=[security.limitar("diagnostico", 5)])
 def crear_diagnostico_foro(
     vehiculo: str = Form(...),
     sintoma: str = Form(...),
