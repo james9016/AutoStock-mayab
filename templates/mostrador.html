@@ -7,6 +7,7 @@
     <meta property="og:type" content="product">
     <meta property="og:site_name" content="AutoStock Mayab Cancún">
     <meta property="og:title" content="{{ og_meta.title if og_meta else 'AutoStock Mayab - Cancún' }}">
+    <meta name="description" content="{{ og_meta.description if og_meta else 'Refacciones verificadas en Cancún' }}">
     <meta property="og:description" content="{{ og_meta.description if og_meta else 'Refacciones verificadas en Cancún' }}">
     <meta property="og:image" content="{{ og_meta.image if og_meta else '/static/logo.png' }}">
     <meta name="twitter:card" content="summary_large_image">
@@ -53,12 +54,12 @@
       setTimeout(() => {
         if (document.body) document.body.style.opacity = '1';
         if (window.lucide) lucide.createIcons();
-      }, 450);
+      }, 4000);
     </script>
 
     <!-- CARGA DIRECTA DE TAILWIND E ICONOS -->
     <script src="https://cdn.tailwindcss.com" onload="window.__twListo=true; verificarRenderListo();"></script>
-    <script src="https://unpkg.com/lucide@latest" onload="verificarRenderListo();"></script>
+    <script src="https://unpkg.com/lucide@0.462.0" onload="verificarRenderListo();"></script>
     {% if usuario %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
     {% endif %}
@@ -89,10 +90,10 @@
         }
         }
       @media print {
-        body:has(#modal-ticket-qr:not(.hidden)) #modal-ticket-qr,
-        body:has(#modal-ticket-qr:not(.hidden)) #modal-ticket-qr * { visibility: visible !important; }
-        #modal-ticket-qr { background: #fff !important; }
-        #modal-ticket-qr button { display: none !important; }
+        body.imprimiendo-qr #modal-ticket-qr,
+        body.imprimiendo-qr #modal-ticket-qr * { visibility: visible !important; }
+        body.imprimiendo-qr #modal-ticket-qr { background: #fff !important; }
+        body.imprimiendo-qr #modal-ticket-qr button { display: none !important; }
       }
       .no-scrollbar::-webkit-scrollbar { display: none; }
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -330,7 +331,7 @@
             <aside class="lg:col-span-3 lg:sticky lg:top-20 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
                 <div class="flex gap-2 items-center">
                     <div class="relative flex-1">
-                          <input type="search" id="buscador-principal" name="busqueda_catalogo" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" oninput="filtrarProductos()" placeholder="Buscar pieza, auto o #ID..." 
+                          <input type="search" id="buscador-principal" name="busqueda_catalogo" autocomplete="off" oninput="filtrarProductos()" placeholder="Buscar pieza, auto o #ID..." 
                           class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white text-xs sm:text-sm font-semibold">
                         <button type="button" id="btn-voz" title="Buscar por voz" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-orange-600 transition">
                             <i data-lucide="mic" class="w-4 h-4"></i>
@@ -573,11 +574,11 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Costo Dueño ($)</label>
-                                <input type="number" step="0.01" min="0" id="alta-precio-real" name="precio_real" oninput="recalcularMargenAlta()" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+                                <input type="number" step="0.01" min="0" id="alta-precio-real" inputmode="decimal" name="precio_real" oninput="recalcularMargenAlta()" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Precio Público ($)</label>
-                                <input type="number" step="0.01" min="1" id="alta-precio-sugerido" name="precio_sugerido" oninput="recalcularMargenAlta()" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
+                                <input type="number" step="0.01" min="1" id="alta-precio-sugerido" inputmode="decimal" name="precio_sugerido" oninput="recalcularMargenAlta()" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-sm font-bold">
                             </div>
                         </div>
 
@@ -715,11 +716,11 @@
                                         {% if p.tiene_descuento_taller and p.precio_publico_original > p.precio_sugerido %}
                                             <div class="etiqueta-precio-taller flex items-center gap-1.5">
                                                 <span class="text-[9px] text-emerald-600 font-extrabold uppercase">{{ 'Tarifa Socio' if es_vendedor else 'Precio Taller' }}</span>
-                                                <span class="text-[10px] text-slate-400 line-through font-bold">${{ "{:,.0f}".format(p.precio_publico_original) }}</span>
+                                                <span class="text-[10px] text-slate-400 line-through font-bold">${{ "{:,.2f}".format(p.precio_publico_original) }}</span>
                                             </div>
-                                            <span class="precio-dinamico text-sm sm:text-base font-black text-emerald-700" data-precio-base="{{ p.precio_sugerido }}" data-precio-publico="{{ p.precio_publico_original }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
+                                            <span class="precio-dinamico text-sm sm:text-base font-black text-emerald-700" data-precio-base="{{ p.precio_sugerido }}" data-precio-publico="{{ p.precio_publico_original }}">${{ "{:,.2f}".format(p.precio_sugerido) }}</span>
                                         {% else %}
-                                            <span class="precio-dinamico text-sm sm:text-base font-black text-slate-900" data-precio-base="{{ p.precio_sugerido }}" data-precio-publico="{{ p.precio_publico_original }}">${{ "{:,.0f}".format(p.precio_sugerido) }}</span>
+                                            <span class="precio-dinamico text-sm sm:text-base font-black text-slate-900" data-precio-base="{{ p.precio_sugerido }}" data-precio-publico="{{ p.precio_publico_original }}">${{ "{:,.2f}".format(p.precio_sugerido) }}</span>
                                         {% endif %}
                                     </div>
                                     <button type="button" onclick="event.stopPropagation(); agregarAlCarrito('{{ p.id }}', false)" class="p-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 transition shadow-sm" title="Agregar al carrito">
@@ -863,6 +864,7 @@
                         <i data-lucide="map-pin" class="w-4 h-4 text-orange-500"></i> 1. Datos de Entrega en Cancún
                     </h3>
                     <input type="text" id="carrito-cliente-nombre" oninput="recalcularCarrito()" placeholder="Nombre de quien recibe o Taller..." class="w-full bg-slate-50 border border-slate-300 p-3 rounded-xl text-xs font-bold">
+                    <textarea id="carrito-nota" rows="2" maxlength="200" placeholder="Nota del pedido (opcional): ej. llamar al llegar" class="w-full mt-2 bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-semibold"></textarea>
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <label class="border-2 border-slate-200 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/50 p-3 rounded-xl cursor-pointer transition">
@@ -945,12 +947,29 @@
                 <!-- RESUMEN DE CAJA HOY (CANCÚN) -->
                 <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-md border-b-4 border-emerald-500 flex items-center justify-between gap-2">
                     <div>
-                        <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Ventas Completadas Hoy (Hora Cancún)</span>
+                        <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Caja de Hoy (Hora Cancún)</span>
                         <span class="text-2xl font-black text-emerald-400">${{ "{:,.2f}".format(resumen_caja_hoy.total) }}</span>
+                        <span class="text-xs text-slate-300 block">Efectivo: ${{ "{:,.2f}".format(resumen_caja_hoy.efectivo) }} • Transferencia: ${{ "{:,.2f}".format(resumen_caja_hoy.transferencia) }} • Ventas: ${{ "{:,.2f}".format(resumen_caja_hoy.ventas) }}</span>
                     </div>
                     <a href="/inventario/exportar/csv?dueno_id=todos" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl uppercase flex items-center gap-1.5 shrink-0">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel Almacén
                     </a>
+                </div>
+
+                <!-- MOVIMIENTOS DE CAJA -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2">
+                    <h3 class="text-xs font-extrabold text-slate-800 uppercase">Ingresos y egresos de hoy</h3>
+                    <form action="/admin/caja/movimiento" method="POST" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs form-con-carga">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <select name="tipo" class="border border-slate-300 rounded-lg p-2"><option>Egreso</option><option>Ingreso</option></select>
+                        <input name="concepto" required maxlength="250" placeholder="Concepto" class="border border-slate-300 rounded-lg p-2">
+                        <input name="monto" type="number" step="0.01" min="0.01" required placeholder="Monto" class="border border-slate-300 rounded-lg p-2">
+                        <select name="metodo" class="border border-slate-300 rounded-lg p-2"><option>Efectivo</option><option>Transferencia</option></select>
+                        <button type="submit" class="bg-blue-600 text-white font-extrabold rounded-lg p-2">Registrar</button>
+                    </form>
+                    {% for m in resumen_caja_hoy.movimientos %}
+                    <p class="text-xs text-slate-600">{{ m.hora }} • {{ m.tipo }} • {{ m.concepto }} • ${{ "{:,.2f}".format(m.monto) }} ({{ m.metodo }})</p>
+                    {% endfor %}
                 </div>
 
                 <!-- SALDOS PENDIENTES POR LIQUIDAR A SOCIOS -->
@@ -991,6 +1010,14 @@
                   <!-- HISTORIAL DE VENTAS CON OPCIÓN DE DEVOLUCIÓN -->
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
                     <h3 class="text-xs font-extrabold text-slate-800 uppercase border-b border-slate-100 pb-2">Últimas Ventas Registradas</h3>
+                    <form method="GET" action="/mostrador" class="flex flex-wrap items-center gap-2 text-xs">
+                        <input type="hidden" name="tab" value="ventas">
+                        <input name="ven_q" value="{{ request.query_params.get('ven_q', '') }}" placeholder="Buscar venta por pieza" class="flex-1 border border-slate-300 rounded-lg p-2">
+                        <button type="submit" class="bg-blue-600 text-white font-extrabold rounded-lg px-3 py-2">Buscar en historial</button>
+                        {% set pag = (request.query_params.get('ven_p', '1')|int) or 1 %}
+                        {% if pag > 1 %}<a class="underline" href="/mostrador?{{ {'tab': 'ventas', 'ven_q': request.query_params.get('ven_q', ''), 'ven_p': pag - 1}|urlencode }}">Anteriores</a>{% endif %}
+                        {% if hay_mas_ventas %}<a class="underline" href="/mostrador?{{ {'tab': 'ventas', 'ven_q': request.query_params.get('ven_q', ''), 'ven_p': pag + 1}|urlencode }}">Siguientes</a>{% endif %}
+                    </form>
                     {% if ventas_detalle %}
                         <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
                             {% for v in ventas_detalle %}
@@ -1030,30 +1057,22 @@
                 </div>
             {% else %}
                 <!-- PANEL FINANCIERO PARA VENDEDOR / DUEÑO DE PIEZA -->
-                {% set ns = namespace(pendiente=0.0, cobrado=0.0) %}
-                {% for mv in mis_ventas_socio %}
-                    {% if not mv.liquidado %}
-                        {% set ns.pendiente = ns.pendiente + mv.saldo_por_cobrar %}
-                    {% elif mv.estado == 'Completada' %}
-                        {% set ns.cobrado = ns.cobrado + mv.costo_dueno %}
-                    {% endif %}
-                {% endfor %}
-
+                
                 <div class="grid grid-cols-2 gap-3">
                     <div class="bg-slate-900 text-white p-4 rounded-2xl border-b-4 border-orange-500">
                         <span class="text-[10px] font-bold uppercase text-slate-400 block">Saldo Por Cobrar</span>
-                        <span class="text-xl font-black text-orange-400">${{ "{:,.2f}".format(ns.pendiente) }}</span>
+                        <span class="text-xl font-black text-orange-400">${{ "{:,.2f}".format(mi_saldo) }}</span>
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200">
                         <span class="text-[10px] font-bold uppercase text-slate-500 block">Ya Liquidado</span>
-                        <span class="text-xl font-black text-emerald-700">${{ "{:,.2f}".format(ns.cobrado) }}</span>
+                        <span class="text-xl font-black text-emerald-700">${{ "{:,.2f}".format(mi_cobrado) }}</span>
                     </div>
                 </div>
 
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2.5">
                     <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                        <h3 class="text-xs font-extrabold uppercase text-slate-800">Mis Piezas Vendidas</h3>
-                        <a href="/inventario/reporte/pdf?dueno_id=mio" target="_blank" class="text-[11px] font-extrabold text-orange-600 underline inline-flex items-center gap-1">
+                        <h3 class="text-xs font-extrabold uppercase text-slate-800">Mis Ventas y Piezas Vendidas</h3>
+                        <a href="/inventario/reporte/pdf?dueno_id=mio" target="_blank" rel="noopener noreferrer" class="text-[11px] font-extrabold text-orange-600 underline inline-flex items-center gap-1">
                             <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Mi Stock PDF
                         </a>
                     </div>
@@ -1128,7 +1147,7 @@
                                     </div>
                                     <form action="/usuarios/aprobar/{{ p_user.id }}" method="POST" class="flex items-center space-x-2 form-con-carga">
                                         <select name="nuevo_rol" class="p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold">
-                                            <option value="Mecanico">Mecánico / Taller (-15% Ganancia)</option>
+                                            <option value="Mecanico">Mecánico / Taller</option>
                                             <option value="Vendedor">Socio Afiliado</option>
                                             <option value="Administrador">Administrador</option>
                                             <option value="Almacen">Almacén</option>
@@ -1148,7 +1167,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="grid-usuarios-admin">
                     {% for u in usuarios %}
                         {% set u_rol = (u.rol.value if u.rol.value else u.rol) %}
-                        {% set tel_wa = (u.telefono_celular or '')|replace('+','')|replace(' ','')|replace('-','') %}
+                        {% set tel_wa = (u.telefono_celular or '')|tel_mx %}
                         <div class="card-usuario-admin bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3" data-texto="{{ u.nombre }} {{ u.usuario }} {{ u_rol }} {{ u.telefono_celular }}">
                             <div class="flex justify-between items-start gap-2">
                                 <div class="space-y-1">
@@ -1169,7 +1188,7 @@
                                         <a href="tel:{{ u.telefono_celular }}" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition" title="Llamar">
                                             <i data-lucide="phone" class="w-3.5 h-3.5"></i>
                                         </a>
-                                        <a href="https://wa.me/{{ tel_wa }}" target="_blank" class="p-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-xl transition" title="WhatsApp">
+                                        <a href="https://wa.me/{{ tel_wa }}" target="_blank" rel="noopener noreferrer" class="p-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-xl transition" title="WhatsApp">
                                             <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
                                         </a>
                                     </div>
@@ -1203,7 +1222,7 @@
                                 </div>
                                 <form action="/usuarios/activar-plan/{{ u.id }}" method="POST" class="flex items-center gap-1.5 form-con-carga">
                                     <select name="tipo_plan" class="flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700">
-                                        <option value="mensual">Mensual (+30 días) — $229</option>
+                                        <option value="mensual">Mensual (+30 días) — $299</option>
                                         <option value="trimestral">Trimestral (+90 días) — $799</option>
                                         <option value="semestral">Semestral (+180 días) — $1,449</option>
                                         <option value="anual" selected>Anual (+365 días) — $2,499</option>
@@ -1237,6 +1256,14 @@
                     </div>
                     <input type="text" id="filtro-bitacora" oninput="filtrarBitacoraAdmin()" placeholder="Filtrar por #ID (ej. #1005), usuario o tipo (ALTA, EDICIÓN, VENTA)..." class="w-full bg-slate-50 border border-slate-300 px-3.5 py-2.5 rounded-xl text-xs font-bold">
 
+                    <form method="GET" action="/mostrador" class="flex flex-wrap items-center gap-2 text-xs">
+                        <input type="hidden" name="tab" value="afiliados"><input type="hidden" name="sub" value="bitacora">
+                        <input name="bit_q" value="{{ request.query_params.get('bit_q', '') }}" placeholder="Buscar en toda la bitácora" class="flex-1 border border-slate-300 rounded-lg p-2">
+                        <button type="submit" class="bg-blue-600 text-white font-extrabold rounded-lg px-3 py-2">Buscar en historial</button>
+                        {% set pag = (request.query_params.get('bit_p', '1')|int) or 1 %}
+                        {% if pag > 1 %}<a class="underline" href="/mostrador?{{ {'tab': 'afiliados', 'bit_q': request.query_params.get('bit_q', ''), 'bit_p': pag - 1}|urlencode }}&sub=bitacora">Anteriores</a>{% endif %}
+                        {% if hay_mas_bitacora %}<a class="underline" href="/mostrador?{{ {'tab': 'afiliados', 'bit_q': request.query_params.get('bit_q', ''), 'bit_p': pag + 1}|urlencode }}&sub=bitacora">Siguientes</a>{% endif %}
+                    </form>
                     <div id="lista-bitacora-admin" class="space-y-2 max-h-[500px] overflow-y-auto pr-1">
                         {% for b in bitacora %}
                             {% set es_alta = '[ALTA]' in b.accion %}
@@ -1502,15 +1529,15 @@
                             {% if s.respuestas %}
                                 <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
                                     {% for r in s.respuestas %}
-                                        {% set r_tel = (r.telefono or '')|replace('+','')|replace(' ','')|replace('-','') %}
+                                        {% set r_tel = (r.telefono or '')|tel_mx %}
                                         <div class="text-xs flex justify-between items-center gap-2 border-b last:border-b-0 border-slate-200 pb-1 last:pb-0">
                                             <div>
                                                 <span class="font-extrabold text-slate-800">{{ r.autor }}:</span>
                                                 <span class="text-slate-600">{{ r.mensaje }}</span>
-                                                {% if r.precio_ofrecido %}<span class="font-black text-emerald-700"> (${{ "{:,.0f}".format(r.precio_ofrecido) }})</span>{% endif %}
+                                                {% if r.precio_ofrecido %}<span class="font-black text-emerald-700"> (${{ "{:,.2f}".format(r.precio_ofrecido) }})</span>{% endif %}
                                             </div>
                                             {% if r_tel %}
-                                                <a href="https://wa.me/{{ r_tel }}?text={{ ('Hola ' ~ r.autor ~ ', vi tu respuesta sobre: ' ~ s.titulo)|urlencode }}" target="_blank" class="bg-emerald-500 text-slate-950 text-[10px] font-black px-2 py-1 rounded-lg shrink-0">WhatsApp</a>
+                                                <a href="https://wa.me/{{ r_tel }}?text={{ ('Hola ' ~ r.autor ~ ', vi tu respuesta sobre: ' ~ s.titulo)|urlencode }}" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 text-slate-950 text-[10px] font-black px-2 py-1 rounded-lg shrink-0">WhatsApp</a>
                                             {% endif %}
                                         </div>
                                     {% endfor %}
@@ -1635,7 +1662,7 @@
 
                 <div id="grid-talleres-directorio" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {% for t in talleres_directorio %}
-                        {% set t_tel = (t.telefono or '')|replace('+','')|replace(' ','')|replace('-','') %}
+                        {% set t_tel = (t.telefono or '')|tel_mx %}
                         <div class="card-taller bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3" data-texto="{{ t.nombre_taller }} {{ t.colonia_region }} {{ t.especialidad }}">
                             <div>
                                 <div class="flex items-center justify-between gap-2">
@@ -1648,7 +1675,7 @@
                                 </p>
                             </div>
                             {% if t_tel %}
-                                <a href="https://wa.me/{{ t_tel }}?text={{ ('Hola ' ~ t.nombre_taller ~ ', los encontré en AutoStock Mayab Cancún y necesito cotizar un servicio.')|urlencode }}" target="_blank" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs py-2.5 rounded-xl text-center uppercase tracking-wider shadow-sm transition">
+                                <a href="https://wa.me/{{ t_tel }}?text={{ ('Hola ' ~ t.nombre_taller ~ ', los encontré en AutoStock Mayab Cancún y necesito cotizar un servicio.')|urlencode }}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs py-2.5 rounded-xl text-center uppercase tracking-wider shadow-sm transition">
                                     Cotizar Instalación por WhatsApp
                                 </a>
                             {% else %}
@@ -1680,7 +1707,8 @@
                 <div class="relative bg-slate-50 border-2 border-dashed border-blue-300 rounded-2xl overflow-hidden">
                     <canvas id="canvas-firma-modal" width="760" height="280" class="w-full h-[240px] touch-none cursor-crosshair block"></canvas>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="deshacerTrazoFirma()" class="bg-slate-100 text-slate-800 font-black text-xs py-3 rounded-xl">Deshacer</button>
                     <button type="button" onclick="limpiarCanvasFirmaModal()" class="bg-slate-200 text-slate-800 font-black text-xs py-3 rounded-xl">Borrar</button>
                     <button type="button" onclick="confirmarFirmaAmpliada()" class="bg-blue-600 text-white font-black text-xs py-3 rounded-xl">Confirmar Firma</button>
                 </div>
@@ -1698,13 +1726,13 @@
                 </div>
                 <p id="qr-modal-token" class="text-xs font-black text-blue-700 bg-blue-50 py-1.5 rounded-lg"></p>
                 <div class="grid grid-cols-2 gap-2 pt-2">
-                    <button type="button" onclick="window.print()" class="bg-slate-900 text-white font-black text-xs py-3 rounded-xl">Imprimir</button>
+                    <button type="button" onclick="imprimirTicketQR()" class="bg-slate-900 text-white font-black text-xs py-3 rounded-xl">Imprimir</button>
                     <button type="button" onclick="document.getElementById('modal-ticket-qr').classList.add('hidden')" class="bg-slate-100 text-slate-700 font-bold text-xs py-3 rounded-xl">Cerrar</button>
                 </div>
             </div>
         </div>
       </main>
-      <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (5 BOTONES ESPACIADOS) -->
+      <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (6 BOTONES) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-40">
         <div class="max-w-7xl mx-auto flex justify-around items-center h-16 px-1">
             <button type="button" onclick="cambiarVista('inicio')" id="nav-inicio" class="nav-btn flex-1 flex flex-col items-center justify-center text-orange-600 font-extrabold transition">
@@ -1852,7 +1880,7 @@
                     <a id="link-export-excel-inv" href="/inventario/exportar/csv?dueno_id={{ 'todos' if es_admin else 'mio' }}" class="flex-1 sm:flex-none text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase inline-flex items-center justify-center gap-1">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
                     </a>
-                    <a id="link-export-pdf-inv" href="/inventario/reporte/pdf?dueno_id={{ 'todos' if es_admin else 'mio' }}" target="_blank" class="flex-1 sm:flex-none text-xs bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase inline-flex items-center justify-center gap-1">
+                    <a id="link-export-pdf-inv" href="/inventario/reporte/pdf?dueno_id={{ 'todos' if es_admin else 'mio' }}" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-none text-xs bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow-sm uppercase inline-flex items-center justify-center gap-1">
                         <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
                     </a>
                 </div>
@@ -2103,11 +2131,15 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Costo Dueño ($)</label>
-                        <input type="number" step="0.01" min="0" id="edit-real" name="precio_real" required class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
+                        <input type="number" step="0.01" min="0" id="edit-real" inputmode="decimal" name="precio_real" required class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
                     </div>
                     <div>
                         <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Precio Público ($)</label>
-                        <input type="number" step="0.01" min="1" id="edit-sugerido" name="precio_sugerido" required class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
+                        <input type="number" step="0.01" min="1" id="edit-sugerido" inputmode="decimal" name="precio_sugerido" required class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Precio Taller ($, opcional)</label>
+                        <input type="number" step="0.01" min="0" id="edit-taller" inputmode="decimal" name="precio_taller" placeholder="Vacío = automático" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
                     </div>
                 </div>
 
@@ -2127,7 +2159,7 @@
                 <div class="bg-blue-50/60 border border-blue-200 p-2.5 rounded-xl space-y-1.5">
                     <div class="flex items-center justify-between">
                         <label class="text-[10px] font-extrabold text-blue-900 uppercase">Procedencia / Factura (Solo Admin)</label>
-                                <a id="edit-link-procedencia" href="#" target="_blank" class="hidden text-[10px] font-black text-blue-700 underline inline-flex items-center gap-1">
+                                <a id="edit-link-procedencia" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[10px] font-black text-blue-700 underline inline-flex items-center gap-1">
                             <i data-lucide="file-text" class="w-3 h-3"></i> Ver Documento Guardado
                                 </a>
                     </div>
@@ -2662,7 +2694,8 @@
         const WHATSAPP_MOSTRADOR = "{{ whatsapp_mostrador }}";
         const STRIKES_USUARIO = {{ mis_strikes }};
         const NOMBRE_TALLER = {{ (mi_taller.nombre_taller if mi_taller else 'AutoStock Mayab')|tojson|safe }};
-        const MARGEN_TALLER = 13.5;
+        // Precio que ve el cliente final (Modo Cliente y cotizaciones).
+        const precioCliente = (p) => Number(p.precio_publico_original || p.precio_sugerido || 0);
 
 
         // --- BARRA DE PROGRESO SUPERIOR Y SPINNERS ANTI-DOBLE CLIC ---
@@ -2996,8 +3029,8 @@
             });
             document.querySelectorAll('.precio-dinamico').forEach(el => {
                 const base = parseFloat(el.dataset.precioBase || '0');
-                const mostrado = modoClienteActivo ? base * (1 + (MARGEN_TALLER / 100)) : base;
-                el.textContent = `$${mostrado.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+                const mostrado = modoClienteActivo ? parseFloat(el.dataset.precioPublico || el.dataset.precioBase || '0') : base;
+                el.textContent = `$${mostrado.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             });
         }
             // --- DETALLE DE REFACCIÓN Y CONTROL TOTAL ADMIN ---
@@ -3089,7 +3122,7 @@
                 ? 'Pieza Universal / Multimarca'
                 : `${p.marca} ${p.modelo} (${p.ano_grupo})`;
 
-            const precioMostrar = modoClienteActivo ? p.precio_sugerido * (1 + MARGEN_TALLER / 100) : p.precio_sugerido;
+            const precioMostrar = modoClienteActivo ? precioCliente(p) : p.precio_sugerido;
             document.getElementById('pieza-det-precio').textContent = `$${precioMostrar.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
             const elCantDet = document.getElementById('pieza-det-cant');
             if (elCantDet) elCantDet.textContent = `Existencia: ${p.cantidad_disponible} unidad(es)`;
@@ -3138,10 +3171,10 @@
                                 <option value="Efectivo">💵 Efectivo</option>
                                 <option value="Transferencia">🏦 Transferencia</option>
                             </select>
-                            <select name="tipo_cliente" class="bg-slate-800 border border-slate-700 p-2 rounded-xl text-xs font-bold text-white">
-                                <option value="Publico">👤 Público General</option>
-                                <option value="Taller">🔧 Taller (-15% Gan.)</option>
-                            </select>
+                            ${ES_ADMIN ? `<select name="tipo_cliente" class="bg-slate-800 border border-slate-700 p-2 rounded-xl text-xs font-bold text-white">
+                                    <option value="Publico">👤 Público General</option>
+                                    <option value="Taller">🔧 Taller</option>
+                                </select>` : ''}
                         </div>
                         <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-2.5 rounded-xl text-xs uppercase">
                             Confirmar Venta Directa
@@ -3208,6 +3241,7 @@
             document.getElementById('edit-dueno').value = String(p.dueno_id);
             document.getElementById('edit-cantidad').value = p.cantidad_disponible;
             document.getElementById('edit-real').value = p.precio_real || 0;
+            document.getElementById('edit-taller').value = p.precio_taller_fijo ?? '';
             document.getElementById('edit-sugerido').value = p.precio_publico_original || p.precio_sugerido;
             document.getElementById('edit-procedencia-nota').value = p.procedencia_nota || '';
 
@@ -3453,6 +3487,15 @@
             const fModelo = document.getElementById('filtro-modelo');
             const fAno = document.getElementById('filtro-ano');
             if (inp) inp.value = '';
+            categoriaSeleccionada = '';
+            document.querySelectorAll('.cat-pill').forEach((b, i) => {
+                b.classList.toggle('bg-blue-600', i === 0);
+                b.classList.toggle('text-white', i === 0);
+                b.classList.toggle('font-extrabold', i === 0);
+                b.classList.toggle('bg-slate-100', i !== 0);
+                b.classList.toggle('text-slate-700', i !== 0);
+                b.classList.toggle('font-bold', i !== 0);
+            });
             if (fMarca) fMarca.value = '';
             if (fModelo) { fModelo.innerHTML = '<option value="">--</option>'; fModelo.disabled = true; }
             if (fAno) { fAno.innerHTML = '<option value="">--</option>'; fAno.disabled = true; }
@@ -3496,7 +3539,11 @@
                 if (inp) { inp.value = dicho; filtrarProductos(); }
             };
             rec.onend = () => btnVoz.classList.remove('text-red-600', 'animate-pulse');
-            rec.onerror = () => btnVoz.classList.remove('text-red-600', 'animate-pulse');
+            rec.onerror = (e) => {
+                btnVoz.classList.remove('text-red-600', 'animate-pulse');
+                const bloqueado = e.error === 'not-allowed' || e.error === 'service-not-allowed';
+                mostrarToast(bloqueado ? 'El micrófono está bloqueado. Actívalo en los permisos del navegador.' : 'No se entendió el audio. Intenta de nuevo.', 'err');
+            };
         }
             // --- MI GARAJE ---
         let autoGarajeActivo = JSON.parse(localStorage.getItem('autostock_garaje_activo') || 'null');
@@ -3737,7 +3784,7 @@
         }
             function obtenerPrecioItemCarrito(p) {
             const base = Number(p.precio_sugerido || 0);
-            return modoClienteActivo ? base * (1 + MARGEN_TALLER / 100) : base;
+            return modoClienteActivo ? precioCliente(p) : base;
         }
 
         function renderizarCarrito() {
@@ -3852,6 +3899,9 @@
                 lineas.push(`\nEntrega: Recoger en Patio (Ruta 5 / Av. Tulum)`);
             }
 
+            const nota = (document.getElementById('carrito-nota')?.value || '').trim();
+            if (nota) lineas.push(`Nota: ${nota}`);
+
             lineas.push(`\n*TOTAL A PAGAR: $${(sub + envio).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*`);
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank');
         }
@@ -3946,13 +3996,12 @@
             const cont = document.getElementById('cotiz-resultados-busqueda');
             if (!cont) return;
             if (!q) { cont.innerHTML = ''; return; }
-            const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
             const matches = PRODUCTOS_LISTA.filter(p =>
                 `#${p.id} ${p.sku || ''} ${p.nombre_refaccion} ${p.marca} ${p.modelo} ${p.ano_grupo}`.toLowerCase().includes(q)
             ).slice(0, 6);
 
             cont.innerHTML = matches.length ? matches.map(p => {
-                const precioFinal = Math.round(Number(p.precio_sugerido) * factorMargen);
+                const precioFinal = precioCliente(p);
                 return `
                     <div class="flex items-center justify-between gap-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 px-3 py-2 rounded-xl text-xs">
                         <div class="min-w-0">
@@ -3970,8 +4019,7 @@
         function agregarPiezaBodegaACotiz(idPieza) {
             const p = PRODUCTOS_MAP[String(idPieza)];
             if (!p) return;
-            const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
-            const unit = Math.round(Number(p.precio_sugerido) * factorMargen);
+            const unit = precioCliente(p);
             extrasCotizacion.push({ cant: 1, desc: `#${p.id} ${p.nombre_refaccion} (${p.marca} ${p.modelo})`, unitario: unit });
             renderizarExtrasCotiz();
             recalcularCotizadorModal();
@@ -3979,12 +4027,11 @@
         }        
         function construirPartidasCotizacion() {
             const partidas = [];
-            const factorMargen = ES_MECANICO ? (1 + MARGEN_TALLER / 100) : 1;
 
             carrito.forEach(item => {
                 const p = PRODUCTOS_MAP[item.id];
                 if (p) {
-                    const unit = Number(p.precio_sugerido) * factorMargen;
+                    const unit = precioCliente(p);
                     partidas.push({
                         cant: item.qty,
                         desc: `${p.nombre_refaccion} (${p.marca} ${p.modelo})`,
@@ -4197,6 +4244,20 @@
             else filtrarMercadoLocal();
         }
 
+        async function abrirWhatsAppMercado(id, tipo, texto) {
+            const ventana = window.open('', '_blank');
+            try {
+                const r = await fetch(`/mercado/contacto/${id}?tipo=${tipo}`);
+                if (!r.ok) throw new Error();
+                const { telefono } = await r.json();
+                const url = `https://wa.me/${telefono}?text=${encodeURIComponent(texto)}`;
+                if (ventana) { ventana.opener = null; ventana.location = url; } else { window.location.href = url; }
+            } catch (e) {
+                ventana?.close();
+                alert('No fue posible abrir el contacto.');
+            }
+        }
+
         function argJS(v) { return escaparHTML(JSON.stringify(String(v ?? ''))); }
 
         function escaparHTML(str) {
@@ -4330,19 +4391,14 @@
                 html += `<button type="button" id="btn-chat-mercado-det" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
             } else if (USUARIO_ID !== a.usuario_id && !a.vendido) {
                 html += `<button type="button" onclick="abrirChatMercado(${a.id}, ${a.usuario_id}, ${argJS(a.autor_nombre)}, ${argJS(a.titulo)})" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
-                const telAutor = (a.autor_telefono || '').replace(/\D/g, '');
-                if (telAutor) {
-                    const msgWa = `Hola ${a.autor_nombre}, vi tu publicación "${a.titulo}" en AutoStock Mayab Cancún.`;
-                    html += `<a href="https://wa.me/${telAutor}?text=${encodeURIComponent(msgWa)}" target="_blank" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-center text-xs uppercase shadow">Contactar por WhatsApp</a>`;
+                if (a.mostrar_whatsapp) {
+                    html += `<button type="button" onclick="abrirWhatsAppMercado(${a.id}, 'autor', ${argJS('Hola ' + a.autor_nombre + ', vi tu publicación "' + a.titulo + '" en AutoStock Mayab Cancún.')})" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-xs uppercase text-center shadow">WhatsApp del Vendedor</button>`;
                 }
             }
 
             if (USUARIO_ID && (USUARIO_ID === a.usuario_id || ES_ADMIN)) {
                 if (a.es_subasta && a.ganador_id && !a.vendido) {
-                    const telGan = (a.ganador_telefono || '').replace(/\D/g, '');
-                    if (telGan) {
-                        html += `<a href="https://wa.me/${telGan}?text=${encodeURIComponent(`Hola ${a.ganador_nombre}, ganaste la subasta de "${a.titulo}" en AutoStock Mayab Cancún por $${Number(a.puja_actual).toLocaleString('es-MX')}.`)}" target="_blank" class="block w-full bg-blue-600 text-white font-extrabold py-2.5 rounded-xl text-center text-xs uppercase">💬 Contactar Ganador (${a.ganador_nombre})</a>`;
-                    }
+                    html += `<button type="button" onclick="abrirWhatsAppMercado(${a.id}, 'ganador', ${argJS('Hola ' + a.ganador_nombre + ', ganaste la subasta de "' + a.titulo + '" en AutoStock Mayab Cancún.')})" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-xs uppercase text-center shadow">WhatsApp del Ganador</button>`;
                     html += `
                         <form action="/mercado/subasta-incumplida/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Reportar que el ganador no concretó? Se le aplicará 1 strike y la subasta pasará al 2do postor o se reactivará 24h.');">
                             <button type="submit" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">⚠️ No Concretó (Pasar al 2.º Lugar / Reactivar)</button>
@@ -4849,8 +4905,6 @@
             const msg = `Hola AutoStock Mayab Cancún, quiero activar la licencia *${nombrePlan}* (${precioPlan}) para mi cuenta ${usrTxt}${tallerTxt}. ¿Me compartes los datos para transferir?`;
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
         }
-                let zonasDanadasRec = [];
-        let inventarioSeleccionadoRec = [];
         let firmaModificada = false;
 
         function inicializarSuiteRecepcion() {
@@ -4880,6 +4934,7 @@
                 };
 
                 canvas.addEventListener('pointerdown', (e) => {
+                    ajustarCanvas(canvas, 2.2);
                     dibujando = true;
                     firmaModificada = true;
                     const p = obtenerPos(e);
@@ -4953,92 +5008,14 @@
             btn.className = 'btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition bg-blue-600 text-white shadow-sm';
         }
 
-        function obtenerNombreZonaSVG(x, y) {
-            const lado = y < 87 ? 'Lado Derecho (Copiloto)' : 'Lado Izquierdo (Piloto)';
-            if (x < 65) return `Defensa / Frente (${lado})`;
-            if (x < 120) return `Cofre / Salpicadera (${lado})`;
-            if (x < 255) return (y > 45 && y < 130) ? 'Toldo / Cabina' : `Puertas / Costado (${lado})`;
-            if (x < 330) return `Cajuela / Costado Trasero (${lado})`;
-            return `Defensa Trasera / Calavera (${lado})`;
-        }
-
-        function marcarPuntoAuto(event) {
-            const svg = document.getElementById('svg-carroceria-tactil');
-            if (!svg) return;
-            const chkSinGolpes = document.getElementById('chk-sin-golpes');
-            if (chkSinGolpes) chkSinGolpes.checked = false;
-
-            const pt = svg.createSVGPoint();
-            pt.x = event.clientX;
-            pt.y = event.clientY;
-            const cursor = pt.matrixTransform(svg.getScreenCTM().inverse());
-            const x = Math.max(25, Math.min(355, Math.round(cursor.x)));
-            const y = Math.max(20, Math.min(155, Math.round(cursor.y)));
-
-            const tipo = document.getElementById('rec-tipo-dano')?.value || 'Golpe';
-            const zona = obtenerNombreZonaSVG(x, y);
-            zonasDanadasRec.push({ x, y, tipo, zona });
-            renderizarPinesAuto();
-        }
-
-        function quitarPinAuto(idx) {
-            zonasDanadasRec.splice(idx, 1);
-            renderizarPinesAuto();
-        }
-
-        function limpiarMarcadoresAuto() {
-            zonasDanadasRec = [];
-            renderizarPinesAuto();
-        }
-
-        function renderizarPinesAuto() {
-            const grupo = document.getElementById('grupo-pines-auto');
-            const lista = document.getElementById('rec-zonas-activas');
-            const colores = { 'Golpe': '#ef4444', 'Rayón': '#f59e0b', 'Otro': '#3b82f6' };
-            if (grupo) {
-                grupo.innerHTML = zonasDanadasRec.map((p, idx) => {
-                    const color = colores[p.tipo] || '#ef4444';
-                    return `<g onclick="event.stopPropagation(); quitarPinAuto(${idx})" class="cursor-pointer"><circle cx="${p.x}" cy="${p.y}" r="10" fill="${color}" stroke="#ffffff" stroke-width="2"/><text x="${p.x}" y="${p.y + 3.5}" font-size="10" font-weight="900" fill="#ffffff" text-anchor="middle">${idx + 1}</text></g>`;
-                }).join('');
-            }
-            if (lista) {
-                lista.innerHTML = zonasDanadasRec.length
-                    ? zonasDanadasRec.map((p, idx) => `<span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg"><span class="w-4 h-4 rounded-full text-white text-[10px] flex items-center justify-center ${p.tipo === 'Golpe' ? 'bg-red-500' : (p.tipo === 'Rayón' ? 'bg-amber-500' : 'bg-blue-500')}">${idx + 1}</span><span><b>${escaparHTML(p.tipo)}:</b> ${escaparHTML(p.zona)}</span><button type="button" onclick="quitarPinAuto(${idx})" class="text-red-600 font-black ml-1">&times;</button></span>`).join('')
-                    : '<span class="text-[11px] text-slate-400">Sin daños marcados (toca el diagrama para agregar)</span>';
-            }
-        }
-
-        function toggleChipInventarioRec(btn, item) {
-            if (inventarioSeleccionadoRec.includes(item)) {
-                inventarioSeleccionadoRec = inventarioSeleccionadoRec.filter(i => i !== item);
-                btn.className = 'chip-inv-rec px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-600 hover:border-blue-500 transition flex items-center gap-1.5';
-                btn.querySelector('i').setAttribute('data-lucide', 'square');
-            } else {
-                inventarioSeleccionadoRec.push(item);
-                btn.className = 'chip-inv-rec px-3 py-1.5 rounded-lg text-[11px] font-extrabold border border-blue-600 bg-blue-50 text-blue-800 transition flex items-center gap-1.5';
-                btn.querySelector('i').setAttribute('data-lucide', 'check-square');
-            }
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function prepararEnvioRecepcion(e) {
-            document.getElementById('rec-input-inventario').value = inventarioSeleccionadoRec.join(' • ');
-            const resumenDanos = zonasDanadasRec.map((p, i) => `#${i + 1} ${p.tipo}: ${p.zona}`).join(' | ');
-            const estadoCristales = document.getElementById('chk-cristales-ok')?.checked ? 'Cristales y espejos OK' : 'Revisar cristales/espejos';
-            document.getElementById('rec-input-danos').value = resumenDanos ? `${resumenDanos} (${estadoCristales})` : `Sin daños exteriores (${estadoCristales})`;
-            const canvas = document.getElementById('canvas-firma-recepcion');
-            if (canvas && firmaModificada) {
-                document.getElementById('rec-input-firma').value = canvas.toDataURL('image/png');
-            }
-        }
 
 
-        function filtrarHistorialRecepciones() {
-            const q = (document.getElementById('filtro-historial-rec')?.value || '').trim().toLowerCase();
-            document.querySelectorAll('.card-recepcion-item').forEach(c => {
-                c.classList.toggle('hidden', q && !(c.dataset.texto || '').toLowerCase().includes(q));
-            });
-        }
+
+
+
+
+
+
 
         function enviarRecepcionWhatsApp(rec) {
             const tel = (rec.cliente_telefono || '').replace(/\D/g, '');
@@ -5146,6 +5123,7 @@
                 cambiarVista(tabUrl, true);
                 if (tabUrl === 'mercado' && subUrl) activarSubtabMercado(subUrl);
                 if (tabUrl === 'suite' && subUrl) activarSubtabRecepcion(subUrl);
+                if (tabUrl === 'afiliados' && subUrl === 'bitacora') activarSubtabAdmin('bitacora', document.querySelectorAll('.subtab-admin')[1]);
             }
             inicializarSuiteRecepcion();
             const piezaUrl = params.get('pieza');
@@ -5295,17 +5273,19 @@
             enlazarCamaraAcumulativa('rec-foto-galeria', 'rec-fotos-hidden', 'rec-contador-fotos', 'preview-fotos-rec', 6);
 
             const cModal = document.getElementById('canvas-firma-modal');
+            const trazos = [];
             if (cModal) {
                 const ctxM = cModal.getContext('2d'); ctxM.lineWidth = 2.5; ctxM.lineCap = 'round';
                 let drawM = false;
                 const posM = e => { const r = cModal.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cModal.width / r.width), y: (e.clientY - r.top) * (cModal.height / r.height) }; };
-                cModal.addEventListener('pointerdown', e => { drawM = true; const p = posM(e); ctxM.beginPath(); ctxM.moveTo(p.x, p.y); });
+                cModal.addEventListener('pointerdown', e => { if (ajustarCanvas(cModal, 2.5)) trazos.length = 0; trazos.push(ctxM.getImageData(0, 0, cModal.width, cModal.height)); if (trazos.length > 20) trazos.shift(); drawM = true; const p = posM(e); ctxM.beginPath(); ctxM.moveTo(p.x, p.y); });
                 cModal.addEventListener('pointermove', e => { if (!drawM) return; const p = posM(e); ctxM.lineTo(p.x, p.y); ctxM.stroke(); });
                 window.addEventListener('pointerup', () => drawM = false);
             }
             window.abrirModalFirmaAmpliada = () => document.getElementById('modal-firma-ampliada')?.classList.remove('hidden');
             window.cerrarModalFirmaAmpliada = () => document.getElementById('modal-firma-ampliada')?.classList.add('hidden');
-            window.limpiarCanvasFirmaModal = () => cModal?.getContext('2d').clearRect(0, 0, cModal.width, cModal.height);
+            window.limpiarCanvasFirmaModal = () => { trazos.length = 0; cModal?.getContext('2d').clearRect(0, 0, cModal.width, cModal.height); };
+            window.deshacerTrazoFirma = () => { const previo = trazos.pop(); if (previo) cModal.getContext('2d').putImageData(previo, 0, 0); };
             window.confirmarFirmaAmpliada = () => {
                 const dest = document.getElementById('canvas-firma-recepcion');
                 if (dest && cModal) { dest.getContext('2d').clearRect(0, 0, dest.width, dest.height); dest.getContext('2d').drawImage(cModal, 0, 0, dest.width, dest.height); firmaModificada = true; }
@@ -5313,6 +5293,8 @@
             };
             let PUNTOS_CARROCERIA = [];
             window.marcarGolpeAuto = (e) => {
+                const pin = e.target.closest('[data-pin]');
+                if (pin) { PUNTOS_CARROCERIA.splice(Number(pin.dataset.pin), 1); renderizarPinesDiagrama(); return; }
                 const cont = document.getElementById('contenedor-diagrama-auto');
                 if (!cont) return;
                 const chk = document.getElementById('chk-sin-golpes');
@@ -5330,7 +5312,7 @@
             function renderizarPinesDiagrama() {
                 const capa = document.getElementById('capa-pines-auto');
                 if (capa) capa.innerHTML = PUNTOS_CARROCERIA.map((p, i) =>
-                    `<span style="left:${p.xPct}%;top:${p.yPct}%" class="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white shadow">${i + 1}</span>`
+                    `<span data-pin="${i}" title="Tocar para quitar" style="left:${p.xPct}%;top:${p.yPct}%" class="pointer-events-auto cursor-pointer absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white shadow">${i + 1}</span>`
                 ).join('');
                 const hid = document.getElementById('rec-danos-hidden');
                 if (hid) hid.value = PUNTOS_CARROCERIA.length ? PUNTOS_CARROCERIA.map((p, i) => `#${i + 1} ${p.zona}`).join(' | ') : 'Carrocería sin golpes visibles';
@@ -5349,7 +5331,7 @@
                 if (!txt) { cont.innerHTML = ''; return; }
                 const res = PRODUCTOS_LISTA.filter(p => `#${p.id} ${p.sku||''} ${p.nombre_refaccion} ${p.marca} ${p.modelo}`.toLowerCase().includes(txt)).slice(0, 5);
                 cont.innerHTML = res.map(p => {
-                    const pr = Math.round(Number(p.precio_sugerido) * 1.135);
+                    const pr = precioCliente(p);
                     return `<div class="flex justify-between items-center bg-white p-2 rounded-lg border text-xs"><span class="font-bold truncate pr-2">#${p.id} ${escaparHTML(p.nombre_refaccion)} (${escaparHTML(p.marca)})</span><button type="button" onclick="ITEMS_COTIZ.push({descripcion:'#${p.id} ${escaparHTML(p.nombre_refaccion)}',cantidad:1,precio_unitario:${pr}});renderizarCotizador();mostrarToast('Agregado')" class="bg-blue-600 text-white font-black px-2.5 py-1 rounded-lg shrink-0">+ $${pr}</button></div>`;
                 }).join('') || '<p class="text-[11px] text-slate-400">Sin resultados</p>';
             };
@@ -5389,5 +5371,6 @@
             document.body.style.opacity = '1';
         });
     </script>
+    <script src="/static/mejoras.js"></script>
 </body>
 </html>
