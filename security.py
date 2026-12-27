@@ -2,10 +2,12 @@ import hashlib
 import hmac
 import os
 import secrets
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Form, HTTPException, Request, status
 from jose import JWTError, jwt
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -133,3 +135,31 @@ class PermisoRol:
                 detail="Acceso denegado. Permisos insuficientes para esta operación comercial.",
             )
         return usuario
+
+
+def exigir_csrf(
+    csrf_token: str = Form(""),
+    usuario: models.Usuario | None = Depends(obtener_usuario_actual),
+):
+    if not validar_token_csrf(csrf_token, str(usuario.id) if usuario else "anon"):
+        raise HTTPException(status_code=403, detail="Token de seguridad inválido. Recarga la página.")
+
+
+_PETICIONES: dict[str, list[float]] = {}
+_CANDADO = threading.Lock()
+
+
+def limitar(nombre: str, maximo: int, ventana_seg: int = 60):
+    """Límite en memoria por usuario (o IP). Válido para una sola instancia."""
+    def dependencia(request: Request, usuario: models.Usuario | None = Depends(obtener_usuario_actual)):
+        quien = usuario.id if usuario else (request.client.host if request.client else "anon")
+        clave, ahora = f"{nombre}:{quien}", time.monotonic()
+        with _CANDADO:
+            if len(_PETICIONES) > 5000:
+                _PETICIONES.clear()
+            recientes = [t for t in _PETICIONES.get(clave, []) if ahora - t < ventana_seg]
+            if len(recientes) >= maximo:
+                raise HTTPException(status_code=429, detail="Demasiadas solicitudes. Espera un momento.")
+            recientes.append(ahora)
+            _PETICIONES[clave] = recientes
+    return Depends(dependencia)
