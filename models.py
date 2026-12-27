@@ -179,6 +179,7 @@ class HistorialVenta(Base):
 
 class MovimientoCaja(Base):
     __tablename__ = "movimientos_caja"
+    __table_args__ = (CheckConstraint("monto > 0", name="ck_caja_monto_positivo"),)
 
     id = Column(Integer, primary_key=True, index=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
@@ -241,6 +242,7 @@ class PujaSubasta(Base):
 
 class MensajeMercado(Base):
     __tablename__ = "mensajes_mercado"
+    __table_args__ = (Index("ix_mensajes_destino_leido", "destinatario_id", "leido"),)
 
     id = Column(Integer, primary_key=True, index=True)
     anuncio_id = Column(
