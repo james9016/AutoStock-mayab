@@ -59,6 +59,7 @@
 
     <!-- CARGA DIRECTA DE TAILWIND E ICONOS -->
     <script src="https://cdn.tailwindcss.com" onload="window.__twListo=true; verificarRenderListo();"></script>
+    <script>if (window.tailwind) tailwind.config = { future: { hoverOnlyWhenSupported: true } };</script>
     <script src="https://unpkg.com/lucide@0.462.0" onload="verificarRenderListo();"></script>
     {% if usuario %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -105,6 +106,30 @@
   .border-blue-600{border-color:var(--azul)!important}
   .nav-desk-btn.bg-blue-600{box-shadow:inset 0 -3px 0 #f97316}
 </style>
+<style>
+      .nav-btn { min-height: 44px; -webkit-tap-highlight-color: transparent; }
+      .suite-emblema { display:flex; flex-direction:column; align-items:center; line-height:1; padding:6px 10px; border-radius:14px;
+        background:linear-gradient(145deg,#0b0f19,#1f2433); border:1px solid #c9a227; color:#f5d67b; box-shadow:0 4px 14px rgba(201,162,39,.35); }
+      .suite-emblema b { font-size:10px; letter-spacing:.18em; margin-top:2px; }
+      .suite-emblema em { font-style:normal; font-size:7px; letter-spacing:.35em; color:#e2e8f0; margin-top:2px; }
+      #nav-suite.text-orange-600 .suite-emblema { background:linear-gradient(145deg,#f5d67b,#c9a227); color:#0b0f19; }
+      #nav-suite.text-orange-600 .suite-emblema em { color:#0b0f19; }
+
+      /* Suite Taller: identidad propia, distinta del comercio */
+      body.modo-suite { background:#070a12 !important; }
+      #sec-suite-taller { color:#e2e8f0; }
+      #sec-suite-taller :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-blue-50,.bg-blue-50\/70):not(#contenedor-diagrama-auto) { background:#111827 !important; border-color:#273044 !important; }
+      #sec-suite-taller :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-blue-900,.text-blue-800) { color:#f1f5f9 !important; }
+      #sec-suite-taller :is(.text-slate-600,.text-slate-500,.text-slate-400) { color:#94a3b8 !important; }
+      #sec-suite-taller :is(input:not([type=checkbox]),select,textarea) { background:#0b1020 !important; color:#f8fafc !important; border-color:#334155 !important; min-height:40px; }
+      #sec-suite-taller #contenedor-diagrama-auto, #sec-suite-taller #contenedor-diagrama-auto * { border-color:#cbd5e1; }
+      #sec-suite-taller div:has(> #canvas-firma-recepcion) { background:#f8fafc !important; }
+      #sec-suite-taller .suite-panel { border-top:2px solid #c9a227 !important; }
+      #sec-suite-taller .subtab-suite { background:transparent !important; color:#cbd5e1 !important; min-height:40px; }
+      #sec-suite-taller .subtab-suite.activo { background:linear-gradient(145deg,#f5d67b,#c9a227) !important; color:#0b0f19 !important; }
+      .paso-suite { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:#f5d67b; }
+      .paso-suite span { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:8px; border:1px solid #c9a227; }
+    </style>
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-24 lg:pb-10">
     <!-- BARRA DE PROGRESO SUPERIOR ULTRA-MODERNA -->
@@ -1751,9 +1776,8 @@
                 <i data-lucide="wrench" class="w-5 h-5"></i>
                 <span class="text-[10px] mt-1">Talleres</span>
             </button>
-            <button type="button" onclick="cambiarVista('suite')" id="nav-suite" class="nav-btn flex-1 flex flex-col items-center justify-center text-slate-500 hover:text-blue-600 font-bold transition">
-                <i data-lucide="cpu" class="w-5 h-5"></i>
-                <span class="text-[10px] mt-1">Suite</span>
+            <button type="button" onclick="cambiarVista('suite')" id="nav-suite" aria-label="Suite Taller Pro" class="nav-btn flex-1 flex flex-col items-center justify-center font-black">
+                <span class="suite-emblema"><i data-lucide="cpu" class="w-4 h-4"></i><b>SUITE</b><em>PRO</em></span>
             </button>
             <button type="button" onclick="cambiarVista('carrito')" id="nav-carrito" class="nav-btn flex-1 flex flex-col items-center justify-center text-slate-500 hover:text-orange-600 font-bold transition relative">
                 <i data-lucide="shopping-cart" class="w-5 h-5"></i>
@@ -2715,13 +2739,6 @@
             }, 220);
         }
 
-        function finalizarCargaGlobal() {
-            const bar = document.getElementById('top-progress-bar');
-            if (!bar) return;
-            clearInterval(timerProgreso);
-            bar.style.width = '100%';
-            setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 350);
-        }
 
         function activarSpinnersFormularios() {
             document.querySelectorAll('form.form-con-carga').forEach(form => {
@@ -2835,18 +2852,19 @@
         function cambiarVista(vista, desdePopstate = false) {
             while (pilaModales.length) cerrarModalActivo(true);
             vistaActual = vista;
+            document.body.classList.toggle('modo-suite', vista === 'suite');
             document.querySelectorAll('.vista-seccion').forEach(el => el.classList.add('hidden'));
             const destino = document.getElementById('vista-' + vista);
             if (destino) destino.classList.remove('hidden');
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('text-blue-600', 'font-extrabold');
+                btn.classList.remove('text-orange-600', 'font-extrabold');
                 btn.classList.add('text-slate-500', 'font-bold');
             });
             const navActivo = document.getElementById('nav-' + vista);
             if (navActivo) {
                 navActivo.classList.remove('text-slate-500', 'font-bold');
-                navActivo.classList.add('text-blue-600', 'font-extrabold');
+                navActivo.classList.add('text-orange-600', 'font-extrabold');
             }
 
             document.querySelectorAll('.nav-desk-btn').forEach(btn => {
@@ -3802,30 +3820,36 @@
             cont.innerHTML = carrito.map(item => {
                 const p = PRODUCTOS_MAP[item.id];
                 if (!p) return '';
-                const subtotalItem = obtenerPrecioItemCarrito(p) * item.qty;
+                const unitario = obtenerPrecioItemCarrito(p);
+                const publico = Number(p.precio_publico_original || unitario);
+                const ahorro = Math.max(0, publico - unitario) * item.qty;
+                const dinero = (v) => `$${v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                const foto = p.imagenes?.[0] || '/static/logo.png';
                 return `
-                    <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            ${p.imagenes?.length ? `<img src="${p.imagenes[0]}" class="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0">` : '<div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 shrink-0">#</div>'}
-                            <div class="min-w-0">
-                                <span class="text-[10px] font-black text-orange-600">#${p.id}</span>
-                                <h4 class="font-extrabold text-xs text-slate-900 truncate">${escaparHTML(p.nombre_refaccion)}</h4>
-                                <p class="text-[11px] text-slate-500">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)}</p>
+                    <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex gap-3">
+                        <img src="${escaparHTML(foto)}" alt="" class="w-20 h-20 rounded-xl object-cover bg-slate-100 shrink-0">
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <div class="flex justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="text-[10px] font-black text-orange-600">#${p.id}</span>
+                                    <h4 class="font-extrabold text-sm text-slate-900 leading-tight">${escaparHTML(p.nombre_refaccion)}</h4>
+                                    <p class="text-[11px] text-slate-500">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)} • ${dinero(unitario)} c/u</p>
+                                </div>
+                                <button type="button" onclick="quitarDelCarrito('${p.id}')" aria-label="Quitar" class="w-10 h-10 shrink-0 text-slate-400 text-xl">&times;</button>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center rounded-xl border border-slate-300">
+                                    <button type="button" onclick="cambiarCantidadCarrito('${p.id}', -1)" aria-label="Menos" class="w-10 h-10 font-black text-lg">−</button>
+                                    <span class="w-8 text-center text-sm font-black">${item.qty}</span>
+                                    <button type="button" onclick="cambiarCantidadCarrito('${p.id}', 1)" aria-label="Más" class="w-10 h-10 font-black text-lg">+</button>
+                                </div>
+                                <div class="text-right">
+                                    <span class="font-black text-base text-slate-900 block">${dinero(unitario * item.qty)}</span>
+                                    ${ahorro >= 0.01 && !modoClienteActivo ? `<span class="text-[11px] font-bold text-emerald-600">Ahorras ${dinero(ahorro)}</span>` : ''}
+                                </div>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <div class="flex items-center bg-slate-100 rounded-xl border border-slate-200">
-                                <button type="button" onclick="cambiarCantidadCarrito('${p.id}', -1)" class="px-2 py-1 text-xs font-black text-slate-700 hover:text-red-600">-</button>
-                                <span class="px-1.5 text-xs font-black text-slate-900">${item.qty}</span>
-                                <button type="button" onclick="cambiarCantidadCarrito('${p.id}', 1)" class="px-2 py-1 text-xs font-black text-slate-700 hover:text-emerald-600">+</button>
-                            </div>
-                            <div class="text-right min-w-[70px]">
-                                <span class="font-black text-sm text-slate-900 block">$${subtotalItem.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                                <button type="button" onclick="quitarDelCarrito('${p.id}')" class="text-[10px] text-red-600 font-bold hover:underline">Quitar</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                    </article>`;
             }).join('');
 
             recalcularCarrito();
@@ -3906,303 +3930,6 @@
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank');
         }
          // --- MODAL COTIZADOR DE TALLER PROFESIONAL (MARCA BLANCA + IVA OPCIONAL) ---
-        const EMISOR_COTIZACION = {
-            nombre: {{ (mi_taller.nombre_taller if (mi_taller and mi_taller.nombre_taller) else (usuario.nombre if usuario else 'Servicio Automotriz'))|tojson|safe }},
-            zona: {{ (mi_taller.colonia_region if (mi_taller and mi_taller.colonia_region) else 'Cancún, Q. Roo')|tojson|safe }},
-            telefono: {{ (usuario.telefono_celular if usuario else '')|tojson|safe }}
-        };
-
-        let extrasCotizacion = [];
-        let folioCotizacionActual = '';
-
-        function generarFolioCotizacion() {
-            const d = new Date();
-            const rand = Math.floor(100 + Math.random() * 900);
-            return `COT-${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${rand}`;
-        }
-
-        function abrirModalCotizador() {
-            if (!folioCotizacionActual) folioCotizacionActual = generarFolioCotizacion();
-            const hoy = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            document.getElementById('export-fecha').textContent = hoy;
-            document.getElementById('export-folio').textContent = folioCotizacionActual;
-            document.getElementById('pdf-fecha').textContent = hoy;
-            document.getElementById('pdf-folio').textContent = folioCotizacionActual;
-            recalcularCotizadorModal();
-        }
-
-        function resetearCotizador() {
-            extrasCotizacion = [];
-            folioCotizacionActual = generarFolioCotizacion();
-            document.getElementById('cotiz-cliente').value = '';
-            document.getElementById('cotiz-vehiculo').value = '';
-            document.getElementById('cotiz-mano-obra').value = '';
-            document.getElementById('cotiz-insumos').value = '';
-            document.getElementById('cotiz-extra-cant').value = '1';
-            document.getElementById('cotiz-extra-desc').value = '';
-            document.getElementById('cotiz-extra-monto').value = '';
-            document.getElementById('cotiz-con-iva').checked = false;
-            document.getElementById('export-folio').textContent = folioCotizacionActual;
-            document.getElementById('pdf-folio').textContent = folioCotizacionActual;
-            renderizarExtrasCotiz();
-            recalcularCotizadorModal();
-            mostrarToast('✨ Cotización limpia lista para nuevo cliente');
-        }
-
-        function agregarConceptoExtraCotiz() {
-            const cant = Math.max(1, parseInt(document.getElementById('cotiz-extra-cant')?.value || '1', 10) || 1);
-            const desc = (document.getElementById('cotiz-extra-desc')?.value || '').trim();
-            const unitario = parseFloat(document.getElementById('cotiz-extra-monto')?.value || '0');
-            if (!desc || isNaN(unitario) || unitario < 0) {
-                mostrarToast('Escribe descripción y precio válido', 'err');
-                return;
-            }
-            extrasCotizacion.push({ cant, desc, unitario });
-            document.getElementById('cotiz-extra-cant').value = '1';
-            document.getElementById('cotiz-extra-desc').value = '';
-            document.getElementById('cotiz-extra-monto').value = '';
-            renderizarExtrasCotiz();
-            recalcularCotizadorModal();
-        }
-
-        function quitarExtraCotiz(idx) {
-            extrasCotizacion.splice(idx, 1);
-            renderizarExtrasCotiz();
-            recalcularCotizadorModal();
-        }
-
-        function renderizarExtrasCotiz() {
-            const cont = document.getElementById('cotiz-lista-extras');
-            if (!cont) return;
-            cont.innerHTML = extrasCotizacion.map((ex, idx) => `
-                <div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px]">
-                    <span class="font-semibold text-slate-800 truncate pr-2"><b>${ex.cant}x</b> ${escaparHTML(ex.desc)}</span>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="font-extrabold text-slate-900">$${(ex.cant * ex.unitario).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                        <button type="button" onclick="quitarExtraCotiz(${idx})" class="text-red-600 font-black px-1">&times;</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-        function agregarServicioRapidoCotiz(desc, unitario) {
-            extrasCotizacion.push({ cant: 1, desc, unitario });
-            renderizarExtrasCotiz();
-            recalcularCotizadorModal();
-            mostrarToast(`Agregado: ${desc}`);
-        }
-
-        function buscarPiezasParaCotizador() {
-            const q = (document.getElementById('cotiz-buscar-pieza')?.value || '').trim().toLowerCase();
-            const cont = document.getElementById('cotiz-resultados-busqueda');
-            if (!cont) return;
-            if (!q) { cont.innerHTML = ''; return; }
-            const matches = PRODUCTOS_LISTA.filter(p =>
-                `#${p.id} ${p.sku || ''} ${p.nombre_refaccion} ${p.marca} ${p.modelo} ${p.ano_grupo}`.toLowerCase().includes(q)
-            ).slice(0, 6);
-
-            cont.innerHTML = matches.length ? matches.map(p => {
-                const precioFinal = precioCliente(p);
-                return `
-                    <div class="flex items-center justify-between gap-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 px-3 py-2 rounded-xl text-xs">
-                        <div class="min-w-0">
-                            <span class="font-black text-slate-900">#${p.id} ${escaparHTML(p.nombre_refaccion)}</span>
-                            <span class="block text-[10px] text-slate-500 truncate">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)} (${escaparHTML(p.ano_grupo)})</span>
-                        </div>
-                        <button type="button" onclick="agregarPiezaBodegaACotiz(${p.id})" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">
-                            + $${precioFinal.toLocaleString('es-MX')}
-                        </button>
-                    </div>
-                `;
-            }).join('') : '<p class="text-[11px] text-slate-400 italic px-1">Sin coincidencias en inventario</p>';
-        }
-
-        function agregarPiezaBodegaACotiz(idPieza) {
-            const p = PRODUCTOS_MAP[String(idPieza)];
-            if (!p) return;
-            const unit = precioCliente(p);
-            extrasCotizacion.push({ cant: 1, desc: `#${p.id} ${p.nombre_refaccion} (${p.marca} ${p.modelo})`, unitario: unit });
-            renderizarExtrasCotiz();
-            recalcularCotizadorModal();
-            mostrarToast(`Refacción #${p.id} agregada`);
-        }        
-        function construirPartidasCotizacion() {
-            const partidas = [];
-
-            carrito.forEach(item => {
-                const p = PRODUCTOS_MAP[item.id];
-                if (p) {
-                    const unit = precioCliente(p);
-                    partidas.push({
-                        cant: item.qty,
-                        desc: `${p.nombre_refaccion} (${p.marca} ${p.modelo})`,
-                        unitario: unit,
-                        importe: unit * item.qty
-                    });
-                }
-            });
-            extrasCotizacion.forEach(ex => {
-                partidas.push({
-                    cant: ex.cant,
-                    desc: ex.desc,
-                    unitario: ex.unitario,
-                    importe: ex.cant * ex.unitario
-                });
-            });
-            const mo = parseFloat(document.getElementById('cotiz-mano-obra')?.value || '0') || 0;
-            if (mo > 0) partidas.push({ cant: 1, desc: 'Servicio de Mano de Obra e Instalación', unitario: mo, importe: mo });
-
-            const ins = parseFloat(document.getElementById('cotiz-insumos')?.value || '0') || 0;
-            if (ins > 0) partidas.push({ cant: 1, desc: 'Insumos, Lubricantes y Solventes de Taller', unitario: ins, importe: ins });
-
-            return partidas;
-        }
-
-        function recalcularCotizadorModal() {
-            const cliente = (document.getElementById('cotiz-cliente')?.value || '').trim();
-            const vehiculo = (document.getElementById('cotiz-vehiculo')?.value || '').trim();
-            const conIva = Boolean(document.getElementById('cotiz-con-iva')?.checked);
-
-            const infoCli = document.getElementById('export-info-cliente');
-            if (infoCli) {
-                const datosCli = [cliente, vehiculo].filter(Boolean).join(' • ');
-                if (datosCli) {
-                    infoCli.textContent = `Cliente / Auto: ${datosCli}`;
-                    infoCli.classList.remove('hidden');
-                } else {
-                    infoCli.classList.add('hidden');
-                }
-            }
-
-            document.getElementById('pdf-cliente').textContent = cliente || 'Público en General';
-            document.getElementById('pdf-vehiculo').textContent = vehiculo || 'No especificado';
-
-            const partidas = construirPartidasCotizacion();
-            let subtotal = 0;
-            partidas.forEach(pt => subtotal += pt.importe);
-
-            const iva = conIva ? subtotal * 0.16 : 0;
-            const total = subtotal + iva;
-
-            const listaEl = document.getElementById('export-lista-items');
-            if (listaEl) {
-                listaEl.innerHTML = partidas.length
-                    ? partidas.map(pt => `<div class="flex justify-between gap-2"><span>• (${pt.cant}x) ${escaparHTML(pt.desc)}</span><span class="font-bold shrink-0">$${pt.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></div>`).join('')
-                    : '<p class="text-slate-400 italic">Agrega conceptos o usa piezas de tu carrito</p>';
-            }
-
-            const tablaPdf = document.getElementById('pdf-tabla-filas');
-            if (tablaPdf) {
-                if (partidas.length) {
-                    tablaPdf.innerHTML = partidas.map(pt => `
-                        <tr>
-                            <td class="border border-slate-300 px-2.5 py-2 font-semibold text-slate-800">${escaparHTML(pt.desc)}</td>
-                            <td class="border border-slate-300 px-2 py-2 text-center font-bold">${pt.cant}</td>
-                            <td class="border border-slate-300 px-2 py-2 text-right">$${pt.unitario.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                            <td class="border border-slate-300 px-2 py-2 text-right font-extrabold">$${pt.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                    `).join('');
-                } else {
-                    tablaPdf.innerHTML = '<tr><td colspan="4" class="border border-slate-300 px-3 py-4 text-center text-slate-400 italic">Sin conceptos registrados</td></tr>';
-                }
-            }
-
-            document.getElementById('cotiz-subtotal-neto').textContent = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            document.getElementById('row-cotiz-iva')?.classList.toggle('hidden', !conIva);
-            document.getElementById('cotiz-monto-iva').textContent = `$${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            document.getElementById('label-total-cotiz').textContent = conIva ? 'Total con IVA (16%)' : 'Total Presupuesto';
-            document.getElementById('cotiz-total-final').textContent = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-
-            document.getElementById('pdf-subtotal').textContent = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            document.getElementById('pdf-row-iva')?.classList.toggle('hidden', !conIva);
-            document.getElementById('pdf-iva').textContent = `$${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-            document.getElementById('pdf-total').textContent = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-        }
- 
-        async function exportarCotizacionImagen() {
-            const tarjeta = document.getElementById('tarjeta-cotizacion-export');
-            if (!tarjeta || !window.html2canvas) { mostrarToast('Cargando generador de imagen...', 'err'); return; }
-            const canvas = await html2canvas(tarjeta, { scale: 2, backgroundColor: '#0f172a' });
-            const link = document.createElement('a');
-            link.download = `Cotizacion_${folioCotizacionActual}_${EMISOR_COTIZACION.nombre.replace(/\s+/g, '_')}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            mostrarToast('Imagen descargada');
-        }
-
-             async function exportarCotizacionPDF() {
-         recalcularCotizadorModal();
-         const partidas = construirPartidasCotizacion();
-         if (!partidas.length) {
-             mostrarToast('Agrega al menos un concepto o pieza para generar el PDF', 'err');
-             return;
-         }
-         mostrarToast('⏳ Generando PDF formal...');
-         try {
-             const resp = await fetch('/cotizacion/pdf', {
-                 method: 'POST',
-                 headers: { 'Content-Type': 'application/json' },
-                 body: JSON.stringify({
-                     emisor: EMISOR_COTIZACION.nombre,
-                     zona: EMISOR_COTIZACION.zona,
-                     telefono: EMISOR_COTIZACION.telefono,
-                     folio: folioCotizacionActual,
-                     fecha: document.getElementById('pdf-fecha')?.textContent || '',
-                     cliente: (document.getElementById('cotiz-cliente')?.value || '').trim(),
-                     vehiculo: (document.getElementById('cotiz-vehiculo')?.value || '').trim(),
-                     con_iva: Boolean(document.getElementById('cotiz-con-iva')?.checked),
-                     partidas
-                 })
-             });
-             if (!resp.ok) throw new Error('Error en servidor');
-             const blob = await resp.blob();
-             const urlBlob = URL.createObjectURL(blob);
-             const link = document.createElement('a');
-             link.href = urlBlob;
-             link.download = `Cotizacion_${folioCotizacionActual}.pdf`;
-             document.body.appendChild(link);
-             link.click();
-             link.remove();
-             setTimeout(() => URL.revokeObjectURL(urlBlob), 4000);
-             mostrarToast('✅ PDF Formal descargado');
-         } catch (_) {
-             window.print();
-         }
-        }
-
-        function enviarCotizacionClienteWhatsApp() {
-            const cliente = (document.getElementById('cotiz-cliente')?.value || '').trim();
-            const vehiculo = (document.getElementById('cotiz-vehiculo')?.value || '').trim();
-            const conIva = Boolean(document.getElementById('cotiz-con-iva')?.checked);
-            const partidas = construirPartidasCotizacion();
-
-            let subtotal = 0;
-            partidas.forEach(pt => subtotal += pt.importe);
-            const iva = conIva ? subtotal * 0.16 : 0;
-            const total = subtotal + iva;
-
-            let lineas = [`*COTIZACIÓN ${folioCotizacionActual}*`, `*${EMISOR_COTIZACION.nombre.toUpperCase()}*`];
-            if (EMISOR_COTIZACION.zona) lineas.push(`Ubicación: ${EMISOR_COTIZACION.zona}`);
-            if (cliente) lineas.push(`Cliente: ${cliente}`);
-            if (vehiculo) lineas.push(`Vehículo: ${vehiculo}`);
-
-            lineas.push(`\n*Detalle:*`);
-            partidas.forEach(pt => {
-                lineas.push(`• (${pt.cant}x) ${pt.desc} — $${pt.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
-            });
-
-            if (conIva) {
-                lineas.push(`\nSubtotal: $${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
-                lineas.push(`IVA (16%): $${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`);
-                lineas.push(`*TOTAL CON IVA: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*`);
-            } else {
-                lineas.push(`\n*TOTAL PRESUPUESTO: $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*`);
-            }
-            lineas.push(`\n_Vigencia de cotización: 5 días naturales._`);
-
-            window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`, '_blank');
-                }
-        
-          // --- MERCADO LOCAL Y SUBASTAS 24H ANTI-FANTASMAS ---
         let subtabMercadoActual = 'todo';
 
         function abrirFormMercado(tipo) {
@@ -4558,6 +4285,7 @@
         }
 
         async function cargarDashboardAnalytics(rango = '30d', btn = null) {
+            window.rangoBiActual = rango;
             if (!ES_ADMIN) return;
             if (btn) {
                 document.querySelectorAll('.btn-rango-bi').forEach(b => {
@@ -4804,7 +4532,9 @@
                         canvas.width = w;
                         canvas.height = h;
                         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/webp', calidad));
+                        const salida = canvas.toDataURL('image/webp', calidad);
+                        canvas.width = canvas.height = 0;
+                        resolve(salida);
                     };
                     img.onerror = () => resolve(null);
                     img.src = ev.target.result;
@@ -4959,29 +4689,6 @@
             }
         }
 
-        function activarModuloSuite(modulo, btn) {
-            document.getElementById('modulo-suite-checklist')?.classList.toggle('hidden', modulo !== 'checklist');
-            document.getElementById('modulo-suite-cotizador')?.classList.toggle('hidden', modulo !== 'cotizador');
-            document.getElementById('modulo-suite-diagramas')?.classList.toggle('hidden', modulo !== 'diagramas');
-
-            document.querySelectorAll('.mod-suite-btn').forEach(b => {
-                b.className = 'mod-suite-btn bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-xl text-left flex items-center gap-2.5 transition';
-                const iconBox = b.querySelector('div');
-                if (iconBox) iconBox.className = 'w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0';
-            });
-            if (btn) {
-                btn.className = 'mod-suite-btn bg-blue-50 border-2 border-blue-600 p-3 rounded-xl text-left flex items-center gap-2.5 transition';
-                const iconBox = btn.querySelector('div');
-                if (iconBox) iconBox.className = 'w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0';
-            }
-            if (modulo === 'cotizador') {
-                if (!folioCotizacionActual) folioCotizacionActual = generarFolioCotizacion();
-                const hoy = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                ['export-fecha', 'pdf-fecha'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = hoy; });
-                ['export-folio', 'pdf-folio'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = folioCotizacionActual; });
-                recalcularCotizadorModal();
-            }
-        }
 
         function activarSubtabRecepcion(sub) {
             const esNueva = sub === 'nueva';
@@ -4999,14 +4706,6 @@
             }
         }
 
-        function seleccionarGasolinaRec(btn, nivel) {
-            document.getElementById('rec-input-gasolina').value = nivel;
-            document.getElementById('rec-label-gas').textContent = `Tanque: ${nivel}`;
-            document.querySelectorAll('.btn-gas-rec').forEach(b => {
-                b.className = 'btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition text-slate-600 hover:bg-white';
-            });
-            btn.className = 'btn-gas-rec py-2 rounded-lg text-[11px] font-extrabold tabular-nums transition bg-blue-600 text-white shadow-sm';
-        }
 
 
 
@@ -5017,21 +4716,6 @@
 
 
 
-        function enviarRecepcionWhatsApp(rec) {
-            const tel = (rec.cliente_telefono || '').replace(/\D/g, '');
-            let lineas = [
-                `*COMPROBANTE DE RECEPCIÓN — ${rec.folio}*`,
-                `*${EMISOR_COTIZACION.nombre.toUpperCase()}*`,
-                `Cliente: ${rec.cliente_nombre}`,
-                `Vehículo: ${rec.vehiculo}${rec.placas ? ' (Placas: ' + rec.placas + ')' : ''}`,
-                `Combustible: ${rec.nivel_gasolina}${rec.kilometraje ? ' • Km: ' + rec.kilometraje : ''}`,
-                `\n*Motivo de ingreso:* ${rec.motivo_ingreso}`
-            ];
-            if (rec.danos_carroceria) lineas.push(`*Observaciones exteriores:* ${rec.danos_carroceria}`);
-            if (rec.inventario_unidad) lineas.push(`*Inventario:* ${rec.inventario_unidad}`);
-            const urlWa = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(lineas.join('\n'))}` : `https://wa.me/?text=${encodeURIComponent(lineas.join('\n'))}`;
-            window.open(urlWa, '_blank');
-        }
         // --- INICIALIZACIÓN GENERAL ---
             document.addEventListener('DOMContentLoaded', async () => {
             if (window.lucide) lucide.createIcons();
@@ -5209,8 +4893,24 @@
                 const sub = ITEMS_COTIZ.reduce((s, it) => s + Math.round(it.precio_unitario * 100) * it.cantidad, 0);
                 const desc = Math.min(sub, Math.round((+document.getElementById('cotiz-descuento')?.value || 0) * 100));
                 const tot = document.getElementById('cotiz-iva')?.checked ? Math.round((sub - desc) * 1.16) : (sub - desc);
+                const iva = tot - (sub - desc);
+                [['cotiz-subtotal', sub], ['cotiz-desc-display', desc], ['cotiz-iva-display', iva]].forEach(([id, v]) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = `$${(v / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+                });
                 const disp = document.getElementById('cotiz-total-display');
                 if (disp) disp.textContent = `$${(tot / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
+            };
+            window.nuevaCotizacion = () => {
+                if (ITEMS_COTIZ.length && !confirm('¿Borrar la cotización actual?')) return;
+                ITEMS_COTIZ.splice(0);
+                ['cotiz-orden-vinculada-id', 'cotiz-cliente', 'cotiz-telefono', 'cotiz-vehiculo', 'cotiz-placas', 'cotiz-notas', 'cotiz-buscador-prod', 'cotiz-extra-desc', 'cotiz-extra-monto']
+                    .forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+                document.getElementById('cotiz-descuento').value = 0;
+                document.getElementById('cotiz-iva').checked = false;
+                document.getElementById('badge-orden-vinculada')?.classList.add('hidden');
+                document.getElementById('cotiz-resultados-prod').innerHTML = '';
+                renderizarCotizador();
             };
             window.cargarOrdenEnCotizador = (id, cli, tel, veh, placas) => {
                 activarSubtabSuite('cotizador');
@@ -5371,6 +5071,185 @@
             document.body.style.opacity = '1';
         });
     </script>
-    <script src="/static/mejoras.js"></script>
+    <script>
+// Ajusta el lienzo a la densidad de pantalla sin perder el trazo. Devuelve true si cambió.
+function ajustarCanvas(canvas, grosor) {
+    const caja = canvas.getBoundingClientRect();
+    if (!caja.width || !caja.height) return false;
+    const escala = window.devicePixelRatio || 1;
+    const ancho = Math.round(caja.width * escala);
+    const alto = Math.round(caja.height * escala);
+    if (canvas.width === ancho && canvas.height === alto) return false;
+    const copia = document.createElement('canvas');
+    copia.width = canvas.width;
+    copia.height = canvas.height;
+    copia.getContext('2d').drawImage(canvas, 0, 0);
+    canvas.width = ancho;
+    canvas.height = alto;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(copia, 0, 0, ancho, alto);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = grosor * escala;
+    ctx.lineCap = 'round';
+    return true;
+}
+
+function imprimirTicketQR() {
+    document.body.classList.add('imprimiendo-qr');
+    window.addEventListener('afterprint', () => document.body.classList.remove('imprimiendo-qr'), { once: true });
+    window.print();
+}
+
+function filtrarHistorialRecepciones() {
+    const q = (document.getElementById('filtro-historial-rec')?.value || '').trim().toLowerCase();
+    const soloProximos = document.getElementById('btn-recordatorios')?.getAttribute('aria-pressed') === 'true';
+    const limite = Date.now() + 30 * 86400000;
+    document.querySelectorAll('.card-recepcion-item').forEach((c) => {
+        const fecha = Date.parse(c.dataset.proximo);
+        const coincide = c.dataset.texto.toLowerCase().includes(q);
+        c.classList.toggle('hidden', !coincide || (soloProximos && !(fecha <= limite)));
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+
+    // --- Suite Taller ---
+    document.addEventListener('click', async (e) => {
+        const copiar = e.target.closest('[data-copiar]');
+        if (copiar) {
+            const url = window.location.origin + copiar.dataset.copiar;
+            try { await navigator.clipboard.writeText(url); mostrarToast('Link copiado'); }
+            catch (_) { window.prompt('Copia el link:', url); }
+        }
+        if (e.target.closest('[data-marcar-todos]')) {
+            const casillas = [...document.querySelectorAll('.chk-acc-rec')];
+            const marcar = casillas.some((c) => !c.checked);
+            casillas.forEach((c) => { c.checked = marcar; c.dispatchEvent(new Event('input', { bubbles: true })); });
+        }
+    });
+    document.getElementById('btn-recordatorios')?.addEventListener('click', (e) => {
+        const boton = e.currentTarget;
+        const activo = boton.getAttribute('aria-pressed') !== 'true';
+        boton.setAttribute('aria-pressed', String(activo));
+        boton.classList.toggle('bg-amber-200', activo);
+        filtrarHistorialRecepciones();
+    });
+    const telefono = document.getElementById('rec-cliente-tel');
+    telefono?.addEventListener('input', () => { telefono.value = telefono.value.replace(/\D/g, '').slice(0, 12); });
+
+    // --- Borrador de la recepción ---
+    const form = document.getElementById('rec-cliente-nombre')?.closest('form');
+    const CLAVE = 'autostock_borrador_recepcion';
+    if (form) {
+        const campos = () => [...form.querySelectorAll('input, textarea, select')]
+            .filter((c) => !['hidden', 'file', 'submit', 'button'].includes(c.type));
+        if (params.get('qr_creado')) {
+            localStorage.removeItem(CLAVE);
+        } else {
+            try {
+                const datos = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+                if (datos) campos().forEach((c, i) => {
+                    if (c.type === 'checkbox') c.checked = !!datos[i];
+                    else if (datos[i]) c.value = datos[i];
+                });
+            } catch (_) { localStorage.removeItem(CLAVE); }
+        }
+        form.addEventListener('input', () => {
+            localStorage.setItem(CLAVE, JSON.stringify(campos().map((c) => (c.type === 'checkbox' ? c.checked : c.value))));
+        });
+    }
+
+    // --- Ticket QR recién creado ---
+    const creado = params.get('qr_creado');
+    if (creado) document.querySelector(`[data-token="${CSS.escape(creado)}"]`)?.click();
+
+    // --- Fuerza de la contraseña ---
+    ['input-pass-registro', 'input-nueva-clave-propia'].forEach((id) => {
+        const campo = document.getElementById(id);
+        if (!campo) return;
+        const aviso = document.createElement('p');
+        aviso.className = 'text-[11px] font-bold mt-1';
+        (campo.parentElement.classList.contains('relative') ? campo.parentElement : campo).after(aviso);
+        campo.addEventListener('input', () => {
+            const v = campo.value;
+            const extras = [/[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(v)).length;
+            const [texto, color] = !v ? ['', ''] : v.length < 8 ? [`Faltan ${8 - v.length} caracteres`, '#dc2626']
+                : extras >= 2 || v.length >= 14 ? ['Contraseña fuerte', '#047857'] : ['Contraseña aceptable', '#b45309'];
+            aviso.textContent = texto;
+            aviso.style.color = color;
+        });
+    });
+
+    // --- Anterior / siguiente en el detalle de pieza ---
+    const modal = document.getElementById('modal-detalle-pieza');
+    const abrirOriginal = window.abrirDetallePieza;
+    let piezaActual = null;
+    if (modal && abrirOriginal) {
+        window.abrirDetallePieza = (id) => { piezaActual = String(id); return abrirOriginal(id); };
+        const mover = (paso) => {
+            const ids = [...document.querySelectorAll('#grid-productos .card-refaccion')]
+                .filter((c) => c.offsetParent !== null).map((c) => c.dataset.id);
+            const i = ids.indexOf(piezaActual);
+            if (ids.length) window.abrirDetallePieza(ids[(i + paso + ids.length) % ids.length]);
+        };
+        [['‹', -1, 'left:8px', 'Pieza anterior'], ['›', 1, 'right:8px', 'Pieza siguiente']].forEach(([texto, paso, lado, etiqueta]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = texto;
+            b.setAttribute('aria-label', etiqueta);
+            b.style.cssText = `position:absolute;top:45%;${lado};z-index:60;width:40px;height:40px;border-radius:9999px;background:#0a1f44;color:#fff;font-size:24px`;
+            b.addEventListener('click', (e) => { e.stopPropagation(); mover(paso); });
+            modal.appendChild(b);
+        });
+    }
+
+    // --- Volver arriba ---
+    const subir = document.createElement('button');
+    subir.type = 'button';
+    subir.textContent = '↑';
+    subir.setAttribute('aria-label', 'Volver arriba');
+    subir.style.cssText = 'position:fixed;right:16px;bottom:88px;z-index:30;width:44px;height:44px;border-radius:9999px;background:#0a1f44;color:#fff;font-size:20px;display:none';
+    subir.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    document.body.appendChild(subir);
+    window.addEventListener('scroll', () => { subir.style.display = window.scrollY > 600 ? 'block' : 'none'; }, { passive: true });
+
+    // --- Aviso sin conexión ---
+    const aviso = document.createElement('div');
+    aviso.setAttribute('role', 'status');
+    aviso.textContent = 'Sin conexión a Internet. Los cambios no se guardarán.';
+    aviso.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:110;background:#b91c1c;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:6px';
+    const estado = () => { aviso.style.display = navigator.onLine ? 'none' : 'block'; };
+    document.body.appendChild(aviso);
+    window.addEventListener('online', estado);
+    window.addEventListener('offline', estado);
+    estado();
+});
+
+// Imagen rota: muestra el logotipo.
+document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img.tagName === 'IMG' && !img.dataset.respaldo) { img.dataset.respaldo = '1'; img.src = '/static/logo.png'; }
+}, true);
+
+// Botón de cámara trasera para los campos que solo abrían la galería.
+document.addEventListener('DOMContentLoaded', () => {
+    ['file-avatar-perfil', 'foto-mercado', 'foto-urgente-file', 'file-logo-taller', 'edit-nuevas-fotos-file', 'edit-merc-fotos-file', 'alta-procedencia-file'].forEach((id) => {
+        const campo = document.getElementById(id);
+        if (!campo) return;
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.textContent = '📷 Tomar foto';
+        boton.className = 'mt-2 w-full min-h-[40px] bg-slate-900 text-white text-xs font-extrabold rounded-xl';
+        boton.addEventListener('click', () => {
+            campo.setAttribute('capture', 'environment');
+            campo.click();
+            campo.removeAttribute('capture');
+        });
+        const ancla = campo.closest('label') || campo;
+        ancla.after(boton);
+    });
+});
+    </script>
 </body>
 </html>
