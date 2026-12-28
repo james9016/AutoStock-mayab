@@ -322,7 +322,12 @@ def on_startup():
         )        
     with database.engine.begin() as conn:
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_mensajes_destino_leido ON mensajes_mercado (destinatario_id, leido);"))
-        conn.execute(text("ALTER TABLE productos ALTER COLUMN compatibilidad TYPE VARCHAR(1500);"))
+        largo = conn.execute(text(
+            "SELECT character_maximum_length FROM information_schema.columns WHERE table_schema = current_schema() "
+            "AND table_name = 'productos' AND column_name = 'compatibilidad'"
+        )).scalar()
+        if largo and largo < 1500:
+            conn.execute(text("ALTER TABLE productos ALTER COLUMN compatibilidad TYPE VARCHAR(1500);"))
         conn.execute(text(
             "DO $$ BEGIN ALTER TABLE movimientos_caja ADD CONSTRAINT ck_caja_monto_positivo "
             "CHECK (monto > 0) NOT VALID; EXCEPTION WHEN duplicate_object THEN NULL; END $$;"
@@ -1196,6 +1201,8 @@ def activar_plan_suite_admin(
     if tipo_plan == "revocar":
         user_target.plan_membresia = "gratuito"
         user_target.membresia_hasta = None
+        if user_target.rol not in (models.RolEnum.Administrador, models.RolEnum.Vendedor):
+            user_target.rol = models.RolEnum.Publico_General
         detalle_log = f"[LICENCIA] Suite Taller pausada a @{user_target.usuario}"
     elif tipo_plan == "vitalicio":
         user_target.plan_membresia = "vitalicio"
@@ -1842,10 +1849,10 @@ def exportar_inventario_excel(
     operador: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor"])),
 ):
     rol_op = operador.rol.value if hasattr(operador.rol, "value") else str(operador.rol)
-    es_admin_op = rol_op == "Administrador"
+    ve_bodega = rol_op in ("Administrador", "Vendedor")
     query = db.query(models.Producto).filter(models.Producto.cantidad_disponible > 0)
 
-    if not es_admin_op or dueno_id == "mio":
+    if not ve_bodega or dueno_id == "mio":
         query = query.filter(models.Producto.dueno_id == operador.id)
     elif dueno_id.isdigit():
         query = query.filter(models.Producto.dueno_id == int(dueno_id))
@@ -1881,7 +1888,7 @@ def exportar_inventario_excel(
             p.cantidad_disponible,
             p.ubicacion_fisica,
             usuarios_map.get(p.dueno_id, "Bodega"),
-            float(a_decimal(p.precio_real)) if es_admin_op else 0,
+            float(a_decimal(p.precio_real)) if ve_bodega else 0,
             float(a_decimal(p.precio_sugerido)),
         )])
 
@@ -1901,11 +1908,11 @@ def exportar_inventario_pdf(
     operador: models.Usuario = Depends(security.PermisoRol(["Administrador", "Vendedor"])),
 ):
     rol_op = operador.rol.value if hasattr(operador.rol, "value") else str(operador.rol)
-    es_admin_op = rol_op == "Administrador"
+    ve_bodega = rol_op in ("Administrador", "Vendedor")
     query = db.query(models.Producto).filter(models.Producto.cantidad_disponible > 0)
 
     titulo_dueno = "Inventario General"
-    if not es_admin_op or dueno_id == "mio":
+    if not ve_bodega or dueno_id == "mio":
         query = query.filter(models.Producto.dueno_id == operador.id)
         titulo_dueno = operador.nombre
     elif dueno_id.isdigit():
