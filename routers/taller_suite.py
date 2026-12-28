@@ -176,6 +176,10 @@ def vincular_cotizacion_a_orden(
     if not rec:
         raise HTTPException(status_code=404, detail="Orden no encontrada")
 
+    items = payload.get("items")
+    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+        raise HTTPException(status_code=400, detail="Agrega al menos un concepto antes de vincular")
+
     serializado = json.dumps(payload, ensure_ascii=False)
     if len(serializado) > 25_000:
         raise HTTPException(status_code=413, detail="Cotización demasiado extensa")
@@ -437,6 +441,10 @@ def generar_pdf_cotizacion(
     iva_monto = (base_gravable * Decimal("0.16")).quantize(Decimal("0.01")) if incluir_iva else Decimal("0.00")
     total = base_gravable + iva_monto
 
+    cotizacion_serializada = json.dumps(payload, ensure_ascii=False)
+    if len(cotizacion_serializada) > 25_000:
+        raise HTTPException(status_code=413, detail="Cotización demasiado extensa")
+
     db.add(
         models.CotizacionTaller(
             usuario_id=u.id,
@@ -446,7 +454,7 @@ def generar_pdf_cotizacion(
             vehiculo=vehiculo,
             placas=placas or None,
             total=total,
-            payload_json=json.dumps(payload, ensure_ascii=False)[:25000],
+            payload_json=cotizacion_serializada,
         )
     )
     db.commit()
