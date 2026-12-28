@@ -171,10 +171,19 @@
                 {% endfor %}
             </div>
 
+            {% if orden.resumen %}
+            <div class="text-xs text-right space-y-0.5">
+                <p>Subtotal: ${{ "{:,.2f}".format(orden.resumen.subtotal) }}</p>
+                {% if orden.resumen.descuento %}<p>Descuento: -${{ "{:,.2f}".format(orden.resumen.descuento) }}</p>{% endif %}
+                {% if orden.resumen.iva %}<p>IVA (16%): ${{ "{:,.2f}".format(orden.resumen.iva) }}</p>{% endif %}
+                <p class="text-base font-black text-slate-900">Total: ${{ "{:,.2f}".format(orden.resumen.total) }} MXN</p>
+            </div>
+            {% endif %}
+
             {% if taller.telefono %}
             <div class="no-print pt-1">
-                {% set msg_wa = "Hola " ~ taller.nombre ~ ", revisé mi Orden " ~ orden.folio ~ " (" ~ orden.vehiculo ~ ") y AUTORIZO proceder con la reparación." %}
-                <a href="https://wa.me/{{ taller.telefono | replace('+', '') }}?text={{ msg_wa | urlencode }}" target="_blank" rel="noopener noreferrer"
+                {% set msg_wa = "Hola " ~ taller.nombre ~ ", revisé mi Orden " ~ orden.folio ~ " (" ~ orden.vehiculo ~ ") y AUTORIZO proceder con la reparación" ~ (" por un total de $" ~ "{:,.2f}".format(orden.resumen.total) ~ " MXN" if orden.resumen else "") ~ "." %}
+                <a href="https://wa.me/{{ taller.telefono | tel_mx }}?text={{ msg_wa | urlencode }}" target="_blank" rel="noopener noreferrer"
                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm py-3.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition">
                     <i data-lucide="check-circle-2" class="w-5 h-5"></i>
                     <span>Autorizar Reparación por WhatsApp</span>
@@ -213,5 +222,26 @@
     <script>
         if (window.lucide) lucide.createIcons();
     </script>
+<dialog id="visor-foto" style="padding:0;border:0;background:#000;max-width:96vw;max-height:92vh;overflow:auto">
+    <button type="button" id="visor-cerrar" style="position:sticky;top:0;width:100%;min-height:44px;background:#0f172a;color:#fff;font-weight:800">Cerrar ✕</button>
+    <img id="visor-img" alt="Evidencia ampliada" style="display:block;max-width:100%;cursor:zoom-in">
+</dialog>
+<script>
+    const visor = document.getElementById('visor-foto');
+    const grande = document.getElementById('visor-img');
+    document.addEventListener('click', (e) => {
+        const foto = e.target.closest('img[alt="Evidencia"]');
+        if (foto) {
+            e.preventDefault();
+            grande.src = foto.src;
+            grande.style.maxWidth = '100%';
+            visor.showModal();
+        } else if (e.target === grande) {
+            grande.style.maxWidth = grande.style.maxWidth === '100%' ? 'none' : '100%';
+        } else if (e.target.id === 'visor-cerrar' || e.target === visor) {
+            visor.close();
+        }
+    });
+</script>
 </body>
 </html>
