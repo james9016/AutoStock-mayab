@@ -969,4 +969,3 @@ def seed_database(db: Session):
         db.rollback()
         logging.getLogger("autostock").exception("[SEED] Fallo durante la precarga: %s", e)
         raise e
-        
