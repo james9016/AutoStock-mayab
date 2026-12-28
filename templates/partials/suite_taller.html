@@ -14,11 +14,6 @@
                     Digitaliza la recepción de vehículos, entrega carnets QR de seguimiento en vivo a tus clientes y genera cotizaciones marca blanca en segundos.
                 </p>
             </div>
-            <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 shrink-0 text-center">
-                <span class="block text-[10px] font-bold text-slate-400 uppercase">Membresía Taller</span>
-                <span class="text-2xl font-black text-emerald-400">$299 <span class="text-xs text-slate-400 font-bold">MXN/mes</span></span>
-                <span class="block text-[10px] text-slate-400 mt-0.5">o $2,499 MXN / año</span>
-            </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -63,6 +58,28 @@
             </div>
         </div>
 
+        {% set planes = [
+            ('Mensual', '30 días', '$299', False),
+            ('Trimestral', '90 días', '$799', False),
+            ('Semestral', '180 días', '$1,449', False),
+            ('Anual', '365 días', '$2,499', True),
+            ('Vitalicio', 'Un solo pago', '$5,900', False)] %}
+        <div id="planes-suite-publicos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {% for nombre, periodo, precio, recomendado in planes %}
+            <div class="bg-slate-900 border {{ 'border-amber-500' if recomendado else 'border-slate-700' }} rounded-2xl p-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-1">
+                    <h3 class="font-black text-sm text-white">{{ nombre }}</h3>
+                    {% if recomendado %}<span class="bg-amber-500 text-slate-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">Recomendado</span>{% endif %}
+                </div>
+                <p class="text-2xl font-black text-emerald-400 tabular-nums">{{ precio }} <span class="text-xs text-slate-400">MXN</span></p>
+                <p class="text-xs text-slate-400">{{ periodo }}</p>
+                {% set mensaje = 'Hola AutoStock Mayab, quiero activar Suite Taller ' ~ nombre ~ ' (' ~ precio ~ ' MXN).' ~ (' Mi usuario es @' ~ usuario.usuario if usuario else '') %}
+                <a href="https://wa.me/529987363470?text={{ mensaje | urlencode }}" target="_blank" rel="noopener noreferrer"
+                   class="mt-auto min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl flex items-center justify-center">Contratar por WhatsApp</a>
+            </div>
+            {% endfor %}
+        </div>
+
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p class="text-xs text-slate-300 font-medium">
                 <strong class="text-white">¿Listo para profesionalizar tu taller?</strong> Crea tu cuenta gratuita y solicita la activación inmediata con soporte en Cancún.
@@ -76,12 +93,6 @@
                     Ya tengo cuenta
                 </button>
                 {% endif %}
-                {% set texto_wa = 'Hola AutoStock Mayab, quiero activar la licencia Suite Taller.' ~ (' Mi usuario es @' ~ usuario.usuario if usuario else '') %}
-                <a href="https://wa.me/529987363470?text={{ texto_wa | urlencode }}" target="_blank" rel="noopener noreferrer"
-                   class="w-full sm:w-auto min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
-                    <i data-lucide="message-circle" class="w-4 h-4"></i>
-                    <span>Activar Licencia por WhatsApp</span>
-                </a>
             </div>
         </div>
     </div>
@@ -197,6 +208,14 @@
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-extrabold text-slate-600 uppercase">Inspección Exterior (Toca para marcar)</span>
                         <button type="button" onclick="limpiarMarcadoresAuto()" class="text-[11px] font-bold text-red-600 hover:underline">Limpiar Puntos</button>
+                    </div>
+                    <div id="tipos-dano" class="grid grid-cols-3 sm:grid-cols-5 gap-1.5" role="radiogroup" aria-label="Tipo de daño">
+                        {% for tipo, inicial, color in [('Rayón','R','#2563eb'), ('Golpe','G','#dc2626'), ('Abolladura','A','#d97706'), ('Roto / Estrellado','E','#7c3aed'), ('Faltante','F','#475569')] %}
+                        <button type="button" role="radio" data-tipo="{{ tipo }}" data-inicial="{{ inicial }}" data-color="{{ color }}" aria-checked="{{ 'true' if loop.first else 'false' }}"
+                                class="btn-dano min-h-[40px] rounded-xl border-2 text-[11px] font-extrabold px-1 flex items-center justify-center gap-1" style="border-color:{{ color }}">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-white text-[10px]" style="background:{{ color }}">{{ inicial }}</span>{{ tipo }}
+                        </button>
+                        {% endfor %}
                     </div>
                     <div id="contenedor-diagrama-auto" style="aspect-ratio:380/175;height:auto" onclick="marcarGolpeAuto(event)" class="relative w-full h-44 bg-white rounded-xl border border-slate-300 overflow-hidden cursor-crosshair select-none flex items-center justify-center">
                         <svg viewBox="0 0 380 175" class="w-full h-full pointer-events-none" role="img" aria-label="Vista superior del vehículo">
