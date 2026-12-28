@@ -40,9 +40,11 @@ app.include_router(taller_suite.router)
 
 
 def _dato_invalido(request: Request, exc: Exception):
-    """Convierte datos mal capturados en un aviso en lugar de un error 500."""
+    """En POST convierte datos mal capturados en un aviso. En lecturas deja el error real en el log."""
+    if request.method != "POST":
+        raise exc
     mensaje = "Revisa los datos capturados: hay un valor no válido o demasiado largo."
-    if request.method == "POST" and "form" in request.headers.get("content-type", ""):
+    if "form" in request.headers.get("content-type", ""):
         return RedirectResponse("/mostrador?msg=" + urllib.parse.quote(mensaje), status_code=303)
     return JSONResponse({"ok": False, "detail": mensaje, "error": mensaje}, status_code=400)
 
@@ -206,15 +208,44 @@ def health_check():
     return {"status": "ok", "service": "AutoStock Mayab"}
 
 
+def _sincronizar_enums() -> None:
+    """Agrega a PostgreSQL los valores de enum que le falten a una base antigua."""
+    columnas = (
+        models.Usuario.__table__.c.rol,
+        models.Producto.__table__.c.categoria,
+        models.HistorialVenta.__table__.c.estado_venta,
+        models.AnuncioMercado.__table__.c.categoria,
+    )
+    with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
+        for columna in columnas:
+            tipo = columna.type.name
+            if not con.execute(text("SELECT 1 FROM pg_type WHERE typname = :t"), {"t": tipo}).first():
+                continue
+            for valor in columna.type.enums:
+                seguro = valor.replace("'", "''")
+                con.execute(text(f"ALTER TYPE {tipo} ADD VALUE IF NOT EXISTS '{seguro}'"))
+
+
+def _normalizar_categorias_mercado(conn) -> None:
+    """Anuncios heredados: nombre interno -> etiqueta; cualquier otro valor -> 'Otros'."""
+    tipo = conn.execute(text(
+        "SELECT udt_name FROM information_schema.columns WHERE table_schema = current_schema() "
+        "AND table_name = 'anuncios_mercado' AND column_name = 'categoria'"
+    )).scalar()
+    casos = " ".join(f"WHEN '{c.name}' THEN '{c.value}'" for c in models.CategoriaMercadoEnum)
+    validos = ", ".join(f"'{c.value}'" for c in models.CategoriaMercadoEnum)
+    nuevo = f"CASE categoria::text {casos} ELSE 'Otros' END"
+    if tipo == "categoriamercadoenum":
+        nuevo = f"CAST({nuevo} AS categoriamercadoenum)"
+    conn.execute(text(f"UPDATE anuncios_mercado SET categoria = {nuevo} WHERE categoria::text NOT IN ({validos})"))
+
+
 @app.on_event("startup")
 def on_startup():
     import seed
 
     models.Base.metadata.create_all(bind=database.engine)
-    with database.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
-        for tipo, valores in (("rolenum", ("Almacen", "Supervisor")), ("estadoventaenum", ("Devuelta", "Cancelada"))):
-            for valor in valores:
-                con.execute(text(f"ALTER TYPE {tipo} ADD VALUE IF NOT EXISTS '{valor}'"))
+    _sincronizar_enums()
     with database.engine.begin() as conn:
         conn.execute(
             text(
@@ -297,6 +328,8 @@ def on_startup():
             "CHECK (monto > 0) NOT VALID; EXCEPTION WHEN duplicate_object THEN NULL; END $$;"
         ))
     limite = ahora_utc() - timedelta(days=90)
+    with database.engine.begin() as conn:
+        _normalizar_categorias_mercado(conn)
     db = database.SessionLocal()
     try:
         db.query(models.SesionActiva).filter(models.SesionActiva.ultimo_latido < limite).delete(synchronize_session=False)
