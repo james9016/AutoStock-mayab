@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ og_meta.title if og_meta else 'AutoStock Mayab - Cancún' }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <meta property="og:type" content="product">
     <meta property="og:site_name" content="AutoStock Mayab Cancún">
     <meta property="og:title" content="{{ og_meta.title if og_meta else 'AutoStock Mayab - Cancún' }}">
@@ -62,7 +63,6 @@
     <script>if (window.tailwind) tailwind.config = { future: { hoverOnlyWhenSupported: true } };</script>
     <script src="https://unpkg.com/lucide@0.462.0" onload="verificarRenderListo();"></script>
     {% if usuario %}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
     {% endif %}
 
     <style>
@@ -74,22 +74,8 @@
       }
       @media print {
         @page { size: letter; margin: 12mm; }
-        body * { visibility: hidden !important; }
-        #documento-pdf-cotizacion, #documento-pdf-cotizacion * {
-          visibility: visible !important;
-        }
-        #documento-pdf-cotizacion {
-          display: block !important;
-          position: fixed !important;
-          left: 0 !important;
-          top: 0 !important;
-          width: 100% !important;
-          background: #ffffff !important;
-          color: #0f172a !important;
-          -webkit-print-color-adjust: exact;
-          print-color-adjust: exact;
-        }
-        }
+        body.imprimiendo-qr * { visibility: hidden !important; }
+      }
       @media print {
         body.imprimiendo-qr #modal-ticket-qr,
         body.imprimiendo-qr #modal-ticket-qr * { visibility: visible !important; }
@@ -116,19 +102,34 @@
       #nav-suite.text-orange-600 .suite-emblema em { color:#0b0f19; }
 
       /* Suite Taller: identidad propia, distinta del comercio */
-      body.modo-suite { background:#070a12 !important; }
+      body.modo-suite { background:#0f172a !important; }
       #sec-suite-taller { color:#e2e8f0; }
-      #sec-suite-taller :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-blue-50,.bg-blue-50\/70):not(#contenedor-diagrama-auto) { background:#111827 !important; border-color:#273044 !important; }
+      #sec-suite-taller :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-blue-50,.bg-blue-50\/70):not(#contenedor-diagrama-auto) { background:#1e293b !important; border-color:#334155 !important; }
       #sec-suite-taller :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-blue-900,.text-blue-800) { color:#f1f5f9 !important; }
       #sec-suite-taller :is(.text-slate-600,.text-slate-500,.text-slate-400) { color:#94a3b8 !important; }
-      #sec-suite-taller :is(input:not([type=checkbox]),select,textarea) { background:#0b1020 !important; color:#f8fafc !important; border-color:#334155 !important; min-height:40px; }
+      #sec-suite-taller :is(input:not([type=checkbox]),select,textarea) { background:#0f172a !important; color:#f8fafc !important; border-color:#334155 !important; min-height:40px; }
       #sec-suite-taller #contenedor-diagrama-auto, #sec-suite-taller #contenedor-diagrama-auto * { border-color:#cbd5e1; }
       #sec-suite-taller div:has(> #canvas-firma-recepcion) { background:#f8fafc !important; }
-      #sec-suite-taller .suite-panel { border-top:2px solid #c9a227 !important; }
+      #sec-suite-taller .suite-panel { border-top:2px solid #b45309 !important; }
       #sec-suite-taller .subtab-suite { background:transparent !important; color:#cbd5e1 !important; min-height:40px; }
-      #sec-suite-taller .subtab-suite.activo { background:linear-gradient(145deg,#f5d67b,#c9a227) !important; color:#0b0f19 !important; }
-      .paso-suite { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:#f5d67b; }
-      .paso-suite span { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:8px; border:1px solid #c9a227; }
+      #sec-suite-taller .subtab-suite.activo { background:#1d4ed8 !important; color:#fff !important; }
+      .paso-suite { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:#fbbf24; }
+      .paso-suite span { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:8px; border:1px solid #b45309; }
+    </style>
+<style>
+      body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-family: 'Inter', system-ui, sans-serif; }
+      .tabular-nums, .precio-dinamico, .cifra, #contenedor-carrito, #cotiz-total-display, #tabla-productos td { font-variant-numeric: tabular-nums; }
+      .cifra { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; }
+      #sec-suite-taller .btn-dano { color:#e2e8f0; background:#0f172a; }
+      #sec-suite-taller .btn-dano[aria-checked="true"] { background:#334155; box-shadow:0 0 0 2px #f8fafc; }
+      @media (min-width: 1024px) {
+        html { font-size: 17px; }
+        [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"] { font-size: 12px !important; }
+        [class*="text-[11px]"] { font-size: 12.5px !important; }
+        .nav-desk-btn { white-space: nowrap; }
+        .nav-desk-btn svg { flex-shrink: 0; }
+        #vista-inicio aside { max-height: calc(100vh - 6rem); overflow-y: auto; }
+      }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-24 lg:pb-10">
@@ -143,7 +144,7 @@
 
     <!-- HEADER COMPACTO -->
     <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b-4 border-orange-500 w-full">
-        <div class="max-w-7xl mx-auto px-2.5 py-2 flex justify-between items-center gap-1.5">
+        <div class="max-w-7xl xl:max-w-[1600px] mx-auto px-2.5 py-2 flex justify-between items-center gap-1.5">
             <div class="flex items-center space-x-1.5 cursor-pointer min-w-0 shrink" onclick="cambiarVista('inicio')">
                 <img src="/static/logo.png" alt="Logo AutoStock Mayab" class="h-8 w-8 rounded-xl object-cover shadow border border-slate-700 shrink-0">
                 <div class="min-w-0">
@@ -349,7 +350,7 @@
             {% endif %}
         </div>
     </div>
-      <main class="max-w-7xl mx-auto p-4 space-y-5">
+      <main class="max-w-7xl xl:max-w-[1600px] mx-auto p-4 space-y-5">
               <div id="vista-inicio" class="vista-seccion space-y-4">
             <div class="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-4 lg:space-y-0">
             <!-- COLUMNA IZQUIERDA (SIDEBAR FIJO EN PC / BARRA SUPERIOR EN MÓVIL) -->
@@ -531,6 +532,7 @@
                                     <option value="Llantas y Rines">Llantas y Rines</option>
                                     <option value="Seguridad (Airbags)">Seguridad (Airbags)</option>
                                     <option value="Audio e Infoentretenimiento">Audio e Infoentretenimiento</option>
+                                    <option value="Accesorios y Varios">Accesorios y Varios</option>
                                 </select>
                             </div>
                             <div>
@@ -676,6 +678,11 @@
                 </div>
 
                 <!-- GRID MINIMALISTA (FOTO + NOMBRE + AUTO/AÑO + PRECIO) -->
+                <div class="hidden lg:flex justify-end gap-1" role="group" aria-label="Forma de ver el inventario">
+                    <button type="button" data-vista-inv="cuadricula" aria-pressed="true" class="btn-vista min-h-[40px] px-4 rounded-xl text-xs font-extrabold border border-slate-300">Vista Cuadrícula</button>
+                    <button type="button" data-vista-inv="tabla" aria-pressed="false" class="btn-vista min-h-[40px] px-4 rounded-xl text-xs font-extrabold border border-slate-300">Vista Tabla de Mostrador</button>
+                </div>
+                <div id="tabla-productos" class="hidden overflow-x-auto bg-white rounded-2xl border border-slate-200"></div>
                 <div id="grid-productos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     {% for p in productos %}
                         {% set es_estancado = p.dias_almacen > 90 %}
@@ -949,6 +956,9 @@
                         <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                         <span>Confirmar Pedido por WhatsApp</span>
                     </button>
+                    {% if tiene_licencia_suite %}
+                    <button type="button" onclick="pasarCarritoACotizador()" class="w-full min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white font-black py-3 rounded-xl text-xs uppercase">Pasar carrito al cotizador de taller</button>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -1019,10 +1029,13 @@
                                             {% endif %}
                                         </p>
                                     </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                    <a href="/admin/liquidacion/{{ d_id }}/pdf" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center border border-slate-300 bg-white text-slate-800 text-xs font-extrabold px-3 rounded-xl">Recibo PDF</a>
                                     <form action="/liquidaciones/procesar/{{ d_id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Confirmar liquidación de corte para {{ data.dueno|e }}?');">
                                         <input type="hidden" name="ids_ventas" value="{{ data.get('items', [])|join(',') }}">
                                         <button type="submit" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl uppercase shadow-sm">Liquidar</button>
                                     </form>
+                                    </div>
                                 </div>
                             {% endfor %}
                         </div>
@@ -1759,7 +1772,7 @@
       </main>
       <!-- BARRA DE NAVEGACIÓN INFERIOR LIMPIA (6 BOTONES) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-40">
-        <div class="max-w-7xl mx-auto flex justify-around items-center h-16 px-1">
+        <div class="max-w-7xl xl:max-w-[1600px] mx-auto flex justify-around items-center h-16 px-1">
             <button type="button" onclick="cambiarVista('inicio')" id="nav-inicio" class="nav-btn flex-1 flex flex-col items-center justify-center text-orange-600 font-extrabold transition">
                 <i data-lucide="home" class="w-5 h-5"></i>
                 <span class="text-[10px] mt-1">Inicio</span>
@@ -2093,6 +2106,7 @@
                             <option value="Llantas y Rines">Llantas y Rines</option>
                             <option value="Seguridad (Airbags)">Seguridad (Airbags)</option>
                             <option value="Audio e Infoentretenimiento">Audio e Infoentretenimiento</option>
+                            <option value="Accesorios y Varios">Accesorios y Varios</option>
                         </select>
                     </div>
                     <div>
@@ -2209,90 +2223,7 @@
      <!-- MODAL COTIZADOR RÁPIDO Y PDF PROFESIONAL (TALLERES / VENDEDORES / ADMIN) -->
     {% if es_mecanico or es_vendedor or es_admin %}
             
-    <!-- PLANTILLA OCULTA PARA IMPRESIÓN PDF PROFESIONAL HOJA CARTA -->
-    <div id="documento-pdf-cotizacion" class="hidden font-sans text-slate-900 bg-white">
-        <div class="max-w-3xl mx-auto space-y-4">
-            <div class="flex justify-between items-start border-b-2 border-slate-800 pb-3">
-                <div class="flex items-center gap-3">
-                    {% if logo_emisor %}
-                        <img src="{{ logo_emisor }}" alt="Logo" class="w-16 h-16 object-contain border border-slate-200 rounded-lg p-1">
-                    {% endif %}
-                    <div>
-                        <h1 class="text-xl font-black uppercase tracking-tight text-slate-900">{{ nombre_emisor }}</h1>
-                        <p class="text-xs text-slate-600 font-semibold">{{ zona_emisor }}</p>
-                        {% if tel_emisor %}
-                            <p class="text-xs text-slate-600">Tel / WhatsApp: {{ tel_emisor }}</p>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="text-right text-xs space-y-0.5">
-                    <p><span class="font-bold text-slate-500">Fecha:</span> <span id="pdf-fecha" class="font-extrabold"></span></p>
-                    <p><span class="font-bold text-slate-500">Expedido en:</span> Cancún, Q. Roo</p>
-                    <p><span class="font-bold text-slate-500">N° Cotización:</span> <span id="pdf-folio" class="font-black text-slate-900"></span></p>
-                    <p><span class="font-bold text-slate-500">Validez:</span> 5 días naturales</p>
-                </div>
-            </div>
 
-                        <div class="bg-slate-800 text-white text-center py-1.5 font-black tracking-[0.2em] text-sm uppercase">
-                COTIZACIÓN DE SERVICIO Y REFACCIONES
-            </div>
-
-            <div class="border border-slate-300 rounded-md overflow-hidden text-xs">
-                <div class="grid grid-cols-12 border-b border-slate-300">
-                    <div class="col-span-3 bg-slate-100 font-extrabold px-2.5 py-1.5 uppercase text-slate-700">Cliente:</div>
-                    <div class="col-span-9 px-2.5 py-1.5 font-bold" id="pdf-cliente">Público en General</div>
-                </div>
-                <div class="grid grid-cols-12">
-                    <div class="col-span-3 bg-slate-100 font-extrabold px-2.5 py-1.5 uppercase text-slate-700">Vehículo / Unidad:</div>
-                    <div class="col-span-9 px-2.5 py-1.5 font-bold" id="pdf-vehiculo">No especificado</div>
-                </div>
-            </div>
-
-            <table class="w-full border-collapse border border-slate-300 text-xs">
-                <thead>
-                    <tr class="bg-slate-200 text-slate-800 uppercase font-extrabold">
-                        <th class="border border-slate-300 px-2.5 py-2 text-left">Descripción</th>
-                        <th class="border border-slate-300 px-2 py-2 text-center w-16">Cant.</th>
-                        <th class="border border-slate-300 px-2 py-2 text-right w-28">P. Unitario</th>
-                        <th class="border border-slate-300 px-2 py-2 text-right w-28">Importe</th>
-                    </tr>
-                </thead>
-                <tbody id="pdf-tabla-filas"></tbody>
-            </table>
-
-            <div class="grid grid-cols-12 gap-4 pt-1">
-                <div class="col-span-7 border border-slate-300 p-2.5 rounded-md text-[10px] text-slate-600 leading-relaxed">
-                    <p class="font-extrabold text-slate-800 uppercase text-center mb-1">Términos y Condiciones</p>
-                    <p>1. Esta cotización tiene una validez de cinco (5) días naturales a partir de su fecha de expedición.</p>
-                    <p>2. Si durante el desarme o revisión se detectan daños ocultos adicionales, se notificará al cliente para su previa autorización.</p>
-                    <p>3. Los precios de refacciones están sujetos a disponibilidad al momento de confirmar el anticipo.</p>
-                </div>
-                <div class="col-span-5 border border-slate-300 rounded-md overflow-hidden text-xs flex flex-col justify-between">
-                    <div class="divide-y divide-slate-200">
-                        <div class="flex justify-between px-3 py-2 bg-slate-50">
-                            <span class="font-bold text-slate-600">SUB-TOTAL</span>
-                            <span id="pdf-subtotal" class="font-extrabold">$0.00</span>
-                        </div>
-                        <div id="pdf-row-iva" class="hidden flex justify-between px-3 py-2">
-                            <span class="font-bold text-slate-600">IVA (16.00%)</span>
-                            <span id="pdf-iva" class="font-extrabold">$0.00</span>
-                        </div>
-                    </div>
-                    <div class="flex justify-between items-center px-3 py-2.5 bg-slate-800 text-white">
-                        <span class="font-black uppercase text-[11px]">TOTAL PRESUPUESTADO</span>
-                        <span id="pdf-total" class="font-black text-sm">$0.00</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="pt-6">
-                <div class="border border-slate-300 h-20 rounded-md flex flex-col justify-between p-2">
-                    <span class="text-[10px] font-extrabold uppercase text-slate-400 text-center">Firma de Autorización del Cliente</span>
-                    <div class="border-t border-slate-400 w-64 mx-auto"></div>
-                </div>
-            </div>
-        </div>
-    </div>
     {% endif %}
     
      <!-- MODAL DETALLE DE PUBLICACIÓN MERCADO LOCAL + SUBASTAS ANTI-FANTASMAS -->
@@ -2428,7 +2359,7 @@
             <span id="lightbox-contador" class="text-xs font-extrabold bg-slate-800 px-3 py-1 rounded-full">1 / 1</span>
             <div class="flex items-center gap-2">
                 <button type="button" onclick="toggleZoomLightbox()" id="btn-zoom-lb" class="bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
-                    <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> Zoom
+                    <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> <span id="txt-zoom-lb">Zoom</span>
                 </button>
                 <button type="button" onclick="cerrarModalActivo()" class="text-white text-3xl font-black leading-none px-2">&times;</button>
             </div>
@@ -2943,19 +2874,19 @@
 
         function toggleZoomLightbox() {
             const img = document.getElementById('lightbox-img');
-            const btn = document.getElementById('btn-zoom-lb');
+            const btn = document.getElementById('txt-zoom-lb');
             if (!img) return;
             zoomActivo = !zoomActivo;
             img.style.transform = zoomActivo ? 'scale(1.85)' : 'scale(1)';
-            if (btn) btn.textContent = zoomActivo ? '🔎 Alejar' : '🔍 Zoom';
+            if (btn) btn.textContent = zoomActivo ? 'Alejar' : 'Zoom';
         }
 
         function resetZoomLightbox() {
             zoomActivo = false;
             const img = document.getElementById('lightbox-img');
-            const btn = document.getElementById('btn-zoom-lb');
+            const btn = document.getElementById('txt-zoom-lb');
             if (img) img.style.transform = 'scale(1)';
-            if (btn) btn.textContent = '🔍 Zoom';
+            if (btn) btn.textContent = 'Zoom';
         }
 
         // --- VISTA CLIENTE BLINDADA CON PIN EN SERVIDOR ---
@@ -4618,9 +4549,10 @@
                 b.classList.remove('bg-blue-600', 'text-white', 'font-extrabold');
                 b.classList.add('bg-white', 'text-slate-700', 'font-bold');
             });
-            if (btn) {
-                btn.classList.remove('bg-white', 'text-slate-700', 'font-bold');
-                btn.classList.add('bg-blue-600', 'text-white', 'font-extrabold');
+            const activo = btn || document.querySelector(`.tab-legal[onclick*="'${tab}'"]`);
+            if (activo) {
+                activo.classList.remove('bg-white', 'text-slate-700', 'font-bold');
+                activo.classList.add('bg-blue-600', 'text-white', 'font-extrabold');
             }
         }
         function solicitarRecuperacionWhatsApp() {
@@ -4637,16 +4569,7 @@
         }
         let firmaModificada = false;
 
-        function inicializarSuiteRecepcion() {
-            const d = new Date();
-            const folio = `REC-${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(100 + Math.random() * 900)}`;
-            const badge = document.getElementById('badge-folio-recepcion');
-            const inpFolio = document.getElementById('rec-input-folio');
-            if (badge) badge.textContent = `FOLIO: #${folio}`;
-            if (inpFolio) inpFolio.value = folio;
-
-            conectarInputFotos('rec-fotos-file', 'rec-input-fotos', 'rec-contador-fotos', 6);
-
+        function iniciarFirmaRecepcion() {
             const canvas = document.getElementById('canvas-firma-recepcion');
             if (canvas) {
                 const ctx = canvas.getContext('2d');
@@ -4690,21 +4613,6 @@
         }
 
 
-        function activarSubtabRecepcion(sub) {
-            const esNueva = sub === 'nueva';
-            document.getElementById('panel-recepcion-nueva')?.classList.toggle('hidden', !esNueva);
-            document.getElementById('panel-recepcion-historial')?.classList.toggle('hidden', esNueva);
-            const btnN = document.getElementById('btn-rec-sub-nueva');
-            const btnH = document.getElementById('btn-rec-sub-historial');
-            if (btnN && btnH) {
-                btnN.className = esNueva
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white flex items-center gap-1.5 transition'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
-                btnH.className = !esNueva
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white flex items-center gap-1.5 transition'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
-            }
-        }
 
 
 
@@ -4806,10 +4714,9 @@
             if (tabUrl && document.getElementById('vista-' + tabUrl)) {
                 cambiarVista(tabUrl, true);
                 if (tabUrl === 'mercado' && subUrl) activarSubtabMercado(subUrl);
-                if (tabUrl === 'suite' && subUrl) activarSubtabRecepcion(subUrl);
                 if (tabUrl === 'afiliados' && subUrl === 'bitacora') activarSubtabAdmin('bitacora', document.querySelectorAll('.subtab-admin')[1]);
             }
-            inicializarSuiteRecepcion();
+            iniciarFirmaRecepcion();
             const piezaUrl = params.get('pieza');
             if (piezaUrl && PRODUCTOS_MAP[piezaUrl]) abrirDetallePieza(piezaUrl);
             actualizarPillGaraje();
@@ -4867,6 +4774,8 @@
                 document.getElementById('qr-modal-img').src = `/suite/recepcion/${id}/qr.png`;
                 document.getElementById('modal-ticket-qr').classList.remove('hidden');
             };
+            const qrCreado = new URLSearchParams(window.location.search).get('qr_creado');
+            if (qrCreado) document.querySelector(`[data-token="${CSS.escape(qrCreado)}"]`)?.click();
 
             let ITEMS_COTIZ = [];
             window.agregarConceptoExtraCotiz = () => {
@@ -4900,6 +4809,23 @@
                 });
                 const disp = document.getElementById('cotiz-total-display');
                 if (disp) disp.textContent = `$${(tot / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
+            };
+            window.pasarCarritoACotizador = () => {
+                let agregadas = 0;
+                carrito.forEach(({ id, qty }) => {
+                    const p = PRODUCTOS_MAP[id];
+                    if (!p) return;
+                    const descripcion = `#${p.id} ${p.nombre_refaccion} (${p.marca} ${p.modelo})`;
+                    const previa = ITEMS_COTIZ.find((it) => it.descripcion === descripcion);
+                    if (previa) previa.cantidad = qty;
+                    else ITEMS_COTIZ.push({ descripcion, cantidad: qty, precio_unitario: precioCliente(p) });
+                    agregadas += 1;
+                });
+                if (!agregadas) return mostrarToast('El carrito está vacío', 'err');
+                cambiarVista('suite');
+                activarSubtabSuite('cotizador');
+                renderizarCotizador();
+                mostrarToast('Refacciones enviadas al cotizador');
             };
             window.nuevaCotizacion = () => {
                 if (ITEMS_COTIZ.length && !confirm('¿Borrar la cotización actual?')) return;
@@ -4945,11 +4871,17 @@
             window.vincularCotizacionAOrden = async () => {
                 const id = document.getElementById('cotiz-orden-vinculada-id').value;
                 if (!id) return mostrarToast('Abre el cotizador desde una orden en "Órdenes y QR"', 'err');
+                if (!ITEMS_COTIZ.length) return mostrarToast('Agrega al menos un concepto', 'err');
                 const r = await fetch(`/suite/recepcion/${id}/vincular-cotizacion`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ items: ITEMS_COTIZ })
+                    body: JSON.stringify({
+                        items: ITEMS_COTIZ,
+                        descuento: Math.max(0, +document.getElementById('cotiz-descuento').value || 0),
+                        iva: document.getElementById('cotiz-iva').checked,
+                        notas: document.getElementById('cotiz-notas').value.trim()
+                    })
                 });
-                if ((await r.json()).ok) mostrarToast('Presupuesto vinculado al QR del cliente');
+                if (r.ok) mostrarToast('Presupuesto vinculado al QR del cliente');
             };
 
             const enlazarCamaraAcumulativa = (camId, hidId, lblId, prevId, max) => {
@@ -5005,18 +4937,28 @@
                 const lado = yPct < 50 ? 'Lado Copiloto' : 'Lado Piloto';
                 const parte = xPct < 30 ? ['Salpicadera delantera', 'Cofre / fascia delantera'] : xPct > 72 ? ['Salpicadera trasera', 'Cajuela / fascia trasera'] : ['Puertas', 'Toldo / cristales'];
                 const zona = (yPct > 30 && yPct < 70) ? parte[1] : `${parte[0]} (${lado})`;
-                PUNTOS_CARROCERIA.push({ xPct, yPct, zona });
+                const tipo = document.querySelector('.btn-dano[aria-checked="true"]')?.dataset || { tipo: 'Golpe', inicial: 'G', color: '#dc2626' };
+                PUNTOS_CARROCERIA.push({ xPct, yPct, zona, tipo: tipo.tipo, inicial: tipo.inicial, color: tipo.color });
                 renderizarPinesDiagrama();
             };
+            document.getElementById('tipos-dano')?.addEventListener('click', (e) => {
+                const boton = e.target.closest('.btn-dano');
+                if (!boton) return;
+                document.querySelectorAll('.btn-dano').forEach((b) => b.setAttribute('aria-checked', String(b === boton)));
+            });
             window.limpiarMarcadoresAuto = () => { PUNTOS_CARROCERIA = []; renderizarPinesDiagrama(); };
             function renderizarPinesDiagrama() {
                 const capa = document.getElementById('capa-pines-auto');
                 if (capa) capa.innerHTML = PUNTOS_CARROCERIA.map((p, i) =>
-                    `<span data-pin="${i}" title="Tocar para quitar" style="left:${p.xPct}%;top:${p.yPct}%" class="pointer-events-auto cursor-pointer absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white shadow">${i + 1}</span>`
+                    `<span data-pin="${i}" title="${p.tipo}: tocar para quitar" style="left:${p.xPct}%;top:${p.yPct}%;background:${p.color}" class="pointer-events-auto cursor-pointer absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border-2 border-white shadow text-white text-[11px] font-black flex items-center justify-center">${p.inicial}</span>`
                 ).join('');
                 const hid = document.getElementById('rec-danos-hidden');
-                if (hid) hid.value = PUNTOS_CARROCERIA.length ? PUNTOS_CARROCERIA.map((p, i) => `#${i + 1} ${p.zona}`).join(' | ') : 'Carrocería sin golpes visibles';
+                if (hid) hid.value = PUNTOS_CARROCERIA.length ? PUNTOS_CARROCERIA.map((p, i) => `#${i + 1} [${p.tipo}] ${p.zona}`).join(' | ') : 'Carrocería sin golpes visibles';
             }            
+            const formRecepcion = document.getElementById('form-recepcion-taller');
+            formRecepcion?.addEventListener('submit', () => prepararEnvioRecepcion());
+            const proximo = formRecepcion?.querySelector('[name="proximo_servicio_fecha"]');
+            if (proximo) proximo.min = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(new Date());
             window.prepararEnvioRecepcion = () => {
                 const accs = Array.from(document.querySelectorAll('.chk-acc-rec:checked')).map(c => c.value).join(' • ');
                 document.getElementById('rec-inventario-hidden').value = accs;
@@ -5160,10 +5102,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- Ticket QR recién creado ---
-    const creado = params.get('qr_creado');
-    if (creado) document.querySelector(`[data-token="${CSS.escape(creado)}"]`)?.click();
-
     // --- Fuerza de la contraseña ---
     ['input-pass-registro', 'input-nueva-clave-propia'].forEach((id) => {
         const campo = document.getElementById(id);
@@ -5232,24 +5170,69 @@ document.addEventListener('error', (e) => {
     if (img.tagName === 'IMG' && !img.dataset.respaldo) { img.dataset.respaldo = '1'; img.src = '/static/logo.png'; }
 }, true);
 
-// Botón de cámara trasera para los campos que solo abrían la galería.
-document.addEventListener('DOMContentLoaded', () => {
-    ['file-avatar-perfil', 'foto-mercado', 'foto-urgente-file', 'file-logo-taller', 'edit-nuevas-fotos-file', 'edit-merc-fotos-file', 'alta-procedencia-file'].forEach((id) => {
-        const campo = document.getElementById(id);
-        if (!campo) return;
-        const boton = document.createElement('button');
-        boton.type = 'button';
-        boton.textContent = '📷 Tomar foto';
-        boton.className = 'mt-2 w-full min-h-[40px] bg-slate-900 text-white text-xs font-extrabold rounded-xl';
-        boton.addEventListener('click', () => {
-            campo.setAttribute('capture', 'environment');
-            campo.click();
-            campo.removeAttribute('capture');
+    </script>
+    <script>
+        // Vista de tabla: refleja las tarjetas que el filtro deja visibles.
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('grid-productos');
+            const tabla = document.getElementById('tabla-productos');
+            if (!grid || !tabla) return;
+            const escritorio = window.matchMedia('(min-width: 1024px)');
+            let modo = 'cuadricula';
+            try { modo = localStorage.getItem('autostock_vista_inventario') || modo; } catch (_) {}
+
+            const fila = (p) => `
+                <tr class="border-t border-slate-200 hover:bg-slate-50">
+                    <td class="p-2 cifra">#${p.id}</td>
+                    <td class="p-2"><img src="${escaparHTML(p.imagenes?.[0] || '/static/logo.png')}" alt="" loading="lazy" class="w-12 h-12 rounded-lg object-cover bg-slate-100"></td>
+                    <td class="p-2 font-bold">${escaparHTML(p.nombre_refaccion)}</td>
+                    <td class="p-2">${escaparHTML(p.marca)} ${escaparHTML(p.modelo)} <span class="text-slate-500">${escaparHTML(p.ano_grupo)}</span></td>
+                    ${ES_OPERADOR ? `<td class="p-2 cifra">${escaparHTML(p.ubicacion_fisica)}</td>` : ''}
+                    <td class="p-2 text-right font-black">$${Number(modoClienteActivo ? precioCliente(p) : p.precio_sugerido).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td class="p-2 whitespace-nowrap text-right">
+                        <button type="button" data-fila-carrito="${p.id}" class="min-h-[40px] px-3 rounded-lg bg-orange-600 text-white font-extrabold">+ Carrito</button>
+                        <button type="button" data-fila-detalle="${p.id}" class="min-h-[40px] px-3 rounded-lg border border-slate-300 font-extrabold">Detalle</button>
+                    </td>
+                </tr>`;
+
+            const pintar = () => {
+                const enTabla = modo === 'tabla' && escritorio.matches;
+                grid.classList.toggle('lg:hidden', enTabla);
+                tabla.classList.toggle('hidden', !enTabla);
+                document.querySelectorAll('.btn-vista').forEach((b) => {
+                    const activo = b.dataset.vistaInv === modo;
+                    b.setAttribute('aria-pressed', String(activo));
+                    b.classList.toggle('bg-slate-900', activo);
+                    b.classList.toggle('text-white', activo);
+                });
+                if (!enTabla) return;
+                const filas = [...grid.querySelectorAll('.card-refaccion')]
+                    .filter((c) => !c.classList.contains('hidden') && c.style.display !== 'none')
+                    .map((c) => PRODUCTOS_MAP[c.dataset.id]).filter(Boolean);
+                const columnas = ['Folio', 'Foto', 'Refacción', 'Vehículo / Años', ...(ES_OPERADOR ? ['Ubicación'] : []), 'Precio', ''];
+                tabla.innerHTML = `<table class="w-full text-xs text-left">
+                    <thead class="bg-slate-900 text-white"><tr>${columnas.map((c) => `<th class="p-2">${c}</th>`).join('')}</tr></thead>
+                    <tbody>${filas.map(fila).join('') || `<tr><td class="p-6 text-center text-slate-500" colspan="${columnas.length}">Sin resultados</td></tr>`}</tbody></table>`;
+            };
+
+            let pendiente = 0;
+            const programar = () => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(pintar); };
+            new MutationObserver(programar).observe(grid, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'style'] });
+            escritorio.addEventListener('change', programar);
+            document.addEventListener('click', (e) => {
+                const vista = e.target.closest('[data-vista-inv]');
+                const sumar = e.target.closest('[data-fila-carrito]');
+                const ver = e.target.closest('[data-fila-detalle]');
+                if (vista) {
+                    modo = vista.dataset.vistaInv;
+                    try { localStorage.setItem('autostock_vista_inventario', modo); } catch (_) {}
+                    programar();
+                }
+                if (sumar) agregarAlCarrito(sumar.dataset.filaCarrito);
+                if (ver) abrirDetallePieza(ver.dataset.filaDetalle);
+            });
+            programar();
         });
-        const ancla = campo.closest('label') || campo;
-        ancla.after(boton);
-    });
-});
     </script>
 </body>
 </html>
