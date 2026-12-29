@@ -58,6 +58,7 @@
             </div>
         </div>
 
+        {% set numero_planes = whatsapp_mostrador if whatsapp_mostrador != '529980000000' else '529987363470' %}
         {% set planes = [
             ('Mensual', '30 días', '$299', False),
             ('Trimestral', '90 días', '$799', False),
@@ -74,7 +75,7 @@
                 <p class="text-2xl font-black text-emerald-400 tabular-nums">{{ precio }} <span class="text-xs text-slate-400">MXN</span></p>
                 <p class="text-xs text-slate-400">{{ periodo }}</p>
                 {% set mensaje = 'Hola AutoStock Mayab, quiero activar Suite Taller ' ~ nombre ~ ' (' ~ precio ~ ' MXN).' ~ (' Mi usuario es @' ~ usuario.usuario if usuario else '') %}
-                <a href="https://wa.me/529987363470?text={{ mensaje | urlencode }}" target="_blank" rel="noopener noreferrer"
+                <a href="https://wa.me/{{ numero_planes }}?text={{ mensaje | urlencode }}" target="_blank" rel="noopener noreferrer"
                    class="mt-auto min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl flex items-center justify-center">Contratar por WhatsApp</a>
             </div>
             {% endfor %}
@@ -286,12 +287,14 @@
                         <button type="button" onclick="abrirModalFirmaAmpliada()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold px-3 py-1.5 rounded-lg flex items-center gap-1">
                             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Ampliar Pad
                         </button>
+                        <button type="button" onclick="deshacerTrazoRecepcion()" class="bg-slate-100 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Deshacer</button>
                         <button type="button" onclick="limpiarFirmaRecepcion()" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-[11px] font-bold px-3 py-1.5 rounded-lg">
                             Limpiar
                         </button>
                     </div>
                 </div>
-                <div class="relative bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden">
+                <span id="badge-firma" class="hidden items-center gap-1 text-[11px] font-black text-white bg-emerald-600 px-2.5 py-1 rounded-full w-fit"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Firma capturada</span>
+                <div class="pad-firma relative border-2 border-slate-400 rounded-2xl overflow-hidden shadow-inner">
                     <canvas id="canvas-firma-recepcion" width="700" height="190" class="w-full h-[160px] touch-none cursor-crosshair block"></canvas>
                     <div class="pointer-events-none absolute inset-x-8 bottom-5 border-b border-slate-300 flex justify-between text-[9px] font-bold text-slate-400 uppercase">
                         <span>Firme sobre la línea con su dedo</span>
@@ -314,11 +317,16 @@
                 <input type="search" id="filtro-historial-rec" oninput="filtrarHistorialRecepciones()" placeholder="Buscar placas, cliente, folio o vehículo" class="flex-1 bg-white border border-slate-300 p-3 rounded-xl text-xs font-bold">
                 <button type="button" id="btn-recordatorios" aria-pressed="false" class="bg-white border border-slate-300 px-3 rounded-xl text-xs font-extrabold">Servicios en 30 días</button>
             </div>
+            <div id="pills-estado" class="flex gap-1.5 overflow-x-auto" role="group" aria-label="Filtrar por estatus">
+                {% for est in ['Todas', 'Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'En Reparación', 'Terminado', 'Entregado'] %}
+                <button type="button" data-estado="{{ '' if loop.first else est }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="pill-estado shrink-0 min-h-[40px] px-3 rounded-full border border-slate-300 text-xs font-extrabold">{{ est }}</button>
+                {% endfor %}
+            </div>
             {% set colores_estado = {'Recibido': 'border-l-slate-400', 'En Diagnóstico': 'border-l-violet-500', 'Pendiente de Autorizar': 'border-l-amber-500', 'En Reparación': 'border-l-blue-500', 'Terminado': 'border-l-emerald-500', 'Entregado': 'border-l-slate-800'} %}
             {% for r in recepciones_taller %}
             <div class="card-recepcion-item bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 {{ colores_estado.get(r.estado, 'border-l-slate-300') }} space-y-3"
                  data-texto="{{ r.folio }} {{ r.cliente_nombre }} {{ r.cliente_telefono }} {{ r.vehiculo }} {{ r.placas }}"
-                 data-proximo="{{ r.proximo_servicio_fecha or '' }}">
+                 data-proximo="{{ r.proximo_servicio_fecha or '' }}" data-estado="{{ r.estado }}">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <div class="flex items-center gap-2">
@@ -335,7 +343,7 @@
                                 class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="qr-code" class="w-3.5 h-3.5 text-emerald-400"></i> Ticket QR
                         </button>
-                        <button type="button" data-copiar="/orden/{{ r.token_qr }}" class="bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-extrabold px-3 py-2 rounded-xl">Copiar link</button>
+                        <button type="button" data-copiar="/orden/{{ r.token_qr }}" class="bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-extrabold px-3 py-2 rounded-xl"><i data-lucide="link" class="w-3.5 h-3.5 inline"></i> Copiar link</button>
                         <a href="/suite/recepcion/{{ r.id }}/pdf" target="_blank" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF
                         </a>
@@ -356,18 +364,25 @@
                         </select>
                     </div>
                     <div class="sm:col-span-6">
-                        <input type="text" name="notas_avance" value="{{ r.notas_avance }}" placeholder="Nota de avance visible en el QR del cliente..." class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-semibold">
+                        <input type="text" name="notas_avance" maxlength="1400" placeholder="Nueva nota de avance (visible en el QR)" class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs">
                     </div>
                     <div class="sm:col-span-2">
                         <button type="submit" class="w-full h-full bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2 rounded-lg">
                             Actualizar
                         </button>
                     </div>
+                    <div class="sm:col-span-4">
+                        <input type="date" name="proximo_servicio_fecha" value="{{ r.proximo_servicio_fecha or '' }}" aria-label="Fecha de próximo servicio" class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-bold">
+                    </div>
+                    <div class="sm:col-span-8">
+                        <input type="text" name="proximo_servicio_nota" maxlength="200" value="{{ r.proximo_servicio_nota or '' }}" placeholder="Servicio sugerido" class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs">
+                    </div>
+                    {% if r.notas_avance %}<p class="sm:col-span-12 text-[11px] text-slate-600 whitespace-pre-line">{{ r.notas_avance }}</p>{% endif %}
                 </form>
 
                 {% if r.cliente_telefono %}
                 <div class="flex flex-wrap gap-2 pt-1">
-                    {% set link_qr_wa = (request.base_url | string) ~ 'orden/' ~ r.token_qr %}
+                    {% set link_qr_wa = ((request.base_url | string) | replace('http://', 'https://')) ~ 'orden/' ~ r.token_qr %}
                     {% set tel_cli_wa = r.cliente_telefono | tel_mx %}
                     <a href="https://wa.me/{{ tel_cli_wa }}?text={{ ('Hola ' ~ r.cliente_nombre ~ ', aquí puedes ver el estatus en tiempo real de tu ' ~ r.vehiculo ~ ' (Orden ' ~ r.folio ~ '): ' ~ link_qr_wa) | urlencode }}"
                        target="_blank" rel="noopener noreferrer"
@@ -394,6 +409,12 @@
             </div>
             <input type="hidden" id="cotiz-orden-vinculada-id" value="">
             <button type="button" onclick="nuevaCotizacion()" class="min-h-[40px] border border-slate-300 px-3 rounded-xl text-xs font-extrabold">Nueva Cotización</button>
+            <select id="cotiz-select-orden" aria-label="Orden activa" class="min-h-[40px] bg-slate-50 border border-slate-300 px-2 rounded-xl text-xs font-bold max-w-full">
+                <option value="">Sin orden vinculada</option>
+                {% for r in recepciones_taller if r.estado != 'Entregado' %}
+                <option value="{{ r.id }}" data-cliente="{{ r.cliente_nombre }}" data-telefono="{{ r.cliente_telefono or '' }}" data-vehiculo="{{ r.vehiculo }}" data-placas="{{ r.placas or '' }}">{{ r.folio }} — {{ r.vehiculo }} ({{ r.placas or 'Sin placas' }})</option>
+                {% endfor %}
+            </select>
             <span id="badge-orden-vinculada" class="hidden text-[11px] font-black bg-amber-100 text-amber-800 px-3 py-1 rounded-full"></span>
         </div>
 
@@ -408,6 +429,7 @@
             <div class="flex items-center justify-between">
                 <span class="text-[10px] font-extrabold uppercase text-blue-900">Buscar Refacción en Catálogo AutoStock</span>
             </div>
+            <button type="button" id="btn-tarifa-cotiz" data-tarifa="publico" class="min-h-[40px] border border-slate-300 px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="repeat" class="w-4 h-4"></i> <span>Tarifa Público</span></button>
             <input type="text" id="cotiz-buscador-prod" oninput="buscarProductoParaCotiz(this.value)" placeholder="Escribe nombre de refacción, marca o #ID..." class="w-full bg-white border border-blue-200 p-2.5 rounded-xl text-xs font-semibold">
             <div id="cotiz-resultados-prod" class="space-y-1 max-h-40 overflow-y-auto"></div>
         </div>
@@ -506,9 +528,17 @@
                     <h4 class="font-black text-xs text-slate-900 mt-1 truncate">{{ d.marca }} {{ d.modelo }} ({{ d.ano_rango }})</h4>
                     <p class="text-[11px] text-slate-600 truncate">{{ d.titulo }} {% if d.motor %}• {{ d.motor }}{% endif %}</p>
                 </div>
+                <div class="flex items-center gap-1.5 shrink-0">
                 <a href="{{ d.url_recurso }}" target="_blank" rel="noopener noreferrer" class="bg-slate-900 hover:bg-blue-600 text-white font-black text-xs px-3.5 py-2.5 rounded-xl shrink-0">
                     Abrir
                 </a>
+                {% if es_admin %}
+                <form action="/suite/diagramas/{{ d.id }}/eliminar" method="POST" onsubmit="return confirm('¿Eliminar este diagrama?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" aria-label="Eliminar diagrama" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-red-300 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </form>
+                {% endif %}
+                </div>
             </div>
             {% else %}
             <div class="col-span-full text-center py-8 text-xs font-bold text-slate-400">
