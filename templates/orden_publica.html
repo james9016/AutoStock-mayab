@@ -33,6 +33,10 @@
                     <p class="text-[11px] text-slate-400 truncate">{{ taller.zona }} • {{ taller.especialidad }}</p>
                 </div>
             </div>
+            <button type="button" id="btn-compartir" aria-label="Compartir enlace" class="no-print bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold px-3 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0">
+                <i data-lucide="share-2" class="w-4 h-4 text-orange-400"></i>
+                <span id="txt-compartir">Compartir</span>
+            </button>
             <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold px-3 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0 transition">
                 <i data-lucide="printer" class="w-4 h-4 text-orange-400"></i>
                 <span>Imprimir</span>
@@ -116,7 +120,7 @@
             {% if orden.notas_avance %}
             <div class="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
                 <span class="text-[10px] font-extrabold text-blue-700 uppercase block">Actualización del Taller</span>
-                <p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">{{ orden.notas_avance }}</p>
+                <p class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 whitespace-pre-line">{{ orden.notas_avance }}</p>
             </div>
             {% endif %}
 
@@ -130,6 +134,23 @@
                     <p class="font-semibold text-slate-700 mt-0.5">{% for dano in (orden.danos_carroceria or 'Sin daños reportados al ingreso').split(' | ') %}<span class="block">{{ dano }}</span>{% endfor %}</p>
                 </div>
             </div>
+
+            {% if orden.observaciones %}
+            <div class="p-3 rounded-xl border border-slate-200">
+                <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Observaciones de Recepción</span>
+                <p class="font-semibold text-slate-700 mt-0.5 whitespace-pre-line">{{ orden.observaciones }}</p>
+            </div>
+            {% endif %}
+
+            {% if orden.proximo_servicio_fecha or orden.proximo_servicio_nota %}
+            <div class="p-3 rounded-xl border border-amber-300 bg-amber-50 flex gap-2">
+                <i data-lucide="calendar-clock" class="w-5 h-5 text-amber-700 shrink-0"></i>
+                <div>
+                    <span class="text-[10px] font-extrabold text-amber-800 uppercase block">Recordatorio de próximo servicio</span>
+                    <p class="font-semibold text-slate-800">{{ orden.proximo_servicio_fecha }}{% if orden.proximo_servicio_fecha and orden.proximo_servicio_nota %} • {% endif %}{{ orden.proximo_servicio_nota }}</p>
+                </div>
+            </div>
+            {% endif %}
 
             {% if orden.fotos %}
             <div class="pt-2">
@@ -221,6 +242,16 @@
 
     <script>
         if (window.lucide) lucide.createIcons();
+        document.getElementById('btn-compartir')?.addEventListener('click', async () => {
+            const url = window.location.href;
+            try {
+                if (navigator.share) return await navigator.share({ title: document.title, url });
+                await navigator.clipboard.writeText(url);
+                document.getElementById('txt-compartir').textContent = 'Enlace copiado';
+            } catch (e) {
+                if (e.name !== 'AbortError') window.prompt('Copia el enlace:', url);
+            }
+        });
     </script>
 <dialog id="visor-foto" style="padding:0;border:0;background:#000;max-width:96vw;max-height:92vh;overflow:auto">
     <button type="button" id="visor-cerrar" style="position:sticky;top:0;width:100%;min-height:44px;background:#0f172a;color:#fff;font-weight:800">Cerrar ✕</button>
