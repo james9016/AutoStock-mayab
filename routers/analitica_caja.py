@@ -19,6 +19,14 @@ import utils
 router = APIRouter(tags=["Analítica BI y Caja"])
 
 
+def _ingreso_por_metodo(data: dict, metodo: str) -> float:
+    valores = data.get("ventas_por_metodo") or {}
+    if isinstance(valores, dict):
+        valor = valores.get(metodo, 0)
+        return float(valor.get("ingresos", valor.get("total", 0)) if isinstance(valor, dict) else valor)
+    return float(sum(v.get("ingresos", v.get("total", 0)) for v in valores if v.get("metodo") == metodo))
+
+
 def calcular_metricas_bi(db: Session, dias: int) -> dict:
     ahora = utils.ahora_utc()
     desde = ahora - timedelta(days=dias)
@@ -257,6 +265,8 @@ def exportar_analytics_excel(
     ws1.append(["Devoluciones / Mermas", data["devoluciones_count"]])
     ws1.append(["Capital en Bodega (Costo $)", data["capital_costo"]])
     ws1.append(["Capital en Bodega (Público $)", data["capital_publico"]])
+    for metodo in ("Efectivo", "Transferencia"):
+        ws1.append([f"Ingresos en {metodo} ($ MXN)", _ingreso_por_metodo(data, metodo)])
     ws1.append(["Búsquedas Totales", data["total_busquedas"]])
     ws1.append(["Búsquedas Sin Stock", data["busquedas_sin_stock"]])
 
@@ -332,6 +342,7 @@ def exportar_analytics_pdf(
             f"${data['capital_costo']:,.2f}",
         ],
     ]
+    metodos = " • ".join(f"{m}: ${_ingreso_por_metodo(data, m):,.2f}" for m in ("Efectivo", "Transferencia"))
     t_kpi = Table(kpis_tabla, colWidths=[130, 130, 125, 135])
     t_kpi.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
@@ -344,6 +355,7 @@ def exportar_analytics_pdf(
         ("PADDING", (0, 0), (-1, -1), 8),
     ]))
     elementos.extend([t_kpi, Spacer(1, 14)])
+    elementos.append(Paragraph(f"<b>Ingresos por método de pago:</b> {metodos}", styles["Normal"]))
 
     filas_op = [["DEMANDA INSATISFECHA (BÚSQUEDAS SIN STOCK EN CANCÚN)", "CONSULTAS"]]
     for op in data["top_oportunidades"][:8]:
@@ -495,7 +507,14 @@ def generar_pdf_liquidacion_socio(
         ("PADDING", (0, 0), (-1, -1), 6),
     ]))
     elementos.extend([t, Spacer(1, 12)])
-    elementos.append(Paragraph(f"<b>TOTAL NETO A LIQUIDAR AL SOCIO: ${total_neto:,.2f} MXN</b>", styles["Heading3"]))
+    if total_neto <= Decimal("0.00"):
+        aviso = (
+            f"SALDO DEUDOR PENDIENTE POR DEVOLUCIÓN: ${-total_neto:,.2f} MXN. No se emite orden de pago."
+            if total_neto < 0 else "Sin saldo por pagar. No se emite orden de pago."
+        )
+        elementos.append(Paragraph(f"<b>{aviso}</b>", styles["Heading3"]))
+    else:
+        elementos.append(Paragraph(f"<b>TOTAL NETO A LIQUIDAR AL SOCIO: ${total_neto:,.2f} MXN</b>", styles["Heading3"]))
     elementos.extend([
         Spacer(1, 28),
         Paragraph("________________________________________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ________________________________________", styles["Normal"]),
