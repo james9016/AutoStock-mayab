@@ -145,7 +145,10 @@ def actualizar_estado_recepcion(
     if estado in ESTADOS_ORDEN_VALIDOS:
         rec.estado = estado
     if notas_avance.strip():
-        rec.notas_avance = notas_avance.strip()[:1500]
+        sello = utils.formatear_cancun(utils.ahora_utc(), "%d/%m %H:%M")
+        nueva = f"[{sello}] {notas_avance.strip()}"[:1500]
+        previas = (rec.notas_avance or "").strip()
+        rec.notas_avance = f"{previas}\n{nueva}".strip()[-1500:]
     if proximo_servicio_fecha.strip():
         rec.proximo_servicio_fecha = proximo_servicio_fecha.strip()[:20]
     if proximo_servicio_nota.strip():
@@ -171,6 +174,7 @@ def vincular_cotizacion_a_orden(
     rec = (
         db.query(models.RecepcionTaller)
         .filter(models.RecepcionTaller.id == rec_id, models.RecepcionTaller.usuario_id == u.id)
+        .with_for_update()
         .first()
     )
     if not rec:
@@ -179,6 +183,27 @@ def vincular_cotizacion_a_orden(
     items = payload.get("items")
     if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
         raise HTTPException(status_code=400, detail="Agrega al menos un concepto antes de vincular")
+
+    partidas = []
+    for item in items[:40]:
+        try:
+            cantidad = int(float(item.get("cantidad") or 1))
+            precio = float(item.get("precio_unitario") or 0)
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(status_code=422, detail="Revisa las cantidades y precios")
+        if not 0 <= precio <= 10_000_000:
+            raise HTTPException(status_code=422, detail="Precio fuera de rango")
+        partidas.append({
+            "descripcion": str(item.get("descripcion") or "Concepto").strip()[:200],
+            "cantidad": max(1, min(999, cantidad)),
+            "precio_unitario": float(utils.a_decimal(precio)),
+        })
+    payload = {
+        "items": partidas,
+        "descuento": float(max(utils.a_decimal(payload.get("descuento")), Decimal("0.00"))),
+        "iva": bool(payload.get("iva")),
+        "notas": str(payload.get("notas") or "").strip()[:500],
+    }
 
     serializado = json.dumps(payload, ensure_ascii=False)
     if len(serializado) > 25_000:
@@ -349,6 +374,13 @@ def generar_pdf_recepcion(
             Spacer(1, 10),
         ])
 
+    if rec.proximo_servicio_fecha or rec.proximo_servicio_nota:
+        recordatorio = " • ".join(x for x in (rec.proximo_servicio_fecha, rec.proximo_servicio_nota) if x)
+        elementos.extend([
+            Paragraph(f"<b>Próximo servicio:</b> {utils.limpiar_texto_pdf(recordatorio)}", styles["Normal"]),
+            Spacer(1, 10),
+        ])
+
     celda_firma = "________________________________________"
     if rec.firma_cliente and rec.firma_cliente.startswith("https://"):
         try:
@@ -406,7 +438,7 @@ def generar_pdf_cotizacion(
     notas = str(payload.get("notas", "")).strip()[:400]
     folio = str(payload.get("folio", "")).strip()[:30] or f"COT-{uuid.uuid4().hex[:6].upper()}"
     incluir_iva = bool(payload.get("iva", False))
-    descuento_monto = utils.a_decimal(payload.get("descuento", 0))
+    descuento_monto = max(Decimal("0.00"), utils.a_decimal(payload.get("descuento", 0)))
     items = payload.get("items", [])
 
     if not items or not isinstance(items, list):
@@ -445,19 +477,6 @@ def generar_pdf_cotizacion(
     if len(cotizacion_serializada) > 25_000:
         raise HTTPException(status_code=413, detail="Cotización demasiado extensa")
 
-    db.add(
-        models.CotizacionTaller(
-            usuario_id=u.id,
-            folio=folio,
-            cliente_nombre=cliente,
-            cliente_telefono=telefono or None,
-            vehiculo=vehiculo,
-            placas=placas or None,
-            total=total,
-            payload_json=cotizacion_serializada,
-        )
-    )
-    db.commit()
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=32, bottomMargin=32)
@@ -491,7 +510,7 @@ def generar_pdf_cotizacion(
         Spacer(1, 10),
     ]
 
-    tabla = Table(filas_tabla, colWidths=[45, 315, 80, 80])
+    tabla = Table(filas_tabla, colWidths=[45, 315, 80, 80], repeatRows=1)
     tabla.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
@@ -528,6 +547,20 @@ def generar_pdf_cotizacion(
         ])
 
     doc.build(elementos)
+
+    db.add(
+        models.CotizacionTaller(
+            usuario_id=u.id,
+            folio=folio,
+            cliente_nombre=cliente,
+            cliente_telefono=telefono or None,
+            vehiculo=vehiculo,
+            placas=placas or None,
+            total=total,
+            payload_json=cotizacion_serializada,
+        )
+    )
+    db.commit()
     buffer.seek(0)
     folio_safe = utils.sanitizar_filename(folio, "Cotizacion")
     return StreamingResponse(
@@ -535,6 +568,20 @@ def generar_pdf_cotizacion(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="Cotizacion_{folio_safe}.pdf"'},
     )
+
+
+@router.post("/suite/diagramas/{diag_id}/eliminar", dependencies=[Depends(security.exigir_csrf)])
+def eliminar_diagrama_tecnico(
+    diag_id: int,
+    db: Session = Depends(database.get_db),
+    u: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    diagrama = db.get(models.DiagramaTecnico, diag_id)
+    if not diagrama:
+        return utils.redirigir_alerta("/mostrador?tab=suite&sub=diagramas", "error", "Diagrama no encontrado")
+    db.delete(diagrama)
+    db.commit()
+    return utils.redirigir_alerta("/mostrador?tab=suite&sub=diagramas", "msg", "Diagrama eliminado")
 
 
 @router.post("/suite/diagramas/crear", dependencies=[Depends(security.exigir_csrf)])
@@ -642,6 +689,8 @@ def vista_publica_orden_qr(
                 "inventario_unidad": rec.inventario_unidad or "",
                 "danos_carroceria": rec.danos_carroceria or "",
                 "observaciones": rec.observaciones or "",
+                "proximo_servicio_fecha": rec.proximo_servicio_fecha or "",
+                "proximo_servicio_nota": rec.proximo_servicio_nota or "",
                 "notas_avance": rec.notas_avance or "",
                 "fotos": fotos,
                 "cotizacion": cotizacion,
