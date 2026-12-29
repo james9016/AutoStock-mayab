@@ -131,6 +131,11 @@
         #vista-inicio aside { max-height: calc(100vh - 6rem); overflow-y: auto; }
       }
     </style>
+<style>
+      .pad-firma, .pad-firma canvas, #sec-suite-taller div:has(> #canvas-firma-recepcion), #sec-suite-taller .pad-firma { background:#ffffff !important; }
+      #sec-suite-taller .pill-estado { color:#e2e8f0; }
+      .pill-estado[aria-pressed="true"] { background:#1d4ed8 !important; color:#fff !important; border-color:#1d4ed8 !important; }
+    </style>
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-24 lg:pb-10">
     <!-- BARRA DE PROGRESO SUPERIOR ULTRA-MODERNA -->
@@ -259,10 +264,11 @@
                         </div>
                         <form action="/auth/foto-perfil" method="POST" id="form-avatar-perfil" class="pt-1">
                             <input type="hidden" name="foto_perfil" id="input-avatar-hidden">
-                            <label class="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-[10px] font-extrabold text-slate-200 py-1.5 rounded-lg cursor-pointer transition">
-                                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Cambiar Foto de Perfil
-                                <input type="file" id="file-avatar-perfil" accept="image/*" class="hidden">
-                            </label>
+                            <span class="block text-[10px] font-extrabold text-slate-300 uppercase">Cambiar foto de perfil</span>
+<div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Cámara<input type="file" id="cam-avatar-perfil" accept="image/*" capture="user" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="images" class="w-4 h-4"></i> Galería<input type="file" id="file-avatar-perfil" accept="image/*" class="hidden"></label>
+</div>
                         </form>
                         {% if mis_strikes > 0 %}
                             <span class="flex items-center gap-1 text-[10px] font-bold text-red-400">
@@ -393,7 +399,7 @@
                     <span class="hidden lg:block text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1.5">Categorías</span>
                     <div id="barra-categorias-rapidas" class="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 no-scrollbar">
                         <button type="button" onclick="seleccionarCategoriaRapida('', this)" class="cat-pill shrink-0 lg:w-full lg:text-left px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-extrabold bg-blue-600 text-white transition">Todas las categorías</button>
-                        {% for cat in ['Motor y Componentes', 'Suspensión y Dirección', 'Sistema de Frenos', 'Eléctrica y Módulos', 'Carrocería y Colisión', 'Iluminación', 'Enfriamiento y Calefacción', 'Transmisión y Tren Motriz', 'Llantas y Rines'] %}
+                        {% for cat in ['Carrocería y Colisión', 'Iluminación', 'Motor y Componentes', 'Accesorios de Motor', 'Transmisión y Tren Motriz', 'Suspensión y Dirección', 'Sistema de Frenos', 'Enfriamiento y Calefacción', 'Escape y Combustible', 'Eléctrica y Módulos', 'Interiores y Plásticos', 'Cristales y Vidrios', 'Llantas y Rines', 'Seguridad (Airbags)', 'Audio e Infoentretenimiento', 'Accesorios y Varios'] %}
                             <button type="button" onclick="seleccionarCategoriaRapida('{{ cat }}', this)" class="cat-pill shrink-0 lg:w-full lg:text-left px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-bold bg-slate-100 lg:bg-slate-50 text-slate-700 hover:bg-orange-100 hover:text-orange-800 transition">
                                 {{ cat.split(' y ')[0] }}
                             </button>
@@ -638,7 +644,10 @@
                             <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
                                 <label class="block text-[10px] font-extrabold text-slate-600 uppercase">Procedencia / Respaldo Legal (Solo Admin)</label>
                                 <input type="text" name="procedencia_nota" placeholder="Ej: Factura #402 / VIN auto donante..." class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-semibold">
-                                <input type="file" id="alta-procedencia-file" accept="image/*,application/pdf" class="w-full text-[11px]">
+                                <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Foto Factura<input type="file" id="alta-procedencia-cam" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="file-up" class="w-4 h-4"></i> Archivo / PDF<input type="file" id="alta-procedencia-file" accept="image/*,application/pdf" class="hidden"></label>
+</div>
                                 <p id="alta-procedencia-status" class="text-[10px] font-bold text-blue-700"></p>
                                 <input type="hidden" name="procedencia_archivo" id="alta-procedencia-hidden">
                             </div>
@@ -1080,6 +1089,7 @@
                                         </div>
                                         {% if v.estado == 'Completada' %}
                                             <form action="/ventas/devolver/{{ v.id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Procesar devolución de Venta #{{ v.id }} y reingresar pieza #{{ v.producto_id }} a bodega?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg border border-red-300 inline-flex items-center gap-1">
                                                     <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Devolver
                                                 </button> 
@@ -1484,7 +1494,10 @@
                 <textarea name="descripcion" rows="2" placeholder="Describe estado, compatibilidad o detalles..." required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs"></textarea>
                 <div>
                     <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Fotos (Máx. 10)</label>
-                    <input type="file" id="foto-mercado" accept="image/*" multiple class="w-full text-xs bg-slate-50 p-2 border border-dashed border-slate-300 rounded-xl">
+                    <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Cámara<input type="file" id="cam-mercado" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="images" class="w-4 h-4"></i> Galería<input type="file" id="foto-mercado" accept="image/*" multiple class="hidden"></label>
+</div>
                     <p id="contador-fotos-mercado" class="text-[10px] font-bold text-emerald-700 mt-1"></p>
                     <input type="hidden" name="url_imagen" id="url_imagen_mercado">
                 </div>
@@ -1532,7 +1545,10 @@
                     </div>
                     <div>
                         <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Foto de referencia (Opcional)</label>
-                        <input type="file" id="foto-urgente-file" accept="image/*" class="w-full text-xs bg-slate-50 p-2 border border-dashed border-slate-300 rounded-xl">
+                        <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Cámara<input type="file" id="cam-urgente-file" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="images" class="w-4 h-4"></i> Galería<input type="file" id="foto-urgente-file" accept="image/*" class="hidden"></label>
+</div>
                         <p id="status-foto-urgente" class="text-[10px] font-bold text-emerald-700 mt-1"></p>
                         <input type="hidden" name="url_imagen" id="url_imagen_urgente">
                     </div>
@@ -1742,11 +1758,11 @@
                     <h4 class="font-black text-sm text-slate-900">Firma de Conformidad del Cliente</h4>
                     <button type="button" onclick="cerrarModalFirmaAmpliada()" class="bg-slate-100 text-slate-600 w-9 h-9 rounded-full font-black">&times;</button>
                 </div>
-                <div class="relative bg-slate-50 border-2 border-dashed border-blue-300 rounded-2xl overflow-hidden">
+                <div class="pad-firma relative border-2 border-slate-400 rounded-2xl overflow-hidden shadow-inner">
                     <canvas id="canvas-firma-modal" width="760" height="280" class="w-full h-[240px] touch-none cursor-crosshair block"></canvas>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="deshacerTrazoFirma()" class="bg-slate-100 text-slate-800 font-black text-xs py-3 rounded-xl">Deshacer</button>
+                    <button type="button" onclick="deshacerTrazoFirma()" class="bg-slate-100 text-slate-800 font-black text-xs py-3 rounded-xl flex items-center justify-center gap-1"><i data-lucide="undo-2" class="w-4 h-4"></i> Deshacer</button>
                     <button type="button" onclick="limpiarCanvasFirmaModal()" class="bg-slate-200 text-slate-800 font-black text-xs py-3 rounded-xl">Borrar</button>
                     <button type="button" onclick="confirmarFirmaAmpliada()" class="bg-blue-600 text-white font-black text-xs py-3 rounded-xl">Confirmar Firma</button>
                 </div>
@@ -1932,6 +1948,9 @@
                 </div>
             </div>
 
+            <div class="px-4 pt-3">
+                <input type="search" id="buscar-mi-inventario" placeholder="Buscar por #ID, refacción, vehículo o ubicación" class="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 text-xs font-bold">
+            </div>
             <div class="p-4 overflow-y-auto space-y-2 flex-1" id="lista-items-inventario">
                 {% for item in productos %}
                     {% if es_admin or item.dueno_id == usuario.id %}
@@ -2000,7 +2019,10 @@
                 </div>
                                 <div>
                     <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Logo del Taller (Para Cotizaciones)</label>
-                    <input type="file" id="file-logo-taller" accept="image/*" class="w-full text-xs bg-slate-50 p-2 border border-dashed border-slate-300 rounded-xl">
+                    <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Cámara<input type="file" id="cam-logo-taller" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="images" class="w-4 h-4"></i> Galería<input type="file" id="file-logo-taller" accept="image/*" class="hidden"></label>
+</div>
                     <p id="status-logo-taller" class="text-[10px] font-bold text-emerald-700 mt-1"></p>
                     <input type="hidden" name="logo_taller" id="input-logo-taller-hidden">
                                 </div>
@@ -2150,6 +2172,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Ubicación</label>
+                        <input type="text" name="sku" id="edit-sku" maxlength="40" placeholder="SKU (opcional)" aria-label="SKU" class="w-full mb-1 bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold uppercase">
                         <input type="text" id="edit-ubicacion" name="ubicacion_fisica" required class="w-full bg-slate-50 border border-slate-300 p-2 rounded-xl text-xs font-bold">
                     </div>
                     <div>
@@ -2188,7 +2211,10 @@
                     <input type="hidden" id="edit-fotos-eliminar" name="fotos_eliminar">
 
                     <label class="block text-[10px] font-extrabold text-slate-600 uppercase pt-1">Agregar Nuevas Fotos</label>
-                    <input type="file" id="edit-nuevas-fotos-file" accept="image/*" multiple class="w-full text-[11px] bg-white p-1.5 border border-dashed border-slate-300 rounded-lg">
+                    <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Cámara<input type="file" id="edit-cam-nuevas-fotos" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="images" class="w-4 h-4"></i> Galería<input type="file" id="edit-nuevas-fotos-file" accept="image/*" multiple class="hidden"></label>
+</div>
                     <p id="edit-contador-nuevas" class="text-[10px] font-bold text-emerald-700"></p>
                     <input type="hidden" id="edit-nuevas-fotos-hidden" name="nuevas_fotos">
                 </div>
@@ -2202,7 +2228,10 @@
                                 </a>
                     </div>
                     <input type="text" id="edit-procedencia-nota" name="procedencia_nota" placeholder="Nota de procedencia, factura o VIN..." class="w-full bg-white border border-blue-200 p-2 rounded-lg text-xs">
-                    <input type="file" id="edit-procedencia-file" accept="image/*,application/pdf" class="w-full text-[11px]">
+                    <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Foto Factura<input type="file" id="edit-procedencia-cam" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="file-up" class="w-4 h-4"></i> Archivo / PDF<input type="file" id="edit-procedencia-file" accept="image/*,application/pdf" class="hidden"></label>
+</div>
                     <p id="edit-procedencia-status" class="text-[10px] font-bold text-blue-700"></p>
                     <input type="hidden" id="edit-procedencia-hidden" name="procedencia_archivo">
                 </div>
@@ -2316,7 +2345,10 @@
                 </div>
                 <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
                     <label class="block text-[10px] font-extrabold text-slate-600 uppercase">Agregar o Reemplazar Fotos (Opcional)</label>
-                    <input type="file" id="edit-merc-fotos-file" accept="image/*" multiple class="w-full text-xs bg-white p-1.5 border border-dashed border-slate-300 rounded-lg">
+                    <div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-900 text-white"><i data-lucide="camera" class="w-4 h-4"></i> Cámara<input type="file" id="edit-merc-cam" accept="image/*" capture="environment" class="hidden"></label>
+<label class="flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl text-xs font-extrabold cursor-pointer bg-slate-100 text-slate-800 border border-slate-300"><i data-lucide="images" class="w-4 h-4"></i> Galería<input type="file" id="edit-merc-fotos-file" accept="image/*" multiple class="hidden"></label>
+</div>
                     <p id="edit-merc-contador-fotos" class="text-[10px] font-bold text-emerald-700"></p>
                     <input type="hidden" name="nuevas_fotos" id="edit-merc-nuevas-fotos">
                     <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 pt-1">
@@ -2359,7 +2391,7 @@
             <span id="lightbox-contador" class="text-xs font-extrabold bg-slate-800 px-3 py-1 rounded-full">1 / 1</span>
             <div class="flex items-center gap-2">
                 <button type="button" onclick="toggleZoomLightbox()" id="btn-zoom-lb" class="bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
-                    <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> <span id="txt-zoom-lb">Zoom</span>
+                    <span id="ico-zoom-in"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></span><span id="ico-zoom-out" class="hidden"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></span> <span id="txt-zoom-lb">Zoom</span>
                 </button>
                 <button type="button" onclick="cerrarModalActivo()" class="text-white text-3xl font-black leading-none px-2">&times;</button>
             </div>
@@ -2783,6 +2815,7 @@
         function cambiarVista(vista, desdePopstate = false) {
             while (pilaModales.length) cerrarModalActivo(true);
             vistaActual = vista;
+            if (vista === 'mercado' && USUARIO_ID) cargarBandejaMercado();
             document.body.classList.toggle('modo-suite', vista === 'suite');
             document.querySelectorAll('.vista-seccion').forEach(el => el.classList.add('hidden'));
             const destino = document.getElementById('vista-' + vista);
@@ -2879,6 +2912,8 @@
             zoomActivo = !zoomActivo;
             img.style.transform = zoomActivo ? 'scale(1.85)' : 'scale(1)';
             if (btn) btn.textContent = zoomActivo ? 'Alejar' : 'Zoom';
+            document.getElementById('ico-zoom-in')?.classList.toggle('hidden', zoomActivo);
+            document.getElementById('ico-zoom-out')?.classList.toggle('hidden', !zoomActivo);
         }
 
         function resetZoomLightbox() {
@@ -2887,6 +2922,8 @@
             const btn = document.getElementById('txt-zoom-lb');
             if (img) img.style.transform = 'scale(1)';
             if (btn) btn.textContent = 'Zoom';
+            document.getElementById('ico-zoom-in')?.classList.remove('hidden');
+            document.getElementById('ico-zoom-out')?.classList.add('hidden');
         }
 
         // --- VISTA CLIENTE BLINDADA CON PIN EN SERVIDOR ---
@@ -2914,6 +2951,11 @@
                 localStorage.setItem('autostock_modo_cliente', '1');
                 aplicarModoClienteVisual();
                 mostrarToast('Vista Cliente activada (Márgenes ocultos)');
+            } else if (!TIENE_PIN_CONFIGURADO) {
+                modoClienteActivo = false;
+                localStorage.removeItem('autostock_modo_cliente');
+                aplicarModoClienteVisual();
+                mostrarToast('Modo Taller activo. Configura tu PIN en Mi Taller.');
             } else {
                 const inp = document.getElementById('input-pin-verificacion');
                 if (inp) inp.value = '';
@@ -3114,6 +3156,7 @@
             if (ES_OPERADOR) {
                 htmlAcc += `
                     <form action="/productos/vender/${p.id}" method="POST" class="bg-slate-900 text-white p-3 rounded-2xl space-y-2 mt-2 form-con-carga" onsubmit="return confirm('¿Confirmar venta de refacción #${p.id}?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <span class="text-[10px] font-extrabold uppercase text-orange-400 block">Registro de Venta en Mostrador</span>
                         <div class="grid grid-cols-2 gap-2">
                             <select name="metodo_pago" class="bg-slate-800 border border-slate-700 p-2 rounded-xl text-xs font-bold text-white">
@@ -3131,6 +3174,7 @@
                     </form>
                     <div class="grid grid-cols-${ES_ADMIN ? '2' : '1'} gap-2">
                         <form action="/productos/apartar/${p.id}" method="POST" class="form-con-carga">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold py-2.5 rounded-xl text-xs uppercase border border-amber-300">
                                 ${p.apartado ? '🔓 Liberar Apartado' : '⏳ Apartar 2 Horas'}
                             </button>
@@ -3172,6 +3216,7 @@
             document.getElementById('edit-fotos-eliminar').value = '';
             document.getElementById('edit-nuevas-fotos-hidden').value = '';
             document.getElementById('edit-contador-nuevas').textContent = '';
+            document.querySelector('#edit-contador-nuevas + .vista-fotos')?.remove();
             document.getElementById('edit-procedencia-hidden').value = '';
             document.getElementById('edit-procedencia-status').textContent = '';
 
@@ -3187,6 +3232,7 @@
             document.getElementById('edit-compatibilidad').value = p.compatibilidad || '';
             document.getElementById('edit-condicion').value = p.condicion || 'Original Usada';
             document.getElementById('edit-ubicacion').value = p.ubicacion_fisica;
+            document.getElementById('edit-sku').value = p.sku || '';
             document.getElementById('edit-dueno').value = String(p.dueno_id);
             document.getElementById('edit-cantidad').value = p.cantidad_disponible;
             document.getElementById('edit-real').value = p.precio_real || 0;
@@ -3208,7 +3254,7 @@
                 const wrap = document.createElement('div');
                 wrap.className = 'relative w-16 h-16 rounded-xl overflow-hidden border border-slate-300';
                 wrap.innerHTML = `
-                    <img src="${imgObj.url}" class="w-full h-full object-cover">
+                    <img src="${escaparHTML(imgObj.url)}" class="w-full h-full object-cover">
                     <button type="button" class="absolute top-0.5 right-0.5 bg-red-600 text-white w-5 h-5 rounded-full text-xs font-black flex items-center justify-center shadow">&times;</button>
                 `;
                 wrap.querySelector('button').onclick = () => {
@@ -3806,6 +3852,7 @@
             } else {
                 boxZona?.classList.add('hidden');
                 rowEnvio?.classList.add('hidden');
+                costoEnvio = 0;
             }
 
             const total = subPiezas + costoEnvio;
@@ -3817,7 +3864,7 @@
         function compartirPiezaWhatsApp(id) {
             const p = PRODUCTOS_MAP[String(id)];
             if (!p) return;
-            const msg = `Hola AutoStock Mayab Cancún, me interesa la pieza #${p.id}: ${p.nombre_refaccion} (${p.marca} ${p.modelo} ${p.ano_grupo}) en $${Number(p.precio_sugerido).toLocaleString('es-MX')}. ¿Sigue disponible?`;
+            const msg = `Hola AutoStock Mayab Cancún, me interesa la pieza #${p.id}: ${p.nombre_refaccion} (${p.marca} ${p.modelo} ${p.ano_grupo}) en $${Number(modoClienteActivo ? precioCliente(p) : p.precio_sugerido).toLocaleString('es-MX')}. ¿Sigue disponible?`;
             window.open(`https://wa.me/${WHATSAPP_MOSTRADOR}?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
@@ -3826,6 +3873,12 @@
             const cliente = (document.getElementById('carrito-cliente-nombre')?.value || '').trim();
             const mod = document.querySelector('input[name="modalidad_entrega"]:checked')?.value || 'patio';
             const pago = document.querySelector('input[name="forma_pago"]:checked')?.value || 'Efectivo';
+
+            const direccion = document.getElementById('direccion-envio-texto');
+            if (mod === 'domicilio' && !direccion?.value.trim()) {
+                direccion?.focus();
+                return mostrarToast('Escribe la dirección de entrega', 'err');
+            }
 
             let lineas = [`*PEDIDO AUTOSTOCK MAYAB CANCÚN*`];
             if (cliente) lineas.push(`Cliente: ${cliente}`);
@@ -4031,7 +4084,7 @@
                 if (a.historial_pujas && a.historial_pujas.length) {
                     histPujas.innerHTML = a.historial_pujas.map((pj, idx) => `
                         <div class="flex justify-between items-center py-1 border-b border-purple-200/60 last:border-0 ${idx === 0 ? 'font-black text-purple-950' : 'text-purple-800'}">
-                            <span>${idx === 0 ? '👑 ' : ''}${escaparHTML(pj.nombre)}</span>
+                            <span class="flex items-center gap-1">${escaparHTML(pj.nombre)} <span class="inline-flex items-center gap-0.5 text-[10px] ${pj.strikes ? 'text-red-600' : 'text-emerald-700'}"><i data-lucide="${pj.strikes ? 'alert-triangle' : 'shield-check'}" class="w-3 h-3"></i>${pj.strikes || 0} strikes</span></span>
                             <span class="font-extrabold">$${Number(pj.monto).toLocaleString('es-MX')}</span>
                         </div>
                     `).join('');
@@ -4046,7 +4099,7 @@
             const acc = document.getElementById('detalle-acciones-usuario');
             let html = '';
             if (!USUARIO_ID) {
-                html += `<button type="button" id="btn-chat-mercado-det" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
+                html += `<button type="button" id="btn-chat-mercado-det" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow"><i data-lucide="message-square" class="w-4 h-4 inline"></i> Enviar Mensaje Privado</button>`;
             } else if (USUARIO_ID !== a.usuario_id && !a.vendido) {
                 html += `<button type="button" onclick="abrirChatMercado(${a.id}, ${a.usuario_id}, ${argJS(a.autor_nombre)}, ${argJS(a.titulo)})" class="w-full bg-slate-900 hover:bg-slate-800 text-orange-400 font-black py-3 rounded-xl text-xs uppercase shadow">💬 Enviar Mensaje Privado</button>`;
                 if (a.mostrar_whatsapp) {
@@ -4057,13 +4110,14 @@
             if (USUARIO_ID && (USUARIO_ID === a.usuario_id || ES_ADMIN)) {
                 if (a.es_subasta && a.ganador_id && !a.vendido) {
                     html += `<button type="button" onclick="abrirWhatsAppMercado(${a.id}, 'ganador', ${argJS('Hola ' + a.ganador_nombre + ', ganaste la subasta de "' + a.titulo + '" en AutoStock Mayab Cancún.')})" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-xs uppercase text-center shadow">WhatsApp del Ganador</button>`;
-                    html += `
+                    if (a.subasta_expirada || (a.subasta_fin && new Date(a.subasta_fin) <= new Date())) html += `
                         <form action="/mercado/subasta-incumplida/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Reportar que el ganador no concretó? Se le aplicará 1 strike y la subasta pasará al 2do postor o se reactivará 24h.');">
                             <button type="submit" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">⚠️ No Concretó (Pasar al 2.º Lugar / Reactivar)</button>
                         </form>
                     `;
                 }
-                html += `<button type="button" onclick="abrirModalEditarMercado(${a.id})" class="w-full bg-orange-100 hover:bg-orange-200 text-orange-950 border border-orange-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">✏️ Editar Publicación</button>`;
+                const bloqueada = a.es_subasta && (a.historial_pujas || []).length > 0 && !ES_ADMIN;
+                if (!bloqueada) html += `<button type="button" onclick="abrirModalEditarMercado(${a.id})" class="w-full bg-orange-100 hover:bg-orange-200 text-orange-950 border border-orange-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">✏️ Editar Publicación</button>`;
                 if (!a.vendido) {
                     html += `
                         <form action="/mercado/vendido/${a.id}" method="POST" class="form-con-carga">
@@ -4071,7 +4125,7 @@
                         </form>
                     `;
                 }
-                html += `
+                if (!bloqueada) html += `
                     <form action="/mercado/eliminar/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Eliminar esta publicación permanentemente?');">
                         <button type="submit" class="w-full bg-red-50 text-red-700 border border-red-200 font-extrabold py-2 rounded-xl text-xs uppercase">🗑️ Eliminar Publicación</button>
                     </form>
@@ -4080,7 +4134,9 @@
 
             acc.innerHTML = html;
             document.getElementById('btn-chat-mercado-det')?.addEventListener('click', () => {
-                abrirChatMercado(a.id, a.usuario_id, a.autor_nombre, a.titulo);
+                cerrarModalActivo();
+                abrirModalPorId('modal-login');
+                mostrarToast('Inicia sesión para enviar mensajes');
             });
             abrirModalPorId('modal-detalle-mercado');
             configurarCarruselInteractivo('detalle-carrusel-fotos', 'detalle-puntos-indicadores', 'btn-prev-mercado', 'btn-next-mercado', (a.imagenes || []).length);
@@ -4099,6 +4155,7 @@
             document.getElementById('edit-merc-zona').value = a.zona_cancun || '';
             document.getElementById('edit-merc-descripcion').value = a.descripcion || '';
             document.getElementById('edit-merc-nuevas-fotos').value = '';
+            document.querySelector('#edit-merc-contador-fotos + .vista-fotos')?.remove();
             document.getElementById('edit-merc-contador-fotos').textContent = '';
             abrirModalPorId('modal-editar-mercado');
         }
@@ -4146,12 +4203,24 @@
             await refrescarHiloChat();
         }
 
-        async function refrescarHiloChat() {
+        let firmaHiloChat = '';
+
+        async function refrescarHiloChat(silencioso = false) {
             if (!chatActual.anuncioId) return;
             const box = document.getElementById('chat-merc-historial');
-            box.innerHTML = '<p class="text-center text-xs text-slate-400 py-4">Cargando...</p>';
-            const r = await fetch(`/mercado/mensajes/hilo/${chatActual.anuncioId}/${chatActual.otroId}`);
-            const d = await r.json();
+            const hilo = `${chatActual.anuncioId}/${chatActual.otroId}`;
+            if (!silencioso) {
+                firmaHiloChat = '';
+                box.innerHTML = '<p class="text-center text-xs text-slate-400 py-4">Cargando...</p>';
+            }
+            let d;
+            try {
+                const r = await fetch(`/mercado/mensajes/hilo/${hilo}`);
+                d = await r.json();
+            } catch (_) { return; }
+            const firma = hilo + JSON.stringify(d.mensajes || []);
+            if (hilo !== `${chatActual.anuncioId}/${chatActual.otroId}` || firma === firmaHiloChat) return;
+            firmaHiloChat = firma;
             if (d.ok) {
                 box.innerHTML = d.mensajes.length ? d.mensajes.map(m => `
                     <div class="flex flex-col ${m.es_mio ? 'items-end' : 'items-start'}">
@@ -4176,13 +4245,20 @@
             const inp = document.getElementById('chat-merc-input');
             const texto = (inp?.value || '').trim();
             if (!texto) return;
-            inp.value = '';
-            await fetch('/mercado/mensajes/enviar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ anuncio_id: chatActual.anuncioId, destinatario_id: chatActual.otroId, texto })
-            });
-            await refrescarHiloChat();
+            try {
+                const r = await fetch('/mercado/mensajes/enviar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ anuncio_id: chatActual.anuncioId, destinatario_id: chatActual.otroId, texto })
+                });
+                if (!r.ok) {
+                    return mostrarToast(r.status === 429 ? 'Demasiados mensajes. Espera un momento.' : 'No se pudo enviar el mensaje', 'err');
+                }
+            } catch (_) {
+                return mostrarToast('Sin conexión. El mensaje no se envió.', 'err');
+            }
+            if (inp.value.trim() === texto) inp.value = '';
+            await refrescarHiloChat(true);
         }
         
            // --- COMUNIDAD, FORO Y SUBTABS ADMIN ---
@@ -4448,7 +4524,12 @@
             document.getElementById('input-compat-final').value = extras.length ? JSON.stringify(extras) : '';
         }
 
-        function sincronizarRangoAnosAlta() {}
+        function sincronizarRangoAnosAlta(e) {
+            if (e?.target.id === 'form-ano-fin') return;
+            const inicio = document.getElementById('form-ano-inicio');
+            const fin = document.getElementById('form-ano-fin');
+            if (inicio && fin) fin.value = inicio.value;
+        }
 
              // --- COMPRESOR SECUENCIAL DE IMÁGENES Y ARCHIVOS DE PROCEDENCIA ---
         function comprimirImagenDataURL(file, maxAncho = 800, calidad = 0.72) {
@@ -4482,17 +4563,37 @@
             if (!inp || !hid) return;
 
             inp.addEventListener('change', async () => {
-                const archivos = Array.from(inp.files || []).slice(0, maxFotos);
-                if (!archivos.length) return;
-                const resultados = [];
-                for (let i = 0; i < archivos.length; i++) {
-                    if (lbl) lbl.textContent = `⏳ Optimizando foto ${i + 1} de ${archivos.length}...`;
-                    const b64 = await comprimirImagenDataURL(archivos[i]);
-                    if (b64) resultados.push(b64);
+                const archivos = Array.from(inp.files || []);
+                inp.value = '';
+                for (const [i, archivo] of archivos.entries()) {
+                    if (lbl) lbl.textContent = `Optimizando foto ${i + 1} de ${archivos.length}...`;
+                    const b64 = await comprimirImagenDataURL(archivo);
+                    const actuales = hid.value ? JSON.parse(hid.value) : [];
+                    if (b64 && actuales.length < maxFotos) hid.value = JSON.stringify([...actuales, b64]);
                 }
-                hid.value = JSON.stringify(resultados);
-                if (lbl) lbl.textContent = `✅ ${resultados.length} foto(s) lista(s) para subir`;
+                pintarFotos(hid, lbl, maxFotos);
             });
+        }
+
+        function pintarFotos(hid, lbl, maxFotos) {
+            if (!lbl) return;
+            const fotos = hid.value ? JSON.parse(hid.value) : [];
+            lbl.textContent = fotos.length ? `${fotos.length} / ${maxFotos} fotos listas` : '';
+            let vista = lbl.nextElementSibling;
+            if (!vista?.classList.contains('vista-fotos')) {
+                vista = document.createElement('div');
+                vista.className = 'vista-fotos flex flex-wrap gap-1.5 mt-1';
+                lbl.after(vista);
+            }
+            vista.innerHTML = fotos.map((f, i) => `<button type="button" data-quitar="${i}" aria-label="Quitar foto" class="relative"><img src="${f}" alt="" class="w-14 h-14 rounded-lg object-cover border"><span class="absolute top-0 right-0 bg-red-600 text-white rounded-full w-5 h-5 text-xs font-black">&times;</span></button>`).join('');
+            vista.onclick = (e) => {
+                const boton = e.target.closest('[data-quitar]');
+                if (!boton) return;
+                const resto = JSON.parse(hid.value);
+                resto.splice(Number(boton.dataset.quitar), 1);
+                hid.value = resto.length ? JSON.stringify(resto) : '';
+                pintarFotos(hid, lbl, maxFotos);
+            };
         }
 
         function conectarInputArchivoProcedencia(inputFileId, inputHiddenId, labelStatusId) {
@@ -4569,47 +4670,62 @@
         }
         let firmaModificada = false;
 
+        const trazosRecepcion = [];
+
+        function marcarFirma(capturada) {
+            firmaModificada = capturada;
+            const badge = document.getElementById('badge-firma');
+            badge?.classList.toggle('hidden', !capturada);
+            badge?.classList.toggle('inline-flex', capturada);
+            if (!capturada) {
+                const oculto = document.getElementById('rec-firma-hidden');
+                if (oculto) oculto.value = '';
+            }
+        }
+
         function iniciarFirmaRecepcion() {
             const canvas = document.getElementById('canvas-firma-recepcion');
-            if (canvas) {
-                const ctx = canvas.getContext('2d');
-                ctx.strokeStyle = '#0f172a';
-                ctx.lineWidth = 2.2;
-                ctx.lineCap = 'round';
-                let dibujando = false;
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let dibujando = false;
+            const posicion = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+            };
+            canvas.addEventListener('pointerdown', (e) => {
+                if (ajustarCanvas(canvas, 3.2)) trazosRecepcion.length = 0;
+                trazosRecepcion.push({ imagen: ctx.getImageData(0, 0, canvas.width, canvas.height), firmada: firmaModificada });
+                if (trazosRecepcion.length > 20) trazosRecepcion.shift();
+                dibujando = true;
+                marcarFirma(true);
+                const p = posicion(e);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.x + 0.1, p.y);
+                ctx.stroke();
+            });
+            canvas.addEventListener('pointermove', (e) => {
+                if (!dibujando) return;
+                const p = posicion(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            });
+            window.addEventListener('pointerup', () => { dibujando = false; });
+        }
 
-                const obtenerPos = (e) => {
-                    const rect = canvas.getBoundingClientRect();
-                    return {
-                        x: (e.clientX - rect.left) * (canvas.width / rect.width),
-                        y: (e.clientY - rect.top) * (canvas.height / rect.height)
-                    };
-                };
-
-                canvas.addEventListener('pointerdown', (e) => {
-                    ajustarCanvas(canvas, 2.2);
-                    dibujando = true;
-                    firmaModificada = true;
-                    const p = obtenerPos(e);
-                    ctx.beginPath();
-                    ctx.moveTo(p.x, p.y);
-                });
-                canvas.addEventListener('pointermove', (e) => {
-                    if (!dibujando) return;
-                    const p = obtenerPos(e);
-                    ctx.lineTo(p.x, p.y);
-                    ctx.stroke();
-                });
-                window.addEventListener('pointerup', () => { dibujando = false; });
-            }
+        function deshacerTrazoRecepcion() {
+            const previo = trazosRecepcion.pop();
+            if (!previo) return;
+            document.getElementById('canvas-firma-recepcion').getContext('2d').putImageData(previo.imagen, 0, 0);
+            marcarFirma(previo.firmada);
         }
 
         function limpiarFirmaRecepcion() {
             const canvas = document.getElementById('canvas-firma-recepcion');
-            if (canvas) {
-                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-                firmaModificada = false;
-            }
+            if (!canvas) return;
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            trazosRecepcion.length = 0;
+            marcarFirma(false);
         }
 
 
@@ -4689,22 +4805,31 @@
             // Compresores de fotos y documentos
             conectarInputFotos('foto-camara', 'url_imagen_string', 'contador-fotos-pieza', 6);
             conectarInputFotos('foto-mercado', 'url_imagen_mercado', 'contador-fotos-mercado', 10);
+            conectarInputFotos('cam-mercado', 'url_imagen_mercado', 'contador-fotos-mercado', 10);
             conectarInputFotos('edit-merc-fotos-file', 'edit-merc-nuevas-fotos', 'edit-merc-contador-fotos', 10);
+            conectarInputFotos('edit-merc-cam', 'edit-merc-nuevas-fotos', 'edit-merc-contador-fotos', 10);
             conectarInputArchivoProcedencia('foto-urgente-file', 'url_imagen_urgente', 'status-foto-urgente');
+            conectarInputArchivoProcedencia('cam-urgente-file', 'url_imagen_urgente', 'status-foto-urgente');
             conectarInputFotos('edit-nuevas-fotos-file', 'edit-nuevas-fotos-hidden', 'edit-contador-nuevas', 6);
+            conectarInputFotos('edit-cam-nuevas-fotos', 'edit-nuevas-fotos-hidden', 'edit-contador-nuevas', 6);
             conectarInputArchivoProcedencia('alta-procedencia-file', 'alta-procedencia-hidden', 'alta-procedencia-status');
+            conectarInputArchivoProcedencia('alta-procedencia-cam', 'alta-procedencia-hidden', 'alta-procedencia-status');
             conectarInputArchivoProcedencia('edit-procedencia-file', 'edit-procedencia-hidden', 'edit-procedencia-status');
+            conectarInputArchivoProcedencia('edit-procedencia-cam', 'edit-procedencia-hidden', 'edit-procedencia-status');
             conectarInputArchivoProcedencia('file-logo-taller', 'input-logo-taller-hidden', 'status-logo-taller');
-            const inpAvatar = document.getElementById('file-avatar-perfil');
-            inpAvatar?.addEventListener('change', async () => {
-                const f = inpAvatar.files?.[0];
-                if (!f) return;
-                mostrarToast('⏳ Subiendo foto de perfil...');
-                const b64 = await comprimirImagenDataURL(f, 500, 0.82);
-                if (b64) {
-                    document.getElementById('input-avatar-hidden').value = b64;
-                    document.getElementById('form-avatar-perfil').submit();
-                }
+            conectarInputArchivoProcedencia('cam-logo-taller', 'input-logo-taller-hidden', 'status-logo-taller');
+            ['file-avatar-perfil', 'cam-avatar-perfil'].forEach((id) => {
+                const campo = document.getElementById(id);
+                campo?.addEventListener('change', async () => {
+                    const f = campo.files?.[0];
+                    if (!f) return;
+                    mostrarToast('Subiendo foto de perfil...');
+                    const b64 = await comprimirImagenDataURL(f, 500, 0.82);
+                    if (b64) {
+                        document.getElementById('input-avatar-hidden').value = b64;
+                        document.getElementById('form-avatar-perfil').submit();
+                    }
+                });
             });
 
             // Restaurar pestaña si viene en URL (?tab=mercado&sub=busco)
@@ -4727,6 +4852,10 @@
                         if (USUARIO_ID) cargarBandejaMercado();
             actualizarCountdownsSubastas();
             setInterval(actualizarCountdownsSubastas, 1000);
+            setInterval(() => {
+                const modalChat = document.getElementById('modal-chat-mercado');
+                if (modalChat && !modalChat.classList.contains('hidden') && !document.hidden) refrescarHiloChat(true);
+            }, 6000);
             window.addEventListener('pageshow', (e) => {
                 if (e.persisted) window.location.reload();
             });
@@ -4778,6 +4907,7 @@
             if (qrCreado) document.querySelector(`[data-token="${CSS.escape(qrCreado)}"]`)?.click();
 
             let ITEMS_COTIZ = [];
+            window.ITEMS_COTIZ = ITEMS_COTIZ; // lo usan los controles de cada partida
             window.agregarConceptoExtraCotiz = () => {
                 const desc = (document.getElementById('cotiz-extra-desc')?.value || '').trim();
                 const cant = Math.max(1, parseInt(document.getElementById('cotiz-extra-cant')?.value || '1', 10));
@@ -4794,7 +4924,7 @@
                 if (!cont) return;
                 cont.innerHTML = ITEMS_COTIZ.map((it, i) => `
                     <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
-                        <span class="col-span-6 font-bold truncate">${escaparHTML(it.descripcion)}</span>
+                        <input type="text" maxlength="200" aria-label="Descripción" value="${escaparHTML(it.descripcion)}" onchange="ITEMS_COTIZ[${i}].descripcion=this.value.trim()||'Concepto';renderizarCotizador()" class="col-span-6 min-w-0 bg-white border p-1.5 rounded-lg font-bold">
                         <input type="number" min="1" value="${it.cantidad}" onchange="ITEMS_COTIZ[${i}].cantidad=Math.max(1,+this.value);renderizarCotizador()" class="col-span-2 bg-white border p-1.5 rounded-lg text-center font-black">
                         <input type="number" step="0.01" value="${it.precio_unitario}" onchange="ITEMS_COTIZ[${i}].precio_unitario=Math.max(0,+this.value);renderizarCotizador()" class="col-span-3 bg-white border p-1.5 rounded-lg text-right font-bold">
                         <button type="button" onclick="ITEMS_COTIZ.splice(${i},1);renderizarCotizador()" class="col-span-1 text-red-600 font-black">&times;</button>
@@ -4812,16 +4942,21 @@
             };
             window.pasarCarritoACotizador = () => {
                 let agregadas = 0;
+                if (!carrito.length) return mostrarToast('El carrito está vacío', 'err');
+                if (!confirm('¿Pasar el carrito al cotizador y vaciarlo?')) return;
+                const nombre = document.getElementById('carrito-cliente-nombre')?.value.trim();
                 carrito.forEach(({ id, qty }) => {
                     const p = PRODUCTOS_MAP[id];
                     if (!p) return;
                     const descripcion = `#${p.id} ${p.nombre_refaccion} (${p.marca} ${p.modelo})`;
                     const previa = ITEMS_COTIZ.find((it) => it.descripcion === descripcion);
-                    if (previa) previa.cantidad = qty;
+                    if (previa) previa.cantidad += qty;
                     else ITEMS_COTIZ.push({ descripcion, cantidad: qty, precio_unitario: precioCliente(p) });
                     agregadas += 1;
                 });
-                if (!agregadas) return mostrarToast('El carrito está vacío', 'err');
+                if (!agregadas) return mostrarToast('Las piezas del carrito ya no están disponibles', 'err');
+                if (nombre) document.getElementById('cotiz-cliente').value = nombre;
+                vaciarCarrito();
                 cambiarVista('suite');
                 activarSubtabSuite('cotizador');
                 renderizarCotizador();
@@ -4836,11 +4971,15 @@
                 document.getElementById('cotiz-iva').checked = false;
                 document.getElementById('badge-orden-vinculada')?.classList.add('hidden');
                 document.getElementById('cotiz-resultados-prod').innerHTML = '';
+                const selector = document.getElementById('cotiz-select-orden');
+                if (selector) selector.value = '';
                 renderizarCotizador();
             };
             window.cargarOrdenEnCotizador = (id, cli, tel, veh, placas) => {
                 activarSubtabSuite('cotizador');
                 document.getElementById('cotiz-orden-vinculada-id').value = id;
+                const selector = document.getElementById('cotiz-select-orden');
+                if (selector) selector.value = String(id);
                 const b = document.getElementById('badge-orden-vinculada');
                 b.textContent = `Orden #${id}`; b.classList.remove('hidden');
                 document.getElementById('cotiz-cliente').value = cli || '';
@@ -4864,7 +5003,10 @@
                         items: ITEMS_COTIZ
                     })
                 });
-                if (!r.ok) return mostrarToast('Error al generar PDF', 'err');
+                if (!r.ok) {
+                    const error = await r.json().catch(() => ({}));
+                    return mostrarToast(typeof error.detail === 'string' ? error.detail : 'Error al generar PDF', 'err');
+                }
                 const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'Cotizacion_Taller.pdf'; a.click();
             };
 
@@ -4907,10 +5049,10 @@
             const cModal = document.getElementById('canvas-firma-modal');
             const trazos = [];
             if (cModal) {
-                const ctxM = cModal.getContext('2d'); ctxM.lineWidth = 2.5; ctxM.lineCap = 'round';
+                const ctxM = cModal.getContext('2d');
                 let drawM = false;
                 const posM = e => { const r = cModal.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cModal.width / r.width), y: (e.clientY - r.top) * (cModal.height / r.height) }; };
-                cModal.addEventListener('pointerdown', e => { if (ajustarCanvas(cModal, 2.5)) trazos.length = 0; trazos.push(ctxM.getImageData(0, 0, cModal.width, cModal.height)); if (trazos.length > 20) trazos.shift(); drawM = true; const p = posM(e); ctxM.beginPath(); ctxM.moveTo(p.x, p.y); });
+                cModal.addEventListener('pointerdown', e => { if (ajustarCanvas(cModal, 3.2)) trazos.length = 0; trazos.push(ctxM.getImageData(0, 0, cModal.width, cModal.height)); if (trazos.length > 20) trazos.shift(); drawM = true; const p = posM(e); ctxM.beginPath(); ctxM.moveTo(p.x, p.y); });
                 cModal.addEventListener('pointermove', e => { if (!drawM) return; const p = posM(e); ctxM.lineTo(p.x, p.y); ctxM.stroke(); });
                 window.addEventListener('pointerup', () => drawM = false);
             }
@@ -4920,7 +5062,16 @@
             window.deshacerTrazoFirma = () => { const previo = trazos.pop(); if (previo) cModal.getContext('2d').putImageData(previo, 0, 0); };
             window.confirmarFirmaAmpliada = () => {
                 const dest = document.getElementById('canvas-firma-recepcion');
-                if (dest && cModal) { dest.getContext('2d').clearRect(0, 0, dest.width, dest.height); dest.getContext('2d').drawImage(cModal, 0, 0, dest.width, dest.height); firmaModificada = true; }
+                if (dest && cModal && trazos.length) {
+                    ajustarCanvas(dest, 3.2);
+                    const ctxD = dest.getContext('2d');
+                    trazosRecepcion.push({ imagen: ctxD.getImageData(0, 0, dest.width, dest.height), firmada: firmaModificada });
+                    ctxD.clearRect(0, 0, dest.width, dest.height);
+                    const escala = Math.min(dest.width / cModal.width, dest.height / cModal.height);
+                    const ancho = cModal.width * escala, alto = cModal.height * escala;
+                    ctxD.drawImage(cModal, (dest.width - ancho) / 2, (dest.height - alto) / 2, ancho, alto);
+                    marcarFirma(true);
+                }
                 cerrarModalFirmaAmpliada();
             };
             let PUNTOS_CARROCERIA = [];
@@ -4973,10 +5124,34 @@
                 if (!txt) { cont.innerHTML = ''; return; }
                 const res = PRODUCTOS_LISTA.filter(p => `#${p.id} ${p.sku||''} ${p.nombre_refaccion} ${p.marca} ${p.modelo}`.toLowerCase().includes(txt)).slice(0, 5);
                 cont.innerHTML = res.map(p => {
-                    const pr = precioCliente(p);
-                    return `<div class="flex justify-between items-center bg-white p-2 rounded-lg border text-xs"><span class="font-bold truncate pr-2">#${p.id} ${escaparHTML(p.nombre_refaccion)} (${escaparHTML(p.marca)})</span><button type="button" onclick="ITEMS_COTIZ.push({descripcion:'#${p.id} ${escaparHTML(p.nombre_refaccion)}',cantidad:1,precio_unitario:${pr}});renderizarCotizador();mostrarToast('Agregado')" class="bg-blue-600 text-white font-black px-2.5 py-1 rounded-lg shrink-0">+ $${pr}</button></div>`;
+                    const taller = document.getElementById('btn-tarifa-cotiz')?.dataset.tarifa === 'taller';
+                    const pr = taller ? Number(p.precio_sugerido) : precioCliente(p);
+                    return `<div class="flex justify-between items-center bg-white p-2 rounded-lg border text-xs"><span class="font-bold truncate pr-2">#${p.id} ${escaparHTML(p.nombre_refaccion)} (${escaparHTML(p.marca)})</span><button type="button" data-cotiz-id="${p.id}" data-cotiz-precio="${pr}" class="bg-blue-600 text-white font-black px-2.5 py-1 rounded-lg shrink-0">+ $${pr}</button></div>`;
                 }).join('') || '<p class="text-[11px] text-slate-400">Sin resultados</p>';
             };
+
+            document.getElementById('cotiz-resultados-prod')?.addEventListener('click', (e) => {
+                const boton = e.target.closest('[data-cotiz-id]');
+                const pieza = boton && PRODUCTOS_MAP[boton.dataset.cotizId];
+                if (!pieza) return;
+                ITEMS_COTIZ.push({ descripcion: `#${pieza.id} ${pieza.nombre_refaccion}`, cantidad: 1, precio_unitario: Number(boton.dataset.cotizPrecio) });
+                renderizarCotizador();
+                mostrarToast('Agregado');
+            });
+            const botonTarifa = document.getElementById('btn-tarifa-cotiz');
+            botonTarifa?.addEventListener('click', () => {
+                const taller = botonTarifa.dataset.tarifa !== 'taller';
+                botonTarifa.dataset.tarifa = taller ? 'taller' : 'publico';
+                botonTarifa.querySelector('span').textContent = taller ? 'Tarifa Taller' : 'Tarifa Público';
+                buscarProductoParaCotiz(document.getElementById('cotiz-buscador-prod').value);
+            });
+            const selectorOrden = document.getElementById('cotiz-select-orden');
+            selectorOrden?.addEventListener('change', () => {
+                const o = selectorOrden.selectedOptions[0];
+                if (o.value) return cargarOrdenEnCotizador(o.value, o.dataset.cliente, o.dataset.telefono, o.dataset.vehiculo, o.dataset.placas);
+                document.getElementById('cotiz-orden-vinculada-id').value = '';
+                document.getElementById('badge-orden-vinculada').classList.add('hidden');
+            });
 
             window.enviarCotizacionWhatsApp = () => {
                 if (!ITEMS_COTIZ.length) return mostrarToast('Agrega al menos una partida', 'err');
@@ -4987,7 +5162,16 @@
                 if (veh) lineas.push(`Vehículo: ${veh}`);
                 lineas.push('');
                 ITEMS_COTIZ.forEach(it => lineas.push(`• (${it.cantidad}x) ${it.descripcion} — $${(it.cantidad * it.precio_unitario).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`));
-                lineas.push(`\n*TOTAL: ${document.getElementById('cotiz-total-display')?.textContent || '$0.00'}*`);
+                const texto = (id) => document.getElementById(id)?.textContent || '$0.00';
+                const conDescuento = (+document.getElementById('cotiz-descuento').value || 0) > 0;
+                const conIva = document.getElementById('cotiz-iva').checked;
+                lineas.push('');
+                lineas.push(`Subtotal: ${texto('cotiz-subtotal')}`);
+                if (conDescuento) lineas.push(`Descuento: -${texto('cotiz-desc-display')}`);
+                if (conIva) lineas.push(`IVA (16%): ${texto('cotiz-iva-display')}`);
+                lineas.push(`*TOTAL NETO: ${texto('cotiz-total-display')}*`);
+                const notas = document.getElementById('cotiz-notas').value.trim();
+                if (notas) lineas.push(`Notas: ${notas}`);
                 const txt = encodeURIComponent(lineas.join('\n'));
                 const url = tel ? `https://wa.me/52${tel.slice(-10)}?text=${txt}` : `https://wa.me/?text=${txt}`;
                 window.open(url, '_blank');
@@ -5030,7 +5214,7 @@ function ajustarCanvas(canvas, grosor) {
     canvas.height = alto;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(copia, 0, 0, ancho, alto);
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = '#0a1f44';
     ctx.lineWidth = grosor * escala;
     ctx.lineCap = 'round';
     return true;
@@ -5049,7 +5233,8 @@ function filtrarHistorialRecepciones() {
     document.querySelectorAll('.card-recepcion-item').forEach((c) => {
         const fecha = Date.parse(c.dataset.proximo);
         const coincide = c.dataset.texto.toLowerCase().includes(q);
-        c.classList.toggle('hidden', !coincide || (soloProximos && !(fecha <= limite)));
+        const estado = document.querySelector('.pill-estado[aria-pressed="true"]')?.dataset.estado || '';
+        c.classList.toggle('hidden', !coincide || (soloProximos && !(fecha <= limite)) || (!!estado && c.dataset.estado !== estado));
     });
 }
 
@@ -5069,6 +5254,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const marcar = casillas.some((c) => !c.checked);
             casillas.forEach((c) => { c.checked = marcar; c.dispatchEvent(new Event('input', { bubbles: true })); });
         }
+    });
+    document.getElementById('pills-estado')?.addEventListener('click', (e) => {
+        const pill = e.target.closest('.pill-estado');
+        if (!pill) return;
+        document.querySelectorAll('.pill-estado').forEach((p) => p.setAttribute('aria-pressed', String(p === pill)));
+        filtrarHistorialRecepciones();
     });
     document.getElementById('btn-recordatorios')?.addEventListener('click', (e) => {
         const boton = e.currentTarget;
@@ -5232,6 +5423,14 @@ document.addEventListener('error', (e) => {
                 if (ver) abrirDetallePieza(ver.dataset.filaDetalle);
             });
             programar();
+        });
+    </script>
+    <script>
+        document.getElementById('buscar-mi-inventario')?.addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('.item-inv-modal').forEach((fila) => {
+                fila.classList.toggle('!hidden', !!q && !fila.textContent.replace(/\s+/g, ' ').toLowerCase().includes(q));
+            });
         });
     </script>
 </body>
