@@ -1261,7 +1261,7 @@ def resetear_password_admin(
     )
 
 
-@app.post("/auth/cambiar-clave")
+@app.post("/auth/cambiar-clave", dependencies=[Depends(security.exigir_csrf)])
 def cambiar_clave_propia(
     request: Request,
     clave_actual: str = Form(...),
@@ -1314,7 +1314,7 @@ def cambiar_clave_propia(
     return resp
 
 
-@app.post("/usuarios/quitar-strikes/{user_id}")
+@app.post("/usuarios/quitar-strikes/{user_id}", dependencies=[Depends(security.exigir_csrf)])
 def quitar_strikes_admin(
     user_id: int,
     db: Session = Depends(database.get_db),
@@ -1743,7 +1743,7 @@ def rechazar_venta_pendiente(
     )
 
 
-@app.post("/ventas/devolver/{venta_id}")
+@app.post("/ventas/devolver/{venta_id}", dependencies=[Depends(security.exigir_csrf)])
 def devolver_venta(
     venta_id: int,
     db: Session = Depends(database.get_db),
@@ -1946,7 +1946,7 @@ def exportar_inventario_pdf(
         f"<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Inventario AutoStock Mayab</title><style>body{{font-family:Arial,sans-serif;padding:20px;color:#0f172a}}table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}}th,td{{border:1px solid #cbd5e1;padding:7px;text-align:left}}th{{background:#0f172a;color:#fff}}</style></head><body onload='window.print()'><h2>AutoStock Mayab Cancún — {html.escape(titulo_dueno)}</h2><p>Generado: {fecha_gen} (Hora Cancún) | Piezas: {len(productos)} | Valuación Costo: <b>${total_costo:,.2f}</b> | Valuación Público: <b>${total_pub:,.2f}</b></p><table><thead><tr><th>Folio</th><th>Refacción</th><th>Vehículo</th><th>Cant.</th><th>Ubicación</th><th>Costo</th><th>Público</th></tr></thead><tbody>{filas}</tbody></table></body></html>"
     )
 
-@app.post("/taller/guardar-perfil")
+@app.post("/taller/guardar-perfil", dependencies=[Depends(security.exigir_csrf)])
 def guardar_perfil_taller(
     nombre_taller: str = Form(...),
     colonia_region: str = Form(...),
@@ -2031,7 +2031,7 @@ def verificar_pin_taller(
     INTENTOS_PIN_FALLIDOS.setdefault(u.id, []).append(ahora_ts)
     return JSONResponse({"ok": False, "error": "PIN incorrecto"}, status_code=401)
         
-@app.post("/auth/foto-perfil")
+@app.post("/auth/foto-perfil", dependencies=[Depends(security.exigir_csrf)])
 def actualizar_foto_perfil(
     background_tasks: BackgroundTasks,
     foto_perfil: str = Form(""),
@@ -2053,7 +2053,7 @@ def actualizar_foto_perfil(
     )
 
 
-@app.post("/garaje/agregar")
+@app.post("/garaje/agregar", dependencies=[Depends(security.exigir_csrf)])
 def agregar_auto_garaje(
     marca: str = Form(...),
     modelo: str = Form(...),
@@ -2082,7 +2082,7 @@ def agregar_auto_garaje(
     )
 
 
-@app.post("/garaje/eliminar/{garaje_id}")
+@app.post("/garaje/eliminar/{garaje_id}", dependencies=[Depends(security.exigir_csrf)])
 def eliminar_auto_garaje(
     garaje_id: int,
     db: Session = Depends(database.get_db),
@@ -2144,7 +2144,7 @@ def contacto_anuncio(
     return {"telefono": utils.normalizar_telefono_mx(persona.telefono_celular)}
 
 
-@app.post("/mercado/publicar")
+@app.post("/mercado/publicar", dependencies=[Depends(security.exigir_csrf)])
 def publicar_en_mercado(
     titulo: str = Form(...),
     categoria: str = Form(...),
@@ -2189,7 +2189,7 @@ def publicar_en_mercado(
         url="/mostrador?tab=mercado&msg=Publicación+activa+en+Cancún",
         status_code=status.HTTP_303_SEE_OTHER,
 )
-@app.post("/mercado/pujar/{anuncio_id}")
+@app.post("/mercado/pujar/{anuncio_id}", dependencies=[Depends(security.exigir_csrf)])
 def pujar_subasta(
     anuncio_id: int,
     monto: float = Form(...),
@@ -2249,7 +2249,7 @@ def pujar_subasta(
     )
 
 
-@app.post("/mercado/subasta-incumplida/{anuncio_id}")
+@app.post("/mercado/subasta-incumplida/{anuncio_id}", dependencies=[Depends(security.exigir_csrf)])
 def subasta_incumplida(
     anuncio_id: int,
     db: Session = Depends(database.get_db),
@@ -2305,7 +2305,7 @@ def subasta_incumplida(
         url="/mostrador?tab=mercado&error=Aún+no+vence+el+plazo+de+la+subasta",
         status_code=status.HTTP_303_SEE_OTHER,
 )
-@app.post("/mercado/editar/{anuncio_id}")
+@app.post("/mercado/editar/{anuncio_id}", dependencies=[Depends(security.exigir_csrf)])
 def editar_anuncio_mercado(
     anuncio_id: int,
     background_tasks: BackgroundTasks,
@@ -2345,7 +2345,7 @@ def editar_anuncio_mercado(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-@app.post("/mercado/vendido/{anuncio_id}")
+@app.post("/mercado/vendido/{anuncio_id}", dependencies=[Depends(security.exigir_csrf)])
 def marcar_anuncio_vendido(
     anuncio_id: int,
     db: Session = Depends(database.get_db),
@@ -2363,7 +2363,7 @@ def marcar_anuncio_vendido(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-@app.post("/mercado/eliminar/{anuncio_id}")
+@app.post("/mercado/eliminar/{anuncio_id}", dependencies=[Depends(security.exigir_csrf)])
 def eliminar_anuncio_mercado(
     anuncio_id: int,
     background_tasks: BackgroundTasks,
@@ -2522,7 +2522,7 @@ def enviar_mensaje_mercado(
     db.commit()
     return JSONResponse({"ok": True})
 
-@app.post("/urgente/crear", dependencies=[security.limitar("urgente", 5)])
+@app.post("/urgente/crear", dependencies=[Depends(security.exigir_csrf), security.limitar("urgente", 5)])
 def crear_solicitud_urgente(
     titulo: str = Form(...),
     vehiculo: str = Form(...),
@@ -2554,7 +2554,7 @@ def crear_solicitud_urgente(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-@app.post("/urgente/responder/{sol_id}")
+@app.post("/urgente/responder/{sol_id}", dependencies=[Depends(security.exigir_csrf)])
 def responder_solicitud_urgente(
     sol_id: int,
     mensaje: str = Form(...),
@@ -2597,7 +2597,7 @@ def responder_solicitud_urgente(
     )
 
 
-@app.post("/urgente/cerrar/{sol_id}")
+@app.post("/urgente/cerrar/{sol_id}", dependencies=[Depends(security.exigir_csrf)])
 def cerrar_solicitud_urgente(
     sol_id: int,
     db: Session = Depends(database.get_db),
@@ -2616,7 +2616,7 @@ def cerrar_solicitud_urgente(
         url="/mostrador?tab=mercado&sub=busco&msg=Solicitud+marcada+como+conseguida",
         status_code=status.HTTP_303_SEE_OTHER,
     )
-@app.post("/diagnostico/crear", dependencies=[security.limitar("diagnostico", 5)])
+@app.post("/diagnostico/crear", dependencies=[Depends(security.exigir_csrf), security.limitar("diagnostico", 5)])
 def crear_diagnostico_foro(
     vehiculo: str = Form(...),
     sintoma: str = Form(...),
@@ -2644,7 +2644,7 @@ def crear_diagnostico_foro(
     )
 
 
-@app.post("/diagnostico/comentar/{foro_id}")
+@app.post("/diagnostico/comentar/{foro_id}", dependencies=[Depends(security.exigir_csrf)])
 def comentar_diagnostico_foro(
     foro_id: int,
     comentario: str = Form(...),
@@ -2676,7 +2676,7 @@ def comentar_diagnostico_foro(
     )
 
 
-@app.post("/diagnostico/solucionado/{foro_id}")
+@app.post("/diagnostico/solucionado/{foro_id}", dependencies=[Depends(security.exigir_csrf)])
 def marcar_diagnostico_solucionado(
     foro_id: int,
     db: Session = Depends(database.get_db),
@@ -2694,7 +2694,7 @@ def marcar_diagnostico_solucionado(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-@app.post("/diagnostico/eliminar/{foro_id}")
+@app.post("/diagnostico/eliminar/{foro_id}", dependencies=[Depends(security.exigir_csrf)])
 def eliminar_diagnostico_foro(
     foro_id: int,
     db: Session = Depends(database.get_db),
