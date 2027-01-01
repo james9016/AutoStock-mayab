@@ -382,7 +382,7 @@ def generar_pdf_recepcion(
         ])
 
     celda_firma = "________________________________________"
-    if rec.firma_cliente and rec.firma_cliente.startswith("https://"):
+    if utils.es_url_storage_valida(rec.firma_cliente):
         try:
             with urllib.request.urlopen(rec.firma_cliente, timeout=5) as resp_f:
                 firma_bytes = io.BytesIO(resp_f.read())
@@ -483,7 +483,7 @@ def generar_pdf_cotizacion(
     styles = getSampleStyleSheet()
 
     logo = []
-    if perfil and (perfil.logo_taller or "").startswith("https://"):
+    if perfil and utils.es_url_storage_valida(perfil.logo_taller):
         try:
             with urllib.request.urlopen(perfil.logo_taller, timeout=5) as resp:
                 imagen = RLImage(io.BytesIO(resp.read()), width=70, height=70, kind="proportional")
