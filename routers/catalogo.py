@@ -1,5 +1,7 @@
 """Catálogo técnico: vehículos, ficha de pieza con SKU, compatibilidad, inventario y reportes."""
+import json
 import re
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -375,3 +377,48 @@ def vehiculos_atendidos(db: Session = DB, u=Depends(reportes)):
     nombre = func.upper(func.trim(R.vehiculo))
     q = db.query(nombre, func.count(R.id)).group_by(nombre).order_by(func.count(R.id).desc()).limit(20)
     return [{"vehiculo": v, "recepciones": n} for v, n in q]
+
+_CACHE_VIN: dict[str, dict] = {}
+_ALIAS_MODELOS_MX = {"versa note": "Versa", "rogue": "X-Trail", "rabbit": "Golf", "f-150": "F-150"}
+
+
+def _consultar_vpic(vin: str) -> dict:
+    url = f"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}?format=json"
+    peticion = urllib.request.Request(url, headers={"User-Agent": "AutoStockMayab/1.0"})
+    with urllib.request.urlopen(peticion, timeout=6) as resp:
+        return json.load(resp)["Results"][0]
+
+
+@router.get("/vin/{vin}", dependencies=[security.limitar("vin_decode", 30)])
+def decodificar_vin(vin: str):
+    limpio = re.sub(r"[\s-]", "", vin).upper()
+    if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", limpio):
+        raise HTTPException(422, "El VIN debe tener 17 caracteres, sin las letras I, O ni Q")
+    if limpio in _CACHE_VIN:
+        return _CACHE_VIN[limpio]
+    try:
+        d = _consultar_vpic(limpio)
+    except (OSError, ValueError, KeyError, IndexError):
+        raise HTTPException(502, "No se pudo consultar el VIN. Captura el vehículo a mano o intenta más tarde")
+    val = lambda k: str(d.get(k) or "").strip()
+    marca = val("Make")
+    marca = marca.upper() if marca.upper() in ("BMW", "GMC") else marca.title()
+    modelo = _ALIAS_MODELOS_MX.get(val("Model").lower(), val("Model"))
+    if not marca or not modelo:
+        raise HTTPException(404, "No se encontró información de este VIN")
+    motor = []
+    try:
+        motor.append(f"{float(val('DisplacementL')):.1f}L")
+    except ValueError:
+        pass
+    if val("EngineCylinders"):
+        motor.append(f"{val('EngineCylinders')} cil.")
+    anio, motor = val("ModelYear"), " ".join(motor)
+    info = {"ok": True, "vin": limpio, "marca": marca, "modelo": modelo, "anio": anio, "motor": motor,
+            "combustible": val("FuelTypePrimary"),
+            "resumen": " ".join(x for x in (marca, modelo, anio, motor) if x),
+            "parcial": not (anio and motor)}
+    if len(_CACHE_VIN) >= 2000:
+        _CACHE_VIN.pop(next(iter(_CACHE_VIN)), None)
+    _CACHE_VIN[limpio] = info
+    return info
