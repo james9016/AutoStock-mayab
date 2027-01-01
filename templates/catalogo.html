@@ -16,10 +16,10 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 #aviso{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:.7rem 1.1rem;border-radius:2rem}
 #aviso:empty{display:none}[hidden]{display:none!important}
 </style></head>
-<body data-admin="{{ 1 if es_admin else 0 }}" data-rol="{{ rol }}">
+<body data-admin="{{ 1 if es_admin else 0 }}" data-rol="{{ rol }}" data-csrf="{{ csrf_token }}">
 <header><strong>AutoStock Mayab · Catálogo técnico</strong><a href="/mostrador">← Volver al mostrador</a></header>
 <main>
-<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button><button data-t="garantias" data-roles="Administrador Vendedor">Garantías</button><button data-t="alta" data-roles="Administrador Almacen">Alta de pieza</button><button data-t="ventas" data-roles="Administrador Supervisor">Ventas por confirmar</button></nav>
+<nav><button data-t="piezas" class="on">Buscar piezas</button><button data-t="vehiculos">Vehículos</button><button data-t="reportes">Reportes</button><button data-t="garantias" data-roles="Administrador Vendedor">Garantías</button><button data-t="alta" data-roles="Administrador">Alta de pieza</button><button data-t="ventas" data-roles="Administrador Supervisor">Ventas por confirmar</button></nav>
 <section id="t-piezas">
   <form id="buscar"><label>Pieza, número de parte, SKU, vehículo o motor<input name="q" placeholder="Ej. balata versa 2.4"></label><label>Año<input name="anio" type="number" min="1900" max="2100"></label><button class="pri">Buscar</button></form>
   <div class="tabla"><table><thead><tr><th>Pieza</th><th>SKU</th><th>Ubicación</th><th>Existencia</th><th>Precio real</th><th>Precio venta</th><th></th></tr></thead><tbody id="piezas"></tbody></table></div>
@@ -173,11 +173,11 @@ $('#f-ubic').onsubmit = async e => { e.preventDefault(); await api(`/piezas/${ac
 async function cargarPendientes() {
   const l = await api('/ventas/pendientes');
   const accion = (texto, tipo, id) => boton(texto, async () => {
-    const r = await fetch(`/ventas/${tipo}/${id}`, { method: 'POST' });
+    const r = await fetch(`/ventas/${tipo}/${id}`, { method: 'POST', body: new URLSearchParams({ csrf_token: document.body.dataset.csrf }) });
     avisar(r.ok ? 'Listo' : 'No se pudo completar'); cargarPendientes(); });
   tabla('#r-pend', ['Venta', 'Pieza', 'Importe', '', ''], l.map(x => [x.id, x.pieza, pesos(x.importe), accion('Confirmar', 'confirmar', x.id), accion('Rechazar', 'rechazar', x.id)]));
 }
 $('nav [data-t=ventas]').addEventListener('click', cargarPendientes);
-if (rol === 'Administrador' || rol === 'Almacen') cargarDuenos();
+if (rol === 'Administrador') cargarDuenos();
 cargarPiezas(); cargarVehiculos();
 </script></body></html>
