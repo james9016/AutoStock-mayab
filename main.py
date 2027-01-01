@@ -604,7 +604,7 @@ def vista_mostrador(
             "precio_taller": float(tarifa_taller) if es_admin else None,
             "precio_taller_fijo": float(prod.precio_taller) if es_admin and prod.precio_taller is not None else None,
             "ubicacion_fisica": prod.ubicacion_fisica
-            if es_operador
+            if es_operador or (usuario and usuario.rol.value == "Almacen")
             else "Disponible en Bodega Central",
             "imagenes": [img.url_imagen for img in prod.imagenes] if prod.imagenes else [],
             "imagenes_objs": [{"id": img.id, "url": img.url_imagen} for img in prod.imagenes]
@@ -1143,7 +1143,7 @@ def logout():
     response.delete_cookie("access_token")
     response.headers["Clear-Site-Data"] = '"cache", "storage"'
     return response
-@app.post("/usuarios/aprobar/{user_id}")
+@app.post("/usuarios/aprobar/{user_id}", dependencies=[Depends(security.exigir_csrf)])
 def aprobar_usuario(
     user_id: int,
     nuevo_rol: str = Form(...),
@@ -1173,7 +1173,7 @@ def aprobar_usuario(
         url="/mostrador?tab=afiliados&msg=Rol+actualizado", status_code=status.HTTP_303_SEE_OTHER
     )
 
-@app.post("/usuarios/activar-plan/{user_id}")
+@app.post("/usuarios/activar-plan/{user_id}", dependencies=[Depends(security.exigir_csrf)])
 def activar_plan_suite_admin(
     user_id: int,
     tipo_plan: str = Form(...),
@@ -1232,7 +1232,7 @@ def activar_plan_suite_admin(
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
-@app.post("/usuarios/reset-password/{user_id}")
+@app.post("/usuarios/reset-password/{user_id}", dependencies=[Depends(security.exigir_csrf)])
 def resetear_password_admin(
     user_id: int,
     nueva_clave: str = Form(...),
@@ -1341,7 +1341,7 @@ def _compatibilidad(valor: str | None) -> str | None:
     return limpio or None
 
 
-@app.post("/productos/crear")
+@app.post("/productos/crear", dependencies=[Depends(security.exigir_csrf)])
 def registrar_producto(
     sku: str = Form(""),
     categoria: str = Form(...),
@@ -1423,7 +1423,7 @@ def registrar_producto(
     return RedirectResponse(
         url="/mostrador?msg=Refacción+registrada+en+bodega", status_code=status.HTTP_303_SEE_OTHER
     )
-@app.post("/productos/editar/{prod_id}")
+@app.post("/productos/editar/{prod_id}", dependencies=[Depends(security.exigir_csrf)])
 def editar_producto(
     prod_id: int,
     background_tasks: BackgroundTasks,
@@ -1522,7 +1522,7 @@ def editar_producto(
     )
 
 
-@app.post("/productos/eliminar/{prod_id}")
+@app.post("/productos/eliminar/{prod_id}", dependencies=[Depends(security.exigir_csrf)])
 def eliminar_producto_admin(
     prod_id: int,
     background_tasks: BackgroundTasks,
@@ -1548,7 +1548,7 @@ def eliminar_producto_admin(
     return RedirectResponse(
         url="/mostrador?msg=Refacción+dada+de+baja", status_code=status.HTTP_303_SEE_OTHER
     )
-@app.post("/productos/apartar/{prod_id}")
+@app.post("/productos/apartar/{prod_id}", dependencies=[Depends(security.exigir_csrf)])
 def apartar_producto(
     prod_id: int,
     db: Session = Depends(database.get_db),
@@ -1580,7 +1580,7 @@ def apartar_producto(
     return RedirectResponse(url="/mostrador", status_code=status.HTTP_303_SEE_OTHER)
 
 
-@app.post("/productos/vender/{prod_id}")
+@app.post("/productos/vender/{prod_id}", dependencies=[Depends(security.exigir_csrf)])
 def procesar_venta_producto(
     prod_id: int,
     background_tasks: BackgroundTasks,
@@ -1616,6 +1616,12 @@ def procesar_venta_producto(
     precio_pub = a_decimal(prod.precio_sugerido)
     costo_dueno = a_decimal(prod.precio_real)
 
+    if not es_admin_v and prod.dueno_id == vendedor.id:
+        db.rollback()
+        return RedirectResponse(
+            url="/mostrador?error=" + urllib.parse.quote("No puedes vender tu propia pieza. Solicita al Administrador el retiro de mercancía."),
+            status_code=303,
+        )
     if not es_admin_v:
         precio_final = costo_dueno
     elif tipo_cliente == "Taller":
@@ -1665,7 +1671,7 @@ def procesar_venta_producto(
         else "Solicitud+enviada+al+Administrador+para+confirmar+pago"
     )
     return RedirectResponse(url=f"/mostrador?msg={msg_ok}", status_code=status.HTTP_303_SEE_OTHER)
-@app.post("/ventas/confirmar/{venta_id}")
+@app.post("/ventas/confirmar/{venta_id}", dependencies=[Depends(security.exigir_csrf)])
 def confirmar_venta_pendiente(
     venta_id: int,
     db: Session = Depends(database.get_db),
@@ -1696,7 +1702,7 @@ def confirmar_venta_pendiente(
     )
 
 
-@app.post("/ventas/rechazar/{venta_id}")
+@app.post("/ventas/rechazar/{venta_id}", dependencies=[Depends(security.exigir_csrf)])
 def rechazar_venta_pendiente(
     venta_id: int,
     db: Session = Depends(database.get_db),
@@ -1780,10 +1786,11 @@ def devolver_venta(
         url="/mostrador?tab=ventas&msg=Devolución+procesada+y+stock+restaurado",
         status_code=status.HTTP_303_SEE_OTHER,
 )
-@app.post("/liquidaciones/procesar/{dueno_id}")
+@app.post("/liquidaciones/procesar/{dueno_id}", dependencies=[Depends(security.exigir_csrf)])
 def procesar_liquidacion(
     dueno_id: int,
     ids_ventas: str = Form(""),
+    metodo: str = Form("Efectivo"),
     db: Session = Depends(database.get_db),
     admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
 ):
@@ -1829,6 +1836,12 @@ def procesar_liquidacion(
         v.saldo_por_cobrar = Decimal("0.00")
 
     dueno = db.query(models.Usuario).filter(models.Usuario.id == dueno_id).first()
+    if saldo_neto > 0:
+        db.add(models.MovimientoCaja(
+            usuario_id=admin.id, tipo="Egreso", monto=saldo_neto,
+            concepto=f"Liquidación corte socio {dueno.nombre if dueno else dueno_id}"[:250],
+            metodo="Transferencia" if metodo.strip().lower() == "transferencia" else "Efectivo",
+        ))
     db.add(
         models.BitacoraAuditoria(
             usuario_id=admin.id,
