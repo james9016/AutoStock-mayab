@@ -107,7 +107,7 @@
       #sec-suite-taller :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-blue-50,.bg-blue-50\/70):not(#contenedor-diagrama-auto):not(button):not(a) { background:#1e293b !important; border-color:#334155 !important; }
       #sec-suite-taller :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-blue-900,.text-blue-800):not(button):not(a) { color:#f1f5f9 !important; }
       #sec-suite-taller :is(.text-slate-600,.text-slate-500,.text-slate-400):not(button):not(a) { color:#94a3b8 !important; }
-      #sec-suite-taller :is(input:not([type=checkbox]),select,textarea) { background:#0f172a !important; color:#f8fafc !important; border-color:#334155 !important; min-height:40px; }
+      #sec-suite-taller :is(input:not([type=checkbox]),select,textarea):not(#cotiz-lista-items input) { background:#0f172a !important; color:#f8fafc !important; border-color:#334155 !important; min-height:40px; }
       #sec-suite-taller #contenedor-diagrama-auto, #sec-suite-taller #contenedor-diagrama-auto * { border-color:#cbd5e1; }
       #sec-suite-taller div:has(> #canvas-firma-recepcion) { background:#f8fafc !important; }
       #sec-suite-taller .suite-panel { border-top:2px solid #b45309 !important; }
@@ -1090,7 +1090,6 @@
                                         </div>
                                         {% if v.estado == 'Completada' %}
                                             <form action="/ventas/devolver/{{ v.id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Procesar devolución de Venta #{{ v.id }} y reingresar pieza #{{ v.producto_id }} a bodega?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg border border-red-300 inline-flex items-center gap-1">
                                                     <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Devolver
                                                 </button> 
@@ -1348,7 +1347,7 @@
                             <button type="button" onclick="cargarDashboardAnalytics('30d', this)" class="btn-rango-bi px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm">30d</button>
                             <button type="button" onclick="cargarDashboardAnalytics('max', this)" class="btn-rango-bi px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600">Máx</button>
                         </div>
-                        <button type="button" onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl inline-flex items-center gap-1">
+                        <button type="button" onclick="exportarArchivoBI('pdf')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-2 rounded-xl inline-flex items-center gap-1">
                             <i data-lucide="printer" class="w-3.5 h-3.5 text-orange-400"></i> Imprimir
                         </button>
                         <button type="button" onclick="exportarArchivoBI('pdf')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl inline-flex items-center gap-1">
@@ -3410,6 +3409,7 @@
         let timerLogBusqueda = null;
         function filtrarProductos() {
             const q = (document.getElementById('buscador-principal')?.value || '').trim().toLowerCase();
+            if (/^[a-hj-npr-z0-9]{17}$/i.test(q)) { intentarFiltrarPorVinEnBuscador(q); return; }
             const fMarca = document.getElementById('filtro-marca')?.value || '';
             const fModelo = document.getElementById('filtro-modelo')?.value || '';
             const fAno = document.getElementById('filtro-ano')?.value || '';
@@ -3476,6 +3476,69 @@
                 }, 1600);
             }
         }
+
+        async function consultarVin(vin) {
+            const r = await fetch(`/api/vin/${encodeURIComponent(vin)}`);
+            const info = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(typeof info.detail === 'string' ? info.detail : 'No se pudo consultar el VIN');
+            return info;
+        }
+
+        let vinEnConsulta = '';
+        async function intentarFiltrarPorVinEnBuscador(vin) {
+            if (vinEnConsulta === vin) return;
+            vinEnConsulta = vin;
+            const entrada = document.getElementById('buscador-principal');
+            try {
+                const info = await consultarVin(vin);
+                const elegir = (sel, coincide) => {
+                    const op = [...sel.options].find(o => o.value && coincide(o.value));
+                    sel.value = op ? op.value : '';
+                    return sel.value;
+                };
+                const sMarca = document.getElementById('filtro-marca');
+                const sModelo = document.getElementById('filtro-modelo');
+                const sAno = document.getElementById('filtro-ano');
+                const marca = elegir(sMarca, v => v.toLowerCase() === info.marca.toLowerCase());
+                poblarSelectModelos(sModelo, marca);
+                const modelo = elegir(sModelo, v => v.toLowerCase() === info.modelo.toLowerCase());
+                poblarSelectAnos(sAno, marca, modelo);
+                elegir(sAno, v => coincideRangoAno(v, info.anio));
+                entrada.value = '';
+                filtrarProductos();
+                mostrarToast(marca && modelo ? `Vehículo detectado: ${info.resumen}` : `${info.resumen}: sin piezas registradas para este modelo`);
+            } catch (error) {
+                mostrarToast(error.message, 'err');
+            } finally {
+                vinEnConsulta = '';
+            }
+        }
+
+        window.decodificarVinSuite = async () => {
+            const vin = document.getElementById('rec-vin-input').value;
+            const boton = document.getElementById('btn-decodificar-vin-suite');
+            if (vin.length !== 17) return mostrarToast('El VIN debe tener 17 caracteres', 'err');
+            if (boton.disabled) return;
+            boton.disabled = true;
+            boton.textContent = 'Consultando…';
+            try {
+                const info = await consultarVin(vin);
+                const vehiculo = document.getElementById('rec-vehiculo');
+                vehiculo.value = info.resumen;
+                vehiculo.dispatchEvent(new Event('input', { bubbles: true }));
+                const obs = document.getElementById('rec-obs');
+                if (!obs.value.includes(vin)) {
+                    obs.value = `${obs.value}${obs.value ? '\n' : ''}VIN: ${vin}`;
+                    obs.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                mostrarToast(info.parcial ? `Datos parciales: ${info.resumen}. Revísalos.` : `Vehículo detectado: ${info.resumen}`);
+            } catch (error) {
+                mostrarToast(error.message, 'err');
+            } finally {
+                boton.disabled = false;
+                boton.textContent = 'Autocompletar Auto';
+            }
+        };
 
         function limpiarFiltrosBusqueda() {
             const inp = document.getElementById('buscador-principal');
@@ -4920,16 +4983,7 @@
                 renderizarCotizador();
             };
 
-            window.renderizarCotizador = () => {
-                const cont = document.getElementById('cotiz-lista-items');
-                if (!cont) return;
-                cont.innerHTML = ITEMS_COTIZ.map((it, i) => `
-                    <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
-                        <input type="text" maxlength="200" aria-label="Descripción" value="${escaparHTML(it.descripcion)}" onchange="ITEMS_COTIZ[${i}].descripcion=this.value.trim()||'Concepto';renderizarCotizador()" class="col-span-6 min-w-0 bg-white border p-1.5 rounded-lg font-bold">
-                        <input type="number" min="1" value="${it.cantidad}" onchange="ITEMS_COTIZ[${i}].cantidad=Math.max(1,+this.value);renderizarCotizador()" class="col-span-2 bg-white border p-1.5 rounded-lg text-center font-black">
-                        <input type="number" step="0.01" value="${it.precio_unitario}" onchange="ITEMS_COTIZ[${i}].precio_unitario=Math.max(0,+this.value);renderizarCotizador()" class="col-span-3 bg-white border p-1.5 rounded-lg text-right font-bold">
-                        <button type="button" onclick="ITEMS_COTIZ.splice(${i},1);renderizarCotizador()" class="col-span-1 text-red-600 font-black">&times;</button>
-                    </div>`).join('');
+            const pintarTotalesCotiz = () => {
                 const sub = ITEMS_COTIZ.reduce((s, it) => s + Math.round(it.precio_unitario * 100) * it.cantidad, 0);
                 const desc = Math.min(sub, Math.round((+document.getElementById('cotiz-descuento')?.value || 0) * 100));
                 const tot = document.getElementById('cotiz-iva')?.checked ? Math.round((sub - desc) * 1.16) : (sub - desc);
@@ -4941,6 +4995,31 @@
                 const disp = document.getElementById('cotiz-total-display');
                 if (disp) disp.textContent = `$${(tot / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
             };
+            window.editarItemCotiz = (i, campo, control) => {
+                const it = ITEMS_COTIZ[i];
+                if (campo === 'descripcion') it.descripcion = control.value.trim() || 'Concepto';
+                else it[campo] = Math.max(campo === 'cantidad' ? 1 : 0, +control.value || 0);
+                control.closest('[data-fila]').querySelector('[data-importe]').textContent = `$${(Math.round(it.precio_unitario * 100) * it.cantidad / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+                pintarTotalesCotiz();
+            };
+            window.renderizarCotizador = () => {
+                const cont = document.getElementById('cotiz-lista-items');
+                if (!cont) return;
+                const campo = 'w-full bg-slate-950 text-white border border-slate-700 p-2 rounded-lg text-xs font-bold';
+                const filas = ITEMS_COTIZ.map((it, i) => `
+                    <div data-fila class="grid grid-cols-12 gap-2 items-center bg-slate-900/90 text-white p-2 rounded-xl border border-slate-700 text-xs">
+                        <input type="text" maxlength="200" aria-label="Concepto" value="${escaparHTML(it.descripcion)}" oninput="editarItemCotiz(${i},'descripcion',this)" class="col-span-12 sm:col-span-5 ${campo}">
+                        <input type="number" min="1" aria-label="Cantidad" value="${it.cantidad}" oninput="editarItemCotiz(${i},'cantidad',this)" class="col-span-3 sm:col-span-2 ${campo}">
+                        <input type="number" min="0" step="0.01" aria-label="Precio unitario" value="${it.precio_unitario}" oninput="editarItemCotiz(${i},'precio_unitario',this)" class="col-span-4 sm:col-span-2 ${campo}">
+                        <span data-importe class="col-span-3 sm:col-span-2 text-right font-black">$${(Math.round(it.precio_unitario * 100) * it.cantidad / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                        <button type="button" aria-label="Quitar concepto" onclick="ITEMS_COTIZ.splice(${i},1);renderizarCotizador()" class="col-span-2 sm:col-span-1 h-10 rounded-lg bg-red-600 text-white text-lg font-black">&times;</button>
+                    </div>`).join('');
+                cont.innerHTML = ITEMS_COTIZ.length
+                    ? `<div class="hidden sm:grid grid-cols-12 gap-2 px-2 text-[10px] font-extrabold uppercase text-slate-400"><span class="col-span-5">Concepto</span><span class="col-span-2">Cant.</span><span class="col-span-2">P. Unit.</span><span class="col-span-2 text-right">Importe</span><span class="col-span-1 text-center">Quitar</span></div>${filas}`
+                    : '<p class="text-center text-xs text-slate-400 border border-dashed border-slate-600 rounded-xl p-4">Sin conceptos. Busca una refacción o agrega mano de obra.</p>';
+                pintarTotalesCotiz();
+            };
+            renderizarCotizador();
             window.pasarCarritoACotizador = () => {
                 let agregadas = 0;
                 if (!carrito.length) return mostrarToast('El carrito está vacío', 'err');
@@ -4981,7 +5060,7 @@
                 const anterior = document.getElementById('cotiz-orden-vinculada-id').value;
                 let guardada = null;
                 try { guardada = JSON.parse(document.querySelector(`[data-cot-orden="${id}"]`)?.dataset.cotizacion || 'null'); } catch { guardada = null; }
-                if (guardada || (anterior && anterior !== String(id))) {
+                if (guardada || anterior !== String(id)) {
                     const items = Array.isArray(guardada) ? guardada : (guardada?.items || []);
                     ITEMS_COTIZ.splice(0, ITEMS_COTIZ.length, ...items.map(i => ({ descripcion: String(i.descripcion || ''), cantidad: Number(i.cantidad) || 1, precio_unitario: Number(i.precio_unitario) || 0 })));
                     document.getElementById('cotiz-descuento').value = guardada?.descuento || 0;
@@ -5336,20 +5415,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const CLAVE = 'autostock_borrador_recepcion';
     if (form) {
         const campos = () => [...form.querySelectorAll('input, textarea, select')]
-            .filter((c) => !['hidden', 'file', 'submit', 'button'].includes(c.type));
+            .filter((c) => !['hidden', 'file', 'submit', 'button'].includes(c.type) && (c.name || c.id || c.type === 'checkbox'));
+        // Las casillas comparten nombre: se distinguen además por su valor.
+        const clave = (c) => (c.type === 'checkbox' || c.type === 'radio') ? `${c.name || c.id || 'casilla'}:${c.value}` : (c.name || c.id);
+        const foto = () => Object.fromEntries(campos().map((c) => [clave(c), (c.type === 'checkbox' || c.type === 'radio') ? c.checked : c.value]));
         if (params.get('qr_creado')) {
             localStorage.removeItem(CLAVE);
         } else {
             try {
                 const datos = JSON.parse(localStorage.getItem(CLAVE) || 'null');
-                if (datos) campos().forEach((c, i) => {
-                    if (c.type === 'checkbox') c.checked = !!datos[i];
-                    else if (datos[i]) c.value = datos[i];
+                if (datos && !Array.isArray(datos)) campos().forEach((c) => {
+                    const v = datos[clave(c)];
+                    if (c.type === 'checkbox' || c.type === 'radio') { if (v !== undefined) c.checked = !!v; }
+                    else if (v) c.value = v;
                 });
             } catch (_) { localStorage.removeItem(CLAVE); }
         }
         form.addEventListener('input', () => {
-            localStorage.setItem(CLAVE, JSON.stringify(campos().map((c) => (c.type === 'checkbox' ? c.checked : c.value))));
+            localStorage.setItem(CLAVE, JSON.stringify(foto()));
         });
     }
 
