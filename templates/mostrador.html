@@ -262,7 +262,7 @@
                                 </span>
                             </div>
                         </div>
-                        <form action="/auth/foto-perfil" method="POST" id="form-avatar-perfil" class="pt-1">
+                        <form action="/auth/foto-perfil" method="POST" id="form-avatar-perfil" class="pt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <input type="hidden" name="foto_perfil" id="input-avatar-hidden">
                             <span class="block text-[10px] font-extrabold text-slate-300 uppercase">Cambiar foto de perfil</span>
 <div class="grid grid-cols-2 gap-2">
@@ -457,12 +457,12 @@
                             </p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <form action="/ventas/confirmar/{{ vp.id }}" method="POST" class="inline">
+                            <form action="/ventas/confirmar/{{ vp.id }}" method="POST" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm transition">
                                     <i data-lucide="check" class="w-3.5 h-3.5"></i> Confirmar
                                 </button>
                             </form>
-                            <form action="/ventas/rechazar/{{ vp.id }}" method="POST" onsubmit="return confirm('¿Rechazar solicitud y devolver la pieza al inventario?')" class="inline">
+                            <form action="/ventas/rechazar/{{ vp.id }}" method="POST" onsubmit="return confirm('¿Rechazar solicitud y devolver la pieza al inventario?')" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="px-3 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-extrabold flex items-center gap-1 transition">
                                     <i data-lucide="x" class="w-3.5 h-3.5"></i> Rechazar
                                 </button>
@@ -512,7 +512,7 @@
                         </label>
                     </div>
 
-                    <form action="/productos/crear" method="POST" onsubmit="prepararEnvioAltaPro(event)" class="space-y-4 form-con-carga">
+                    <form action="/productos/crear" method="POST" onsubmit="prepararEnvioAltaPro(event)" class="space-y-4 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <input type="hidden" name="sku" id="alta-sku-hidden">
                         <input type="hidden" name="marca" id="form-marca-hidden" required>
                         <input type="hidden" name="modelo" id="form-modelo-hidden" required>
@@ -818,7 +818,7 @@
                                     {% if g.apodo %}<span class="text-[10px] text-slate-500 block">{{ g.apodo }}</span>{% endif %}
                                     <span class="text-[10px] text-orange-600 font-bold">Tocar para ver sus piezas</span>
                                 </button>
-                                <form action="/garaje/eliminar/{{ g.id }}" method="POST" class="form-con-carga">
+                                <form action="/garaje/eliminar/{{ g.id }}" method="POST" class="form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button type="submit" class="text-red-500 hover:bg-red-50 text-xs font-bold px-2 py-1 rounded-lg">Quitar</button>
                                 </form>
                             </div>
@@ -836,7 +836,7 @@
                 </div>
 
                 <!-- FORMULARIO AGREGAR AUTO -->
-                <form id="form-nuevo-auto-garaje" onsubmit="guardarAutoGarajeLocal(event)" action="/garaje/agregar" method="POST" class="{{ 'hidden' if (mi_garaje) else '' }} space-y-2.5 pt-2 border-t border-slate-100 form-con-carga">
+                <form id="form-nuevo-auto-garaje" onsubmit="guardarAutoGarajeLocal(event)" action="/garaje/agregar" method="POST" class="{{ 'hidden' if (mi_garaje) else '' }} space-y-2.5 pt-2 border-t border-slate-100 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <div class="grid grid-cols-3 gap-2">
                         <select id="garaje-marca" name="marca" required class="bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold"></select>
                         <select id="garaje-modelo" name="modelo" required class="bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold"><option value="">Modelo...</option></select>
@@ -1003,7 +1003,7 @@
                 <!-- MOVIMIENTOS DE CAJA -->
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2">
                     <h3 class="text-xs font-extrabold text-slate-800 uppercase">Ingresos y egresos de hoy</h3>
-                    <form action="/admin/caja/movimiento" method="POST" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs form-con-carga">
+                    <form action="/admin/caja/movimiento" method="POST" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <select name="tipo" class="border border-slate-300 rounded-lg p-2"><option>Egreso</option><option>Ingreso</option></select>
                         <input name="concepto" required maxlength="250" placeholder="Concepto" class="border border-slate-300 rounded-lg p-2">
@@ -1040,8 +1040,9 @@
                                     </div>
                                     <div class="flex items-center gap-2 shrink-0">
                                     <a href="/admin/liquidacion/{{ d_id }}/pdf" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center border border-slate-300 bg-white text-slate-800 text-xs font-extrabold px-3 rounded-xl">Recibo PDF</a>
-                                    <form action="/liquidaciones/procesar/{{ d_id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Confirmar liquidación de corte para {{ data.dueno|e }}?');">
+                                    <form action="/liquidaciones/procesar/{{ d_id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Confirmar liquidación de corte para {{ data.dueno|e }}?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <input type="hidden" name="ids_ventas" value="{{ data.get('items', [])|join(',') }}">
+                                        <select name="metodo" aria-label="Método de pago" class="border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white text-slate-900"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option></select>
                                         <button type="submit" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl uppercase shadow-sm">Liquidar</button>
                                     </form>
                                     </div>
@@ -1088,7 +1089,7 @@
                                             <span class="text-[10px] text-slate-500">Costo: ${{ "{:,.2f}".format(v.costo_dueno) }}</span>
                                         </div>
                                         {% if v.estado == 'Completada' %}
-                                            <form action="/ventas/devolver/{{ v.id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Procesar devolución de Venta #{{ v.id }} y reingresar pieza #{{ v.producto_id }} a bodega?');">
+                                            <form action="/ventas/devolver/{{ v.id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Procesar devolución de Venta #{{ v.id }} y reingresar pieza #{{ v.producto_id }} a bodega?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg border border-red-300 inline-flex items-center gap-1">
                                                     <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Devolver
@@ -1193,7 +1194,7 @@
                                             <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400"></i> {{ p_user.telefono_celular }}
                                         </p>
                                     </div>
-                                    <form action="/usuarios/aprobar/{{ p_user.id }}" method="POST" class="flex items-center space-x-2 form-con-carga">
+                                    <form action="/usuarios/aprobar/{{ p_user.id }}" method="POST" class="flex items-center space-x-2 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <select name="nuevo_rol" class="p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold">
                                             <option value="Mecanico">Mecánico / Taller</option>
                                             <option value="Vendedor">Socio Afiliado</option>
@@ -1243,7 +1244,7 @@
                                 {% endif %}
                             </div>
 
-                            <form action="/usuarios/aprobar/{{ u.id }}" method="POST" class="flex items-center gap-2 pt-2 border-t border-slate-100 form-con-carga">
+                            <form action="/usuarios/aprobar/{{ u.id }}" method="POST" class="flex items-center gap-2 pt-2 border-t border-slate-100 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <select name="nuevo_rol" class="flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700">
                                     <option value="Publico_General" {{ 'selected' if u_rol == 'Publico_General' else '' }}>Público General</option>
                                     <option value="Mecanico" {{ 'selected' if u_rol == 'Mecanico' else '' }}>Mecánico / Taller</option>
@@ -1268,7 +1269,7 @@
                                         <span class="text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Cuenta Gratuita</span>
                                     {% endif %}
                                 </div>
-                                <form action="/usuarios/activar-plan/{{ u.id }}" method="POST" class="flex items-center gap-1.5 form-con-carga">
+                                <form action="/usuarios/activar-plan/{{ u.id }}" method="POST" class="flex items-center gap-1.5 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <select name="tipo_plan" class="flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700">
                                         <option value="mensual">Mensual (+30 días) — $299</option>
                                         <option value="trimestral">Trimestral (+90 días) — $799</option>
@@ -1283,12 +1284,12 @@
                                 </form>
                             </div>
 
-                            <form action="/usuarios/reset-password/{{ u.id }}" method="POST" class="flex items-center gap-1.5 pt-1 form-con-carga" onsubmit="return confirm('¿Asignar nueva clave temporal a @{{ u.usuario|e }}?');">
+                            <form action="/usuarios/reset-password/{{ u.id }}" method="POST" class="flex items-center gap-1.5 pt-1 form-con-carga" onsubmit="return confirm('¿Asignar nueva clave temporal a @{{ u.usuario|e }}?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <input type="text" name="nueva_clave" minlength="8" placeholder="Nueva clave (mín. 8 car.)" required class="flex-1 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">
                                 <button type="submit" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg uppercase">Clave</button>
                             </form>
 
-                            <form action="/usuarios/quitar-strikes/{{ u.id }}" method="POST" class="pt-1 form-con-carga">
+                            <form action="/usuarios/quitar-strikes/{{ u.id }}" method="POST" class="pt-1 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="text-[10px] font-bold text-blue-600 hover:underline">Limpiar strikes de subasta</button>
                             </form>
                         </div>
@@ -1465,7 +1466,7 @@
 
             <!-- FORMULARIO NUEVA PUBLICACIÓN / SUBASTA -->
             {% if usuario %}
-            <form id="form-nuevo-anuncio" action="/mercado/publicar" method="POST" class="hidden bg-white p-4 rounded-2xl border-2 border-orange-500 shadow-sm space-y-3 form-con-carga">
+            <form id="form-nuevo-anuncio" action="/mercado/publicar" method="POST" class="hidden bg-white p-4 rounded-2xl border-2 border-orange-500 shadow-sm space-y-3 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="flex justify-between items-center border-b border-slate-100 pb-2">
                     <h3 id="titulo-form-mercado" class="text-xs font-extrabold uppercase text-slate-900">Nueva Publicación en Cancún</h3>
                     <button type="button" onclick="document.getElementById('form-nuevo-anuncio').classList.add('hidden')" class="text-slate-400 hover:text-red-500 font-black text-xl leading-none">&times;</button>
@@ -1531,7 +1532,7 @@
             <!-- MURO ¿QUIÉN LA TIENE? / SE BUSCA -->
             <div id="panel-mercado-busco" class="hidden space-y-3">
                 {% if usuario %}
-                <form action="/urgente/crear" method="POST" class="bg-white p-4 rounded-2xl border-2 border-orange-500/40 shadow-sm space-y-2.5 form-con-carga">
+                <form action="/urgente/crear" method="POST" class="bg-white p-4 rounded-2xl border-2 border-orange-500/40 shadow-sm space-y-2.5 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <h3 class="text-xs font-extrabold uppercase text-slate-900 flex items-center gap-1.5">
                         <i data-lucide="megaphone" class="w-4 h-4 text-orange-500"></i> Publicar Búsqueda Urgente en Cancún
                     </h3>
@@ -1570,7 +1571,7 @@
                                     <p class="text-xs font-bold text-orange-700">{{ s.vehiculo }} • <span class="text-slate-500 font-normal">{{ s.zona_cancun }} (Por {{ s.autor }})</span></p>
                                 </div>
                                 {% if usuario and (usuario.id == s.usuario_id or es_admin) and not s.resuelto %}
-                                    <form action="/urgente/cerrar/{{ s.id }}" method="POST" class="form-con-carga">
+                                    <form action="/urgente/cerrar/{{ s.id }}" method="POST" class="form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <button type="submit" class="bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg">Ya la conseguí</button>
                                     </form>
                                 {% endif %}
@@ -1599,7 +1600,7 @@
                             {% endif %}
 
                             {% if usuario and not s.resuelto %}
-                                <form action="/urgente/responder/{{ s.id }}" method="POST" class="flex gap-1.5 pt-1 form-con-carga">
+                                <form action="/urgente/responder/{{ s.id }}" method="POST" class="flex gap-1.5 pt-1 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <input type="text" name="mensaje" placeholder="Yo la tengo / Te consigo..." required class="flex-1 bg-slate-50 border border-slate-300 px-2.5 py-1.5 rounded-xl text-xs">
                                     <input type="number" step="0.01" min="0" name="precio_ofrecido" placeholder="$ Precio" class="w-20 bg-slate-50 border border-slate-300 px-2 py-1.5 rounded-xl text-xs font-bold">
                                     <button type="submit" class="bg-slate-900 text-orange-400 font-extrabold text-xs px-3 py-1.5 rounded-xl">Responder</button>
@@ -1641,7 +1642,7 @@
             <!-- PANEL DIAGNÓSTICO COMUNITARIO -->
             <div id="panel-comunidad-diagnostico" class="space-y-3">
                 {% if usuario %}
-                <form action="/diagnostico/crear" method="POST" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5 form-con-carga">
+                <form action="/diagnostico/crear" method="POST" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <div class="flex justify-between items-center">
                         <h3 class="text-xs font-extrabold uppercase text-slate-800">Describe la falla de tu auto</h3>
                         <button type="button" onclick="rellenarAutoEnForo()" class="text-[10px] font-extrabold text-orange-600 hover:underline">Usar auto de Mi Garaje</button>
@@ -1670,12 +1671,12 @@
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     {% if usuario and (usuario.id == f.usuario_id or es_admin) and not f.solucionado %}
-                                        <form action="/diagnostico/solucionado/{{ f.id }}" method="POST" class="form-con-carga">
+                                        <form action="/diagnostico/solucionado/{{ f.id }}" method="POST" class="form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                             <button type="submit" class="bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg">Solucionado</button>
                                         </form>
                                     {% endif %}
                                     {% if es_admin %}
-                                        <form action="/diagnostico/eliminar/{{ f.id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Eliminar esta consulta del foro?');">
+                                        <form action="/diagnostico/eliminar/{{ f.id }}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Eliminar esta consulta del foro?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                             <button type="submit" class="bg-red-100 text-red-700 text-[10px] font-extrabold px-2 py-1.5 rounded-lg">Borrar</button>
                                         </form>
                                     {% endif %}
@@ -1697,7 +1698,7 @@
                             {% endif %}
 
                             {% if usuario %}
-                                <form action="/diagnostico/comentar/{{ f.id }}" method="POST" class="flex gap-1.5 pt-1 form-con-carga">
+                                <form action="/diagnostico/comentar/{{ f.id }}" method="POST" class="flex gap-1.5 pt-1 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <input type="text" name="comentario" placeholder="Escribe posible causa o solución..." required class="flex-1 bg-slate-50 border border-slate-300 px-2.5 py-1.5 rounded-xl text-xs">
                                     <button type="submit" class="bg-orange-500 text-slate-950 font-black text-xs px-3 py-1.5 rounded-xl">Aportar</button>
                                 </form>
@@ -1823,7 +1824,7 @@
             <h3 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
                 <i data-lucide="lock" class="w-5 h-5 text-orange-500"></i> Iniciar Sesión
             </h3>
-            <form action="/auth/login" method="POST" class="space-y-4 form-con-carga" onsubmit="ocultarTodasLasClaves()">
+            <form action="/auth/login" method="POST" class="space-y-4 form-con-carga" onsubmit="ocultarTodasLasClaves()"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div>
                     <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Usuario</label>
                     <input type="text" id="input-user-login" name="usuario" autocomplete="username" autocapitalize="none" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-orange-500 focus:outline-none" required>
@@ -1857,7 +1858,7 @@
             <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs text-emerald-900 font-medium">
                 Entrarás directo como <strong>Público General</strong> para comprar y publicar en el Mercado Local.
             </div>
-            <form action="/auth/registro" method="POST" class="space-y-3 form-con-carga" onsubmit="ocultarTodasLasClaves()">
+            <form action="/auth/registro" method="POST" class="space-y-3 form-con-carga" onsubmit="ocultarTodasLasClaves()"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div>
                     <label class="block text-[11px] font-extrabold text-slate-500 uppercase mb-1">Nombre Completo</label>
                     <input type="text" name="nombre" autocomplete="name" placeholder="Ej: Juan Pérez" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold" required>
@@ -1991,7 +1992,7 @@
                 <h3 class="text-sm font-extrabold uppercase text-slate-900">Configuración de Mi Taller</h3>
                 <button type="button" onclick="cerrarModalActivo()" class="text-slate-400 hover:text-red-500 text-xl font-black leading-none">&times;</button>
             </div>
-            <form action="/taller/guardar-perfil" method="POST" class="space-y-2.5 form-con-carga">
+            <form action="/taller/guardar-perfil" method="POST" class="space-y-2.5 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div>
                     <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Nombre del Taller</label>
                     <input type="text" name="nombre_taller" value="{{ mi_taller.nombre_taller if mi_taller else '' }}" placeholder="Ej: Servicio Automotriz Mayab" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold">
@@ -2108,7 +2109,7 @@
                 <button type="button" onclick="cerrarModalActivo()" class="text-slate-400 hover:text-red-500 text-2xl font-black leading-none">&times;</button>
             </div>
 
-            <form id="form-editar-pieza" method="POST" class="space-y-3 form-con-carga">
+            <form id="form-editar-pieza" method="POST" class="space-y-3 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Categoría</label>
@@ -2241,7 +2242,7 @@
                 </div>
             </form>
 
-            <form id="form-eliminar-pieza-admin" method="POST" class="pt-2 border-t border-slate-100 form-con-carga" onsubmit="return confirm('¿Dar de baja definitivamente esta refacción del inventario activo?');">
+            <form id="form-eliminar-pieza-admin" method="POST" class="pt-2 border-t border-slate-100 form-con-carga" onsubmit="return confirm('¿Dar de baja definitivamente esta refacción del inventario activo?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <button type="submit" class="w-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold py-2 rounded-xl text-[11px] uppercase inline-flex items-center justify-center gap-1">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Dar de Baja Refacción (Error de Captura)
                 </button>
@@ -2292,7 +2293,7 @@
                     </div>
                     <p id="detalle-ganador-info" class="text-xs font-extrabold text-slate-800"></p>
 
-                    <form id="form-pujar-subasta" method="POST" class="flex gap-2 form-con-carga">
+                    <form id="form-pujar-subasta" method="POST" class="flex gap-2 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <input type="number" step="50" name="monto" id="input-monto-puja" required class="flex-1 bg-white border border-amber-400 p-2.5 rounded-xl text-sm font-black">
                         <button type="submit" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs uppercase shadow">Pujar</button>
                     </form>
@@ -2314,7 +2315,7 @@
                 </h3>
                 <button type="button" onclick="cerrarModalActivo()" class="text-slate-400 hover:text-red-500 text-2xl font-black leading-none">&times;</button>
             </div>
-            <form id="form-editar-mercado" method="POST" class="space-y-2.5 form-con-carga">
+            <form id="form-editar-mercado" method="POST" class="space-y-2.5 form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div>
                     <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Título</label>
                     <input type="text" id="edit-merc-titulo" name="titulo" required class="w-full bg-slate-50 border border-slate-300 p-2.5 rounded-xl text-xs font-bold">
@@ -2482,7 +2483,7 @@
             <h3 class="text-base font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-1.5">
                 <i data-lucide="key-round" class="w-4 h-4 text-orange-500"></i> Cambiar mi Contraseña
             </h3>
-            <form action="/auth/cambiar-clave" method="POST" class="space-y-3 form-con-carga" onsubmit="ocultarTodasLasClaves()">
+            <form action="/auth/cambiar-clave" method="POST" class="space-y-3 form-con-carga" onsubmit="ocultarTodasLasClaves()"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div>
                     <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Contraseña Actual o Temporal</label>
                     <input type="password" name="clave_actual" autocomplete="current-password" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
@@ -3135,7 +3136,7 @@
                 compatBox.classList.add('hidden');
             }
 
-            if (ES_OPERADOR) {
+            if (ES_OPERADOR || {{ 'true' if usuario and usuario.rol.value == 'Almacen' else 'false' }}) {
                 document.getElementById('pieza-det-ubicacion').textContent = p.ubicacion_fisica;
                 document.getElementById('pieza-det-dueno').textContent = p.dueno_nombre;
                 document.getElementById('pieza-det-costo').textContent = `$${Number(p.precio_real || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
@@ -3155,7 +3156,7 @@
 
             if (ES_OPERADOR) {
                 htmlAcc += `
-                    <form action="/productos/vender/${p.id}" method="POST" class="bg-slate-900 text-white p-3 rounded-2xl space-y-2 mt-2 form-con-carga" onsubmit="return confirm('¿Confirmar venta de refacción #${p.id}?');">
+                    <form action="/productos/vender/${p.id}" method="POST" class="bg-slate-900 text-white p-3 rounded-2xl space-y-2 mt-2 form-con-carga" onsubmit="return confirm('¿Confirmar venta de refacción #${p.id}?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <span class="text-[10px] font-extrabold uppercase text-orange-400 block">Registro de Venta en Mostrador</span>
                         <div class="grid grid-cols-2 gap-2">
@@ -3173,7 +3174,7 @@
                         </button>
                     </form>
                     <div class="grid grid-cols-${ES_ADMIN ? '2' : '1'} gap-2">
-                        <form action="/productos/apartar/${p.id}" method="POST" class="form-con-carga">
+                        <form action="/productos/apartar/${p.id}" method="POST" class="form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold py-2.5 rounded-xl text-xs uppercase border border-amber-300">
                                 ${p.apartado ? '🔓 Liberar Apartado' : '⏳ Apartar 2 Horas'}
@@ -4111,7 +4112,7 @@
                 if (a.es_subasta && a.ganador_id && !a.vendido) {
                     html += `<button type="button" onclick="abrirWhatsAppMercado(${a.id}, 'ganador', ${argJS('Hola ' + a.ganador_nombre + ', ganaste la subasta de "' + a.titulo + '" en AutoStock Mayab Cancún.')})" class="block w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl text-xs uppercase text-center shadow">WhatsApp del Ganador</button>`;
                     if (a.subasta_expirada || (a.subasta_fin && new Date(a.subasta_fin) <= new Date())) html += `
-                        <form action="/mercado/subasta-incumplida/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Reportar que el ganador no concretó? Se le aplicará 1 strike y la subasta pasará al 2do postor o se reactivará 24h.');">
+                        <form action="/mercado/subasta-incumplida/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Reportar que el ganador no concretó? Se le aplicará 1 strike y la subasta pasará al 2do postor o se reactivará 24h.');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">⚠️ No Concretó (Pasar al 2.º Lugar / Reactivar)</button>
                         </form>
                     `;
@@ -4120,13 +4121,13 @@
                 if (!bloqueada) html += `<button type="button" onclick="abrirModalEditarMercado(${a.id})" class="w-full bg-orange-100 hover:bg-orange-200 text-orange-950 border border-orange-300 font-extrabold py-2.5 rounded-xl text-xs uppercase">✏️ Editar Publicación</button>`;
                 if (!a.vendido) {
                     html += `
-                        <form action="/mercado/vendido/${a.id}" method="POST" class="form-con-carga">
+                        <form action="/mercado/vendido/${a.id}" method="POST" class="form-con-carga"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit" class="w-full bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs uppercase">✅ Marcar como Vendido</button>
                         </form>
                     `;
                 }
                 if (!bloqueada) html += `
-                    <form action="/mercado/eliminar/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Eliminar esta publicación permanentemente?');">
+                    <form action="/mercado/eliminar/${a.id}" method="POST" class="form-con-carga" onsubmit="return confirm('¿Eliminar esta publicación permanentemente?');"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit" class="w-full bg-red-50 text-red-700 border border-red-200 font-extrabold py-2 rounded-xl text-xs uppercase">🗑️ Eliminar Publicación</button>
                     </form>
                 `;
