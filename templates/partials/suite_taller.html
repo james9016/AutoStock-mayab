@@ -232,6 +232,7 @@
 </svg>
                         <div id="capa-pines-auto" class="absolute inset-0 pointer-events-none"></div>
                     </div>
+                    <ul id="lista-danos" aria-live="polite" class="flex flex-wrap gap-2"></ul>
                     <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pt-1">
                         <input type="checkbox" id="chk-sin-golpes" onchange="if(this.checked) limpiarMarcadoresAuto()" class="rounded w-4 h-4 text-emerald-600">
                         <span>Carrocería sin golpes visibles al ingreso</span>
@@ -303,7 +304,7 @@
                 </div>
             </div>
 
-            <button type="submit" onclick="prepararEnvioRecepcion()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2">
+            <button type="submit" id="btn-guardar-recepcion" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2">
                 <i data-lucide="qr-code" class="w-5 h-5 text-emerald-400"></i>
                 <span>Guardar Recepción y Generar Carnet QR</span>
             </button>
@@ -318,11 +319,11 @@
                 <button type="button" id="btn-recordatorios" aria-pressed="false" class="bg-white border border-slate-300 px-3 rounded-xl text-xs font-extrabold">Servicios en 30 días</button>
             </div>
             <div id="pills-estado" class="flex gap-1.5 overflow-x-auto" role="group" aria-label="Filtrar por estatus">
-                {% for est in ['Todas', 'Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'En Reparación', 'Terminado', 'Entregado'] %}
+                {% for est in ['Todas', 'Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'Esperando Refacción', 'En Reparación', 'Terminado', 'Entregado', 'Cancelado'] %}
                 <button type="button" data-estado="{{ '' if loop.first else est }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="pill-estado shrink-0 min-h-[40px] px-3 rounded-full border border-slate-300 text-xs font-extrabold">{{ est }}</button>
                 {% endfor %}
             </div>
-            {% set colores_estado = {'Recibido': 'border-l-slate-400', 'En Diagnóstico': 'border-l-violet-500', 'Pendiente de Autorizar': 'border-l-amber-500', 'En Reparación': 'border-l-blue-500', 'Terminado': 'border-l-emerald-500', 'Entregado': 'border-l-slate-800'} %}
+            {% set colores_estado = {'Recibido': 'border-l-slate-400', 'En Diagnóstico': 'border-l-violet-500', 'Pendiente de Autorizar': 'border-l-amber-500', 'Esperando Refacción': 'border-l-orange-500', 'Cancelado': 'border-l-red-500', 'En Reparación': 'border-l-blue-500', 'Terminado': 'border-l-emerald-500', 'Entregado': 'border-l-slate-800'} %}
             {% for r in recepciones_taller %}
             <div class="card-recepcion-item bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 {{ colores_estado.get(r.estado, 'border-l-slate-300') }} space-y-3"
                  data-texto="{{ r.folio }} {{ r.cliente_nombre }} {{ r.cliente_telefono }} {{ r.vehiculo }} {{ r.placas }}"
@@ -347,7 +348,7 @@
                         <a href="/suite/recepcion/{{ r.id }}/pdf" target="_blank" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF
                         </a>
-                        <button type="button" onclick='cargarOrdenEnCotizador({{ r.id }}, {{ r.cliente_nombre|tojson }}, {{ r.cliente_telefono|tojson }}, {{ r.vehiculo|tojson }}, {{ r.placas|tojson }})'
+                        <button type="button" data-cot-orden="{{ r.id }}" data-cotizacion="{{ r.cotizacion_json or '' }}" onclick='cargarOrdenEnCotizador({{ r.id }}, {{ r.cliente_nombre|tojson }}, {{ r.cliente_telefono|tojson }}, {{ r.vehiculo|tojson }}, {{ r.placas|tojson }})'
                                 class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold px-3 py-2 rounded-xl flex items-center gap-1">
                             <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Cotizar
                         </button>
@@ -358,7 +359,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <div class="sm:col-span-4">
                         <select name="estado" class="w-full bg-white border border-slate-300 p-2 rounded-lg text-xs font-extrabold">
-                            {% for est_opt in ['Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'En Reparación', 'Terminado', 'Entregado'] %}
+                            {% for est_opt in ['Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'Esperando Refacción', 'En Reparación', 'Terminado', 'Entregado', 'Cancelado'] %}
                             <option value="{{ est_opt }}" {{ 'selected' if r.estado == est_opt else '' }}>{{ est_opt }}</option>
                             {% endfor %}
                         </select>
@@ -408,14 +409,16 @@
                 <p class="text-xs text-slate-500">Agrega refacciones del catálogo o mano de obra con tus propias tarifas.</p>
             </div>
             <input type="hidden" id="cotiz-orden-vinculada-id" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,18rem)_auto] gap-2 w-full sm:w-auto items-center">
             <button type="button" onclick="nuevaCotizacion()" class="min-h-[40px] border border-slate-300 px-3 rounded-xl text-xs font-extrabold">Nueva Cotización</button>
-            <select id="cotiz-select-orden" aria-label="Orden activa" class="min-h-[40px] bg-slate-50 border border-slate-300 px-2 rounded-xl text-xs font-bold max-w-full">
+            <select id="cotiz-select-orden" aria-label="Orden activa" class="min-h-[40px] bg-slate-50 border border-slate-300 px-2 rounded-xl text-xs font-bold w-full min-w-0">
                 <option value="">Sin orden vinculada</option>
-                {% for r in recepciones_taller if r.estado != 'Entregado' %}
+                {% for r in recepciones_taller if r.estado not in ['Entregado', 'Cancelado'] %}
                 <option value="{{ r.id }}" data-cliente="{{ r.cliente_nombre }}" data-telefono="{{ r.cliente_telefono or '' }}" data-vehiculo="{{ r.vehiculo }}" data-placas="{{ r.placas or '' }}">{{ r.folio }} — {{ r.vehiculo }} ({{ r.placas or 'Sin placas' }})</option>
                 {% endfor %}
             </select>
             <span id="badge-orden-vinculada" class="hidden text-[11px] font-black bg-amber-100 text-amber-800 px-3 py-1 rounded-full"></span>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -482,13 +485,13 @@
                 <span id="cotiz-total-display" class="text-2xl font-black text-emerald-400">$0.00 MXN</span>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="descargarPdfCotizacion()" class="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
+                <button type="button" id="btn-pdf-cotiz" onclick="descargarPdfCotizacion()" class="border border-slate-500 text-white font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
                     <i data-lucide="file-down" class="w-4 h-4"></i> PDF Formal
                 </button>
-                <button type="button" onclick="vincularCotizacionAOrden()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
+                <button type="button" id="btn-vincular-cotiz" onclick="vincularCotizacionAOrden()" class="border border-amber-400 text-amber-300 font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
                     <i data-lucide="qr-code" class="w-4 h-4"></i> Vincular a Orden QR
                 </button>
-                <button type="button" onclick="enviarCotizacionWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
+                <button type="button" onclick="enviarCotizacionWhatsApp()" class="border border-emerald-500 text-emerald-300 font-black text-xs px-4 py-3 rounded-xl flex items-center gap-1.5">
                     <i data-lucide="send" class="w-4 h-4"></i> WhatsApp
                 </button>
             </div>
