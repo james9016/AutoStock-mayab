@@ -29,9 +29,11 @@ ESTADOS_ORDEN_VALIDOS = [
     "Recibido",
     "En Diagnóstico",
     "Pendiente de Autorizar",
+    "Esperando Refacción",
     "En Reparación",
     "Terminado",
     "Entregado",
+    "Cancelado",
 ]
 
 
