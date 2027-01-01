@@ -151,10 +151,8 @@ def actualizar_estado_recepcion(
         nueva = f"[{sello}] {notas_avance.strip()}"[:1500]
         previas = (rec.notas_avance or "").strip()
         rec.notas_avance = f"{previas}\n{nueva}".strip()[-1500:]
-    if proximo_servicio_fecha.strip():
-        rec.proximo_servicio_fecha = proximo_servicio_fecha.strip()[:20]
-    if proximo_servicio_nota.strip():
-        rec.proximo_servicio_nota = proximo_servicio_nota.strip()[:200]
+    rec.proximo_servicio_fecha = proximo_servicio_fecha.strip()[:20] or None
+    rec.proximo_servicio_nota = proximo_servicio_nota.strip()[:200] or None
 
     utils.registrar_auditoria(db, u.id, "ESTADO_ORDEN", f"{rec.folio} -> {rec.estado}")
     db.commit()
