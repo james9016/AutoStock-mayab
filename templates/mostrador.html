@@ -104,9 +104,9 @@
       /* Suite Taller: identidad propia, distinta del comercio */
       body.modo-suite { background:#0f172a !important; }
       #sec-suite-taller { color:#e2e8f0; }
-      #sec-suite-taller :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-blue-50,.bg-blue-50\/70):not(#contenedor-diagrama-auto) { background:#1e293b !important; border-color:#334155 !important; }
-      #sec-suite-taller :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-blue-900,.text-blue-800) { color:#f1f5f9 !important; }
-      #sec-suite-taller :is(.text-slate-600,.text-slate-500,.text-slate-400) { color:#94a3b8 !important; }
+      #sec-suite-taller :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-blue-50,.bg-blue-50\/70):not(#contenedor-diagrama-auto):not(button):not(a) { background:#1e293b !important; border-color:#334155 !important; }
+      #sec-suite-taller :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-blue-900,.text-blue-800):not(button):not(a) { color:#f1f5f9 !important; }
+      #sec-suite-taller :is(.text-slate-600,.text-slate-500,.text-slate-400):not(button):not(a) { color:#94a3b8 !important; }
       #sec-suite-taller :is(input:not([type=checkbox]),select,textarea) { background:#0f172a !important; color:#f8fafc !important; border-color:#334155 !important; min-height:40px; }
       #sec-suite-taller #contenedor-diagrama-auto, #sec-suite-taller #contenedor-diagrama-auto * { border-color:#cbd5e1; }
       #sec-suite-taller div:has(> #canvas-firma-recepcion) { background:#f8fafc !important; }
@@ -4978,6 +4978,18 @@
             };
             window.cargarOrdenEnCotizador = (id, cli, tel, veh, placas) => {
                 activarSubtabSuite('cotizador');
+                const anterior = document.getElementById('cotiz-orden-vinculada-id').value;
+                let guardada = null;
+                try { guardada = JSON.parse(document.querySelector(`[data-cot-orden="${id}"]`)?.dataset.cotizacion || 'null'); } catch { guardada = null; }
+                if (guardada || (anterior && anterior !== String(id))) {
+                    const items = Array.isArray(guardada) ? guardada : (guardada?.items || []);
+                    ITEMS_COTIZ.splice(0, ITEMS_COTIZ.length, ...items.map(i => ({ descripcion: String(i.descripcion || ''), cantidad: Number(i.cantidad) || 1, precio_unitario: Number(i.precio_unitario) || 0 })));
+                    document.getElementById('cotiz-descuento').value = guardada?.descuento || 0;
+                    document.getElementById('cotiz-iva').checked = !!guardada?.iva;
+                    document.getElementById('cotiz-notas').value = guardada?.notas || '';
+                    renderizarCotizador();
+                }
+                document.getElementById('btn-vincular-cotiz')?.classList.add('bg-amber-500', '!text-slate-950');
                 document.getElementById('cotiz-orden-vinculada-id').value = id;
                 const selector = document.getElementById('cotiz-select-orden');
                 if (selector) selector.value = String(id);
@@ -4991,6 +5003,12 @@
 
             window.descargarPdfCotizacion = async () => {
                 if (!ITEMS_COTIZ.length) return mostrarToast('Agrega al menos una partida', 'err');
+                const boton = document.getElementById('btn-pdf-cotiz');
+                if (boton.disabled) return;
+                const etiqueta = boton.innerHTML;
+                boton.disabled = true;
+                boton.innerHTML = '<span class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span> Generando…';
+                try {
                 const r = await fetch('/cotizacion/pdf', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -5008,13 +5026,21 @@
                     const error = await r.json().catch(() => ({}));
                     return mostrarToast(typeof error.detail === 'string' ? error.detail : 'Error al generar PDF', 'err');
                 }
-                const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'Cotizacion_Taller.pdf'; a.click();
+                const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') || '')?.[1] || 'Cotizacion_Taller.pdf'; a.click();
+                } catch {
+                    mostrarToast('Sin conexión al generar el PDF', 'err');
+                } finally {
+                    boton.disabled = false;
+                    boton.innerHTML = etiqueta;
+                }
             };
 
             window.vincularCotizacionAOrden = async () => {
                 const id = document.getElementById('cotiz-orden-vinculada-id').value;
                 if (!id) return mostrarToast('Abre el cotizador desde una orden en "Órdenes y QR"', 'err');
                 if (!ITEMS_COTIZ.length) return mostrarToast('Agrega al menos un concepto', 'err');
+                if (document.getElementById('btn-tarifa-cotiz')?.dataset.tarifa === 'taller' &&
+                    !confirm('Tienes activa la Tarifa Taller. El cliente verá estos precios en su QR. ¿Publicarlos?')) return;
                 const r = await fetch(`/suite/recepcion/${id}/vincular-cotizacion`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -5024,9 +5050,26 @@
                         notas: document.getElementById('cotiz-notas').value.trim()
                     })
                 });
-                if (r.ok) mostrarToast('Presupuesto vinculado al QR del cliente');
+                if (r.ok) {
+                    const tarjeta = document.querySelector(`[data-cot-orden="${id}"]`);
+                    if (tarjeta) tarjeta.dataset.cotizacion = JSON.stringify({ items: ITEMS_COTIZ, descuento: +document.getElementById('cotiz-descuento').value || 0, iva: document.getElementById('cotiz-iva').checked, notas: document.getElementById('cotiz-notas').value.trim() });
+                    mostrarToast('Presupuesto vinculado al QR del cliente');
+                }
             };
 
+            const pintarFotos = (hid, lbl, prev, max) => {
+                const fotos = hid.value ? JSON.parse(hid.value) : [];
+                if (lbl) lbl.textContent = `${fotos.length} / ${max} fotos`;
+                if (!prev) return;
+                prev.innerHTML = fotos.map((s, i) => `<span class="relative inline-block"><img src="${s}" alt="Foto ${i + 1}" class="w-16 h-16 rounded-lg object-cover border"><button type="button" data-foto="${i}" aria-label="Quitar foto ${i + 1}" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white font-black leading-none">×</button></span>`).join('');
+                prev.onclick = (e) => {
+                    const boton = e.target.closest('[data-foto]');
+                    if (!boton) return;
+                    fotos.splice(Number(boton.dataset.foto), 1);
+                    hid.value = JSON.stringify(fotos);
+                    pintarFotos(hid, lbl, prev, max);
+                };
+            };
             const enlazarCamaraAcumulativa = (camId, hidId, lblId, prevId, max) => {
                 const cam = document.getElementById(camId), hid = document.getElementById(hidId), lbl = document.getElementById(lblId);
                 cam?.addEventListener('change', async () => {
@@ -5038,8 +5081,7 @@
                     }
                     hid.value = JSON.stringify(actual);
                     if (lbl) lbl.textContent = `${actual.length} / ${max} fotos listas`;
-                    const prev = document.getElementById(prevId);
-                    if (prev) prev.innerHTML = actual.map(s => `<img src="${s}" class="w-14 h-14 rounded-lg object-cover border">`).join('');
+                    pintarFotos(hid, lbl, document.getElementById(prevId), max);
                     cam.value = '';
                 });
             };
@@ -5104,11 +5146,25 @@
                 if (capa) capa.innerHTML = PUNTOS_CARROCERIA.map((p, i) =>
                     `<span data-pin="${i}" title="${p.tipo}: tocar para quitar" style="left:${p.xPct}%;top:${p.yPct}%;background:${p.color}" class="pointer-events-auto cursor-pointer absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border-2 border-white shadow text-white text-[11px] font-black flex items-center justify-center">${p.inicial}</span>`
                 ).join('');
+                const lista = document.getElementById('lista-danos');
+                if (lista) lista.innerHTML = PUNTOS_CARROCERIA.map((p, i) => `<li class="flex items-center gap-1.5 border border-slate-300 rounded-full pl-3 pr-1 py-1 text-xs font-bold">#${i + 1} [${escaparHTML(p.tipo)}] ${escaparHTML(p.zona)}<button type="button" data-quitar="${i}" aria-label="Quitar daño ${i + 1}" class="w-6 h-6 rounded-full bg-red-600 text-white leading-none">×</button></li>`).join('');
                 const hid = document.getElementById('rec-danos-hidden');
                 if (hid) hid.value = PUNTOS_CARROCERIA.length ? PUNTOS_CARROCERIA.map((p, i) => `#${i + 1} [${p.tipo}] ${p.zona}`).join(' | ') : 'Carrocería sin golpes visibles';
             }            
             const formRecepcion = document.getElementById('form-recepcion-taller');
-            formRecepcion?.addEventListener('submit', () => prepararEnvioRecepcion());
+            formRecepcion?.addEventListener('submit', (e) => {
+                const boton = document.getElementById('btn-guardar-recepcion');
+                if (boton.disabled) return e.preventDefault();
+                prepararEnvioRecepcion();
+                boton.disabled = true;
+                boton.innerHTML = '<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Guardando…';
+            });
+            document.getElementById('lista-danos')?.addEventListener('click', (e) => {
+                const boton = e.target.closest('[data-quitar]');
+                if (!boton) return;
+                PUNTOS_CARROCERIA.splice(Number(boton.dataset.quitar), 1);
+                renderizarPinesDiagrama();
+            });
             const proximo = formRecepcion?.querySelector('[name="proximo_servicio_fecha"]');
             if (proximo) proximo.min = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(new Date());
             window.prepararEnvioRecepcion = () => {
@@ -5152,6 +5208,7 @@
                 if (o.value) return cargarOrdenEnCotizador(o.value, o.dataset.cliente, o.dataset.telefono, o.dataset.vehiculo, o.dataset.placas);
                 document.getElementById('cotiz-orden-vinculada-id').value = '';
                 document.getElementById('badge-orden-vinculada').classList.add('hidden');
+                document.getElementById('btn-vincular-cotiz')?.classList.remove('bg-amber-500', '!text-slate-950');
             });
 
             window.enviarCotizacionWhatsApp = () => {
@@ -5179,9 +5236,9 @@
             };
 
             window.filtrarDiagramasTabla = (q) => {
-                const txt = (q || '').trim().toLowerCase();
+                const palabras = (q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
                 document.querySelectorAll('.item-diagrama').forEach(el => {
-                    el.classList.toggle('hidden', txt && !(el.dataset.busqueda || '').includes(txt));
+                    el.classList.toggle('hidden', !palabras.every(p => (el.dataset.busqueda || '').toLowerCase().includes(p)));
                 });
             };
 
@@ -5230,12 +5287,14 @@ function imprimirTicketQR() {
 function filtrarHistorialRecepciones() {
     const q = (document.getElementById('filtro-historial-rec')?.value || '').trim().toLowerCase();
     const soloProximos = document.getElementById('btn-recordatorios')?.getAttribute('aria-pressed') === 'true';
-    const limite = Date.now() + 30 * 86400000;
+    const diaCancun = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' });
+    const inicioHoy = diaCancun.format(new Date());
+    const limite = diaCancun.format(new Date(Date.now() + 30 * 86400000));
     document.querySelectorAll('.card-recepcion-item').forEach((c) => {
-        const fecha = Date.parse(c.dataset.proximo);
+        const fecha = (c.dataset.proximo || '').slice(0, 10);
         const coincide = c.dataset.texto.toLowerCase().includes(q);
         const estado = document.querySelector('.pill-estado[aria-pressed="true"]')?.dataset.estado || '';
-        c.classList.toggle('hidden', !coincide || (soloProximos && !(fecha <= limite)) || (!!estado && c.dataset.estado !== estado));
+        c.classList.toggle('hidden', !coincide || (soloProximos && !(fecha && fecha >= inicioHoy && fecha <= limite)) || (!!estado && c.dataset.estado !== estado));
     });
 }
 
