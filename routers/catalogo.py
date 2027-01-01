@@ -129,7 +129,7 @@ templates = Jinja2Templates(directory="templates")
 def pantalla(request: Request, u=Depends(security.obtener_usuario_actual)):
     if not u or u.rol.value not in PERSONAL:
         return RedirectResponse("/mostrador", status_code=303)
-    return templates.TemplateResponse(request=request, name="catalogo.html", context={"es_admin": u.rol == models.RolEnum.Administrador, "rol": u.rol.value,
+    return templates.TemplateResponse(request=request, name="catalogo.html", context={"es_admin": u.rol == models.RolEnum.Administrador, "rol": u.rol.value, "csrf_token": security.generar_token_csrf(str(u.id)),
         "categorias": [c.value for c in models.CategoriaEnum]})
 P, F, V, C = models.Producto, FichaPieza, Vehiculo, Compatibilidad
 
@@ -154,6 +154,7 @@ def _sku(db, pid):
     sku = "-".join(partes)[:105]
     if db.query(F).filter(F.sku == sku, F.producto_id != pid).first(): sku += f"-{pid}"
     f.sku = sku
+    p.sku = sku[:40]
 
 def _pieza(db, p):
     f = db.get(F, p.id)
@@ -330,12 +331,12 @@ class Ubicacion(BaseModel):
     ubicacion: str = Field(min_length=1, max_length=50)
 
 @router.get("/duenos")
-def duenos(db: Session = DB, u=Depends(inventario)):
+def duenos(db: Session = DB, u=Depends(admin)):
     roles = [models.RolEnum.Administrador, models.RolEnum.Vendedor]
     return [{"id": x.id, "nombre": x.nombre} for x in db.query(models.Usuario).filter(models.Usuario.rol.in_(roles))]
 
 @router.post("/piezas", status_code=201)
-def alta(d: AltaPieza, db: Session = DB, u=Depends(inventario)):
+def alta(d: AltaPieza, db: Session = DB, u=Depends(admin)):
     dueno = db.get(models.Usuario, d.dueno_id)
     if not dueno or dueno.rol.value not in ("Administrador", "Vendedor"): raise HTTPException(422, "Dueño no válido")
     p = P(categoria=d.categoria, nombre_refaccion=d.nombre.strip(), marca=d.marca.strip(), modelo=d.modelo.strip(),
