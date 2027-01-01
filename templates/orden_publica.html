@@ -59,6 +59,8 @@
                     {% set badge_cls = 'bg-slate-100 text-slate-800 border-slate-300' %}
                     {% if est == 'En Diagnóstico' %}{% set badge_cls = 'bg-blue-50 text-blue-700 border-blue-200' %}
                     {% elif est == 'Pendiente de Autorizar' %}{% set badge_cls = 'bg-amber-50 text-amber-800 border-amber-300' %}
+                    {% elif est == 'Esperando Refacción' %}{% set badge_cls = 'bg-yellow-50 text-yellow-800 border-yellow-300' %}
+                    {% elif est == 'Cancelado' %}{% set badge_cls = 'bg-red-50 text-red-700 border-red-300' %}
                     {% elif est == 'En Reparación' %}{% set badge_cls = 'bg-orange-50 text-orange-700 border-orange-300' %}
                     {% elif est == 'Terminado' %}{% set badge_cls = 'bg-emerald-50 text-emerald-700 border-emerald-300' %}
                     {% elif est == 'Entregado' %}{% set badge_cls = 'bg-slate-900 text-white border-slate-900' %}
@@ -72,10 +74,11 @@
             </div>
 
             <!-- Barra de Progreso Visual -->
-            {% set pasos = ['Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'En Reparación', 'Terminado', 'Entregado'] %}
+            {% set pasos = ['Recibido', 'En Diagnóstico', 'Pendiente de Autorizar', 'Esperando Refacción', 'En Reparación', 'Terminado', 'Entregado'] %}
             {% set idx_actual = pasos.index(est) if est in pasos else 0 %}
-            <div class="py-4">
-                <div class="grid grid-cols-6 gap-1.5">
+            {% if est == 'Cancelado' %}<p class="my-4 p-3 rounded-xl bg-red-50 border border-red-300 text-red-700 text-sm font-extrabold text-center">Esta orden fue cancelada.</p>{% endif %}
+            <div class="py-4 {{ 'hidden' if est == 'Cancelado' else '' }}">
+                <div class="grid grid-cols-7 gap-1">
                     {% for p in pasos %}
                     <div class="space-y-1">
                         <div class="h-2 rounded-full {{ 'bg-emerald-500' if loop.index0 <= idx_actual else 'bg-slate-200' }}"></div>
