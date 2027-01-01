@@ -90,7 +90,20 @@ def sanitizar_filename(nombre: str, default: str = "Documento") -> str:
     return limpio[:40] or default
 
 
+def es_url_storage_valida(url: str) -> bool:
+    """Solo acepta archivos públicos del Storage configurado (evita SSRF)."""
+    base = urllib.parse.urlsplit(os.getenv("SUPABASE_URL", "").strip())
+    try:
+        p = urllib.parse.urlsplit((url or "").strip())
+    except ValueError:
+        return False
+    ruta = urllib.parse.unquote(p.path)
+    return (p.scheme == "https" and bool(base.netloc) and p.netloc == base.netloc
+            and ruta.startswith("/storage/v1/object/public/") and ".." not in ruta.split("/"))
+
+
 def redirigir_alerta(ruta: str, tipo: str, mensaje: str) -> RedirectResponse:
+    ruta, mensaje = (x.replace("\r", " ").replace("\n", " ") for x in (ruta, mensaje))
     partes = urllib.parse.urlsplit(ruta)
     extra = urllib.parse.urlencode({tipo: mensaje})
     consulta = f"{partes.query}&{extra}" if partes.query else extra
@@ -128,7 +141,7 @@ def subir_archivo_a_storage(data_str: str, carpeta: str = "general") -> str | No
     bucket = os.getenv("SUPABASE_BUCKET", "fotos-autostock").strip()
 
     if limpio.startswith("https://"):
-        if supabase_url and limpio.startswith(f"{supabase_url}/storage/v1/object/public/"):
+        if es_url_storage_valida(limpio):
             return limpio.split()[0][:500]
         return None
 
@@ -179,7 +192,7 @@ def subir_archivo_a_storage(data_str: str, carpeta: str = "general") -> str | No
 
 
 def precio_taller(publico: Decimal, costo: Decimal) -> Decimal:
-    """Precio de mecánico: público menos el 13.5 % de la ganancia."""
+    """Precio de mecánico: público menos el descuento de taller sobre la ganancia."""
     ganancia = max(Decimal("0.00"), publico - costo)
     return a_decimal(publico - ganancia * MARGEN_TALLER_PCT / 100)
 
