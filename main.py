@@ -851,6 +851,7 @@ def vista_mostrador(
                 "firma_cliente": rec.firma_cliente or "",
                 "proximo_servicio_fecha": rec.proximo_servicio_fecha or "",
                 "fecha": formatear_cancun(rec.fecha_recepcion),
+                "cotizacion_json": rec.cotizacion_json or "",
             })
 
     talleres_directorio = []
