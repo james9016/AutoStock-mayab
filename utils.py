@@ -242,6 +242,7 @@ def eliminar_archivo_storage(url: str | None):
             headers={"Authorization": f"Bearer {supabase_key}", "apikey": supabase_key},
             method="DELETE",
         )
-        urllib.request.urlopen(req, timeout=5)
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            resp.read()
     except Exception as e:
         log.warning("No se pudo borrar %s: %s", ruta_rel, e)
