@@ -1,3 +1,5 @@
+import time
+import threading
 import io
 import json
 import os
@@ -707,3 +709,109 @@ def vista_publica_orden_qr(
             "historial_placas": historial_placas,
         },
     )
+
+
+# ─── Bóveda de diagramas en Google Drive ───────────────────────────────────
+_DRIVE_TIPOS = {"application/pdf": "pdf", "image/jpeg": "imagen", "image/png": "imagen", "image/webp": "imagen"}
+_DRIVE_CARPETA = "application/vnd.google-apps.folder"
+_drive_cache: dict = {"ts": 0.0, "marcas": None, "ids": {}}
+_drive_lock = threading.Lock()
+
+
+def usuario_boveda(u: models.Usuario = Depends(security.PermisoRol(["Administrador", "Mecanico", "Vendedor"]))):
+    if not utils.validar_licencia_suite(u):
+        raise HTTPException(403, "Tu licencia de Suite Taller no está activa")
+    return u
+
+
+def _drive():
+    """Cliente nuevo por petición: el de Google no es seguro entre hilos."""
+    from google.oauth2 import service_account
+    from googleapiclient.discovery import build
+    try:
+        info = json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"])
+        credenciales = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/drive.readonly"])
+    except (KeyError, ValueError):
+        raise HTTPException(503, "La bóveda de Google Drive no está configurada")
+    return build("drive", "v3", credentials=credenciales, cache_discovery=False)
+
+
+def _hijos(servicio, carpeta: str) -> list[dict]:
+    archivos, pagina = [], None
+    while True:
+        r = servicio.files().list(
+            q=f"'{carpeta}' in parents and trashed = false", pageSize=1000, pageToken=pagina,
+            fields="nextPageToken, files(id, name, mimeType, size)", orderBy="name",
+            supportsAllDrives=True, includeItemsFromAllDrives=True).execute(num_retries=2)
+        archivos += r.get("files", [])
+        pagina = r.get("nextPageToken")
+        if not pagina:
+            return archivos
+
+
+def _catalogo_drive(forzar: bool = False) -> list[dict]:
+    with _drive_lock:
+        if not forzar and _drive_cache["marcas"] is not None and time.monotonic() - _drive_cache["ts"] < 300:
+            return _drive_cache["marcas"]
+        raiz = os.getenv("DRIVE_FOLDER_ID", "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", raiz):
+            raise HTTPException(503, "Falta configurar DRIVE_FOLDER_ID")
+        servicio, marcas, ids = _drive(), [], {}
+        try:
+            for marca in (x for x in _hijos(servicio, raiz) if x["mimeType"] == _DRIVE_CARPETA):
+                archivos = []
+                for hijo in _hijos(servicio, marca["id"]):
+                    es_carpeta = hijo["mimeType"] == _DRIVE_CARPETA
+                    modelo = hijo["name"] if es_carpeta else "General"
+                    for f in (_hijos(servicio, hijo["id"]) if es_carpeta else [hijo]):
+                        tipo = _DRIVE_TIPOS.get(f["mimeType"])
+                        if tipo:
+                            ids[f["id"]] = f["name"]
+                            archivos.append({"id": f["id"], "nombre": f["name"], "modelo": modelo, "tipo": tipo,
+                                             "mb": round(int(f.get("size", 0)) / 1048576, 2)})
+                marcas.append({"marca": marca["name"], "archivos": archivos})
+        except HTTPException:
+            raise
+        except Exception as exc:
+            print(f"[DRIVE] Error al leer la bóveda: {exc}")
+            raise HTTPException(502, "No se pudo leer Google Drive. Intenta de nuevo")
+        _drive_cache.update(ts=time.monotonic(), marcas=marcas, ids=ids)
+        return marcas
+
+
+@router.get("/suite/diagramas/drive-catalogo")
+def drive_catalogo(forzar: int = 0, u: models.Usuario = Depends(usuario_boveda)):
+    return {"ok": True, "marcas": _catalogo_drive(bool(forzar))}
+
+
+@router.get("/suite/diagramas/drive-archivo/{file_id}")
+def drive_archivo(file_id: str, u: models.Usuario = Depends(usuario_boveda)):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", file_id):
+        raise HTTPException(400, "Identificador no válido")
+    _catalogo_drive()
+    if file_id not in _drive_cache["ids"]:  # solo archivos que están dentro de la bóveda
+        raise HTTPException(404, "Archivo no encontrado")
+    from googleapiclient.http import MediaIoBaseDownload
+    servicio = _drive()
+    try:
+        meta = servicio.files().get(fileId=file_id, fields="size, mimeType", supportsAllDrives=True).execute(num_retries=2)
+    except Exception:
+        raise HTTPException(502, "No se pudo abrir el archivo en Drive")
+    if meta.get("mimeType") not in _DRIVE_TIPOS:
+        raise HTTPException(415, "Formato no soportado")
+
+    def bloques():
+        memoria = io.BytesIO()
+        bajada = MediaIoBaseDownload(memoria, servicio.files().get_media(fileId=file_id, supportsAllDrives=True), chunksize=1024 * 1024)
+        listo = False
+        while not listo:
+            _, listo = bajada.next_chunk(num_retries=2)
+            yield memoria.getvalue()
+            memoria.seek(0)
+            memoria.truncate()
+
+    return StreamingResponse(bloques(), media_type=meta["mimeType"], headers={
+        "Content-Length": str(meta["size"]), "Content-Disposition": "inline",
+        "Content-Encoding": "identity",  # evita que GZip altere el tamaño y el progreso
+        "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff"})
