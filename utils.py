@@ -1,3 +1,5 @@
+import resource
+import time
 import base64
 import concurrent.futures
 import html
@@ -75,6 +77,8 @@ def normalizar_telefono_mx(tel: str) -> str:
 def limpiar_texto_pdf(texto: str) -> str:
     if not texto:
         return ""
+    for original, simple in (("—", "-"), ("–", "-"), ("•", "·"), ("“", '"'), ("”", '"'), ("‘", "'"), ("’", "'"), ("…", "...")):
+        texto = texto.replace(original, simple)
     seguro = texto.encode("latin-1", errors="ignore").decode("latin-1")
     return html.escape(seguro)
 
@@ -246,3 +250,34 @@ def eliminar_archivo_storage(url: str | None):
             resp.read()
     except Exception as e:
         log.warning("No se pudo borrar %s: %s", ruta_rel, e)
+
+
+def obtener_metricas_memoria() -> dict:
+    """RAM máxima usada por este proceso (ru_maxrss viene en KB en Linux)."""
+    usada = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    try:
+        limite = float(os.getenv("RENDER_MEMORY_LIMIT_MB", "512")) or 512.0
+    except ValueError:
+        limite = 512.0
+    pct = round(usada * 100 / limite, 1)
+    return {"ram_usada_mb": round(usada, 1), "ram_limite_mb": limite, "porcentaje_uso": pct, "alerta_75": pct >= 75.0}
+
+
+_ultima_alerta_ram: float | None = None
+
+
+def metricas_sistema(db, engine) -> dict:
+    """Memoria y pool de conexiones; registra una alerta como máximo cada 30 minutos."""
+    global _ultima_alerta_ram
+    datos = obtener_metricas_memoria()
+    datos["conexiones_activas"] = getattr(engine.pool, "checkedout", lambda: 0)()
+    datos["pool_tamano"] = getattr(engine.pool, "size", lambda: 0)()
+    if datos["alerta_75"] and (_ultima_alerta_ram is None or time.monotonic() - _ultima_alerta_ram > 1800):
+        _ultima_alerta_ram = time.monotonic()
+        try:
+            registrar_auditoria(db, None, "ALERTA_SISTEMA", f"RAM al {datos['porcentaje_uso']}%")
+            db.commit()
+        except Exception as exc:
+            db.rollback()
+            print(f"[AVISO] No se pudo registrar la alerta de memoria: {exc}")
+    return datos
