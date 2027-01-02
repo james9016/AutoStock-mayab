@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from fastapi import Depends, Form, HTTPException, Request, status
+from fastapi import Depends, Form, HTTPException, Header, Request, status
 from jose import JWTError, jwt
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -163,3 +163,12 @@ def limitar(nombre: str, maximo: int, ventana_seg: int = 60):
             recientes.append(ahora)
             _PETICIONES[clave] = recientes
     return Depends(dependencia)
+
+
+def exigir_csrf_json(
+    x_csrf_token: str | None = Header(None),
+    usuario=Depends(obtener_usuario_actual),
+):
+    """CSRF para peticiones JSON: el token viaja en el encabezado X-CSRF-Token."""
+    if not validar_token_csrf(x_csrf_token, str(usuario.id) if usuario else "anon"):
+        raise HTTPException(status_code=403, detail="Sesión vencida: recarga la página")
