@@ -2673,6 +2673,7 @@
     <script id="data-anuncios" type="application/json">{{ anuncios_mercado|tojson }}</script>
 
     <script>window.AUTOSTOCK_CONFIG = {{ {"USUARIO_ID": usuario.id if usuario else none, "ROL_USUARIO": rol_actual, "ES_ADMIN": es_admin, "ES_OPERADOR": es_operador, "ES_MECANICO": es_mecanico, "WHATSAPP_MOSTRADOR": whatsapp_mostrador, "STRIKES_USUARIO": mis_strikes, "NOMBRE_TALLER": (mi_taller.nombre_taller if mi_taller else 'AutoStock Mayab'), "TIENE_PIN_CONFIGURADO": true if (mi_taller and mi_taller.pin_hash) else false, "CSRF_TOKEN": csrf_token, "ES_ALMACEN": true if (usuario and usuario.rol.value == 'Almacen') else false}|tojson }};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="/static/js/mostrador.js?v={{ js_version }}"></script>
     <script>
 // Ajusta el lienzo a la densidad de pantalla sin perder el trazo. Devuelve true si cambió.
