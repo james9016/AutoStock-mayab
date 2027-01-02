@@ -23,6 +23,7 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 <section id="t-piezas">
   <form id="buscar"><label>Pieza, número de parte, SKU, vehículo o motor<input name="q" placeholder="Ej. balata versa 2.4"></label><label>Año<input name="anio" type="number" min="1900" max="2100"></label><button class="pri">Buscar</button></form>
   <div class="tabla"><table><thead><tr><th>Pieza</th><th>SKU</th><th>Ubicación</th><th>Existencia</th><th>Precio real</th><th>Precio venta</th><th></th></tr></thead><tbody id="piezas"></tbody></table></div>
+  <div style="display:flex;gap:.75rem;align-items:center;justify-content:center;margin-top:.8rem"><button type="button" id="pag-ant">Anterior</button><span id="pag-num">Página 1</span><button type="button" id="pag-sig">Siguiente</button></div>
   <div id="detalle" class="caja" hidden>
     <h3 id="d-titulo"></h3>
     <form id="ficha">
@@ -80,14 +81,14 @@ input,select,textarea{font:inherit;padding:.55rem;border:1px solid #cbd5e1;borde
 </main><div id="aviso" role="status"></div>
 <script>
 const $ = s => document.querySelector(s), admin = document.body.dataset.admin === '1';
-let actual = null;
+let actual = null, pagina = 1;
 const rol = document.body.dataset.rol, sinPrecios = rol === 'Almacen' || rol === 'Supervisor';
 document.querySelectorAll('[data-roles]').forEach(e => { if (!e.dataset.roles.split(' ').includes(rol)) e.hidden = true; });
 if (sinPrecios) document.querySelectorAll('#t-piezas th').forEach(e => { if (e.textContent.startsWith('Precio')) e.hidden = true; });
 if (!admin) { document.querySelectorAll('.solo-admin').forEach(e => e.hidden = true); document.querySelectorAll('#ficha input,#ficha select,#ficha textarea').forEach(e => e.disabled = true); }
 function avisar(t) { $('#aviso').textContent = t; setTimeout(() => $('#aviso').textContent = '', 3500); }
 async function api(url, method = 'GET', body) {
-  const r = await fetch('/api' + url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  const r = await fetch('/api' + url, { method, headers: { 'X-CSRF-Token': document.body.dataset.csrf, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { avisar(typeof d.detail === 'string' ? d.detail : 'Revisa los datos capturados'); throw new Error(r.status); }
   return d;
@@ -97,9 +98,10 @@ function fila(celdas) { const tr = document.createElement('tr'); celdas.forEach(
 const nombreAuto = v => `${v.marca} ${v.modelo} ${v.anio} ${v.motor_litros ? v.motor_litros + 'L' : ''}`;
 const pesos = n => '$' + n.toLocaleString('es-MX');
 async function cargarPiezas() {
-  const f = new FormData($('#buscar')), p = new URLSearchParams({ q: f.get('q') });
+  const f = new FormData($('#buscar')), p = new URLSearchParams({ q: f.get('q'), pagina });
   if (f.get('anio')) p.set('anio', f.get('anio'));
   const lista = await api('/piezas?' + p);
+  $('#pag-num').textContent = 'Página ' + pagina; $('#pag-ant').disabled = pagina === 1; $('#pag-sig').disabled = lista.length < 50;
   $('#piezas').replaceChildren(...lista.map(x => fila([`#${x.id} ${x.nombre}`, x.ficha?.sku || 'Sin ficha', x.ubicacion, x.existencia, ...(sinPrecios ? [] : [pesos(x.precio_compra), pesos(x.precio_venta)]), boton('Ver ficha', () => abrir(x))])));
   if (!lista.length) $('#piezas').append(fila(['Sin resultados']));
 }
@@ -119,7 +121,9 @@ async function cargarVehiculos() {
   $('#ligar select').replaceChildren(...l.map(v => new Option(nombreAuto(v), v.id)));
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => document.querySelectorAll('nav button').forEach(o => { o.classList.toggle('on', o === b); $('#t-' + o.dataset.t).hidden = o !== b; }));
-$('#buscar').onsubmit = e => { e.preventDefault(); cargarPiezas(); };
+$('#buscar').onsubmit = e => { e.preventDefault(); pagina = 1; cargarPiezas(); };
+$('#pag-ant').onclick = () => { pagina--; cargarPiezas(); };
+$('#pag-sig').onclick = () => { pagina++; cargarPiezas(); };
 $('#ficha').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); await api(`/piezas/${actual}/ficha`, 'PUT', d); avisar('Ficha guardada'); cargarPiezas(); };
 $('#ligar').onsubmit = async e => { e.preventDefault(); await api(`/compatibilidad/${actual}/${new FormData(e.target).get('vid')}`, 'POST'); await compatibles(); cargarPiezas(); };
 $('#vehiculo').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); d.cilindros = d.cilindros || null; await api('/vehiculos', 'POST', d); e.target.reset(); avisar('Vehículo registrado'); cargarVehiculos(); };
