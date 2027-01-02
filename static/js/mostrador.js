@@ -195,6 +195,10 @@ let VEHICULOS = {};
                 window.history.pushState({ tipo: 'ancla' }, '', window.location.href);
                 return;
             }
+            if (window.Boveda?.atras()) {
+                window.history.pushState({ tipo: 'ancla' }, '', window.location.href);
+                return;
+            }
             if (vistaActual !== 'inicio') {
                 cambiarVista('inicio', true);
                 window.history.pushState({ tipo: 'ancla' }, '', window.location.href);
@@ -2291,6 +2295,8 @@ let VEHICULOS = {};
                 document.querySelectorAll('.subtab-suite').forEach(b => {
                     b.classList.toggle('activo', b.dataset.sub === sub);
                 });
+                if (sub === 'diagramas') window.Boveda.cargar();
+                else window.Boveda.cerrar();
             };
 
             window.abrirModalTicketQR = (id, folio, token, veh, placas) => {
@@ -2648,6 +2654,7 @@ let VEHICULOS = {};
             };
 
             window.filtrarDiagramasTabla = (q) => {
+                window.Boveda.filtrar(q);
                 const palabras = (q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
                 document.querySelectorAll('.item-diagrama').forEach(el => {
                     el.classList.toggle('hidden', !palabras.every(p => (el.dataset.busqueda || '').toLowerCase().includes(p)));
@@ -2683,3 +2690,185 @@ let VEHICULOS = {};
             } catch { /* sin conexión: se reintenta en el siguiente ciclo */ }
         }
         if (ES_ADMIN) { revisarSaludServidor(); setInterval(revisarSaludServidor, 60000); }
+
+// --- BÓVEDA DE DIAGRAMAS (Google Drive) ---
+window.Boveda = (() => {
+    const $ = (id) => document.getElementById(id);
+    const limpio = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const nodo = (tag, clase, texto) => Object.assign(document.createElement(tag), { className: clase || '', textContent: texto || '' });
+    let marcas = null, marcaActual = null, consulta = '', abierto = false, completo = false;
+    let pdf = null, tarea = null, dibujo = null, pag = 1, escala = 1, invertido = false, turno = 0;
+
+    async function cargar(forzar = false) {
+        if (!$('boveda') || (marcas && !forzar)) return;
+        $('boveda-estado').textContent = 'Sincronizando con Google Drive…';
+        try {
+            const r = await fetch(`/suite/diagramas/drive-catalogo${forzar ? '?forzar=1' : ''}`);
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.detail || 'No se pudo cargar la bóveda');
+            marcas = d.marcas;
+            marcaActual = marcas.find((m) => m.marca === marcaActual?.marca) || null;
+            $('boveda-estado').textContent = marcas.length ? '' : 'La bóveda todavía no tiene carpetas de marcas.';
+            pintar();
+        } catch (e) {
+            $('boveda-estado').textContent = e.message;
+        }
+    }
+
+    function tarjetaMarca(m) {
+        const b = nodo('button', 'flex flex-col items-center gap-1 p-3 rounded-xl bg-slate-950 border border-slate-700 text-white');
+        b.type = 'button';
+        const img = nodo('img', 'h-12 w-12 object-contain brightness-0 invert');
+        img.alt = '';
+        img.onerror = () => { img.onerror = null; img.classList.remove('brightness-0', 'invert'); img.src = '/static/logo.png'; };
+        img.src = `https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/optimized/${limpio(m.marca).trim().replace(/\s+/g, '-')}.png`;
+        b.append(img, nodo('strong', 'text-xs', m.marca), nodo('span', 'text-[10px] text-slate-400', `${m.archivos.length} archivos`));
+        b.onclick = () => { marcaActual = m; pintar(); };
+        return b;
+    }
+
+    function pintar() {
+        if (!marcas) return;
+        const palabras = limpio(consulta).split(/\s+/).filter(Boolean);
+        const lista = palabras.length || marcaActual;
+        $('boveda-marcas').classList.toggle('hidden', abierto || !!lista);
+        $('boveda-archivos').classList.toggle('hidden', abierto || !lista);
+        if (!lista) return $('boveda-marcas').replaceChildren(...marcas.map(tarjetaMarca));
+        const grupos = new Map();
+        for (const m of (palabras.length ? marcas : [marcaActual])) {
+            for (const a of m.archivos) {
+                const texto = limpio(`${m.marca} ${a.modelo} ${a.nombre}`);
+                if (!palabras.every((p) => texto.includes(p))) continue;
+                const titulo = palabras.length ? `${m.marca} / ${a.modelo}` : a.modelo;
+                if (!grupos.has(titulo)) grupos.set(titulo, []);
+                grupos.get(titulo).push(a);
+            }
+        }
+        const partes = [];
+        if (!palabras.length) {
+            const volver = nodo('button', 'px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs', '⬅ Volver a Marcas');
+            volver.type = 'button';
+            volver.onclick = () => { marcaActual = null; pintar(); };
+            partes.push(volver, nodo('h4', 'font-black text-base', marcaActual.marca));
+        }
+        for (const [titulo, archivos] of grupos) {
+            partes.push(nodo('h5', 'text-xs font-black text-amber-400', `📁 ${titulo}`));
+            for (const a of archivos) {
+                const b = nodo('button', 'w-full flex justify-between gap-2 text-left p-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-bold');
+                b.type = 'button';
+                b.append(nodo('span', 'min-w-0 break-words', a.nombre), nodo('span', 'shrink-0 text-slate-400', `${a.tipo === 'pdf' ? 'PDF' : 'Imagen'} · ${a.mb} MB`));
+                b.onclick = () => abrir(a);
+                partes.push(b);
+            }
+        }
+        if (!grupos.size) partes.push(nodo('p', 'text-xs text-slate-400', 'Sin coincidencias en la bóveda.'));
+        $('boveda-archivos').replaceChildren(...partes);
+    }
+
+    function progreso(cargado, total, archivo) {
+        const pct = total ? Math.min(100, Math.round(cargado * 100 / total)) : 0;
+        $('boveda-barra').style.width = `${pct}%`;
+        $('boveda-porcentaje').textContent = `${pct}% · ${(cargado / 1048576).toFixed(1)} MB de ${(total ? total / 1048576 : archivo.mb).toFixed(1)} MB`;
+    }
+
+    async function abrir(a) {
+        cerrar();
+        const mio = ++turno, url = `/suite/diagramas/drive-archivo/${a.id}`, esPdf = a.tipo === 'pdf';
+        abierto = true; pag = 1; escala = 1;
+        pintar();
+        $('boveda-visor').classList.replace('hidden', 'flex');
+        $('boveda-canvas').classList.toggle('hidden', !esPdf);
+        $('boveda-img').classList.toggle('hidden', esPdf);
+        document.querySelectorAll('#boveda [data-pdf]').forEach((e) => e.classList.toggle('hidden', !esPdf));
+        $('boveda-progreso').classList.remove('hidden');
+        progreso(0, 0, a);
+        const fallo = () => { $('boveda-porcentaje').textContent = 'No se pudo abrir el archivo. Cierra e intenta de nuevo.'; };
+        if (!esPdf) {
+            const img = $('boveda-img');
+            img.onload = () => { $('boveda-progreso').classList.add('hidden'); zoom(0); };
+            img.onerror = fallo;
+            img.src = url;
+            return;
+        }
+        if (!window.pdfjsLib) return fallo();
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        tarea = pdfjsLib.getDocument({ url });
+        tarea.onProgress = (p) => progreso(p.loaded, p.total, a);
+        try {
+            const doc = await tarea.promise;
+            if (mio !== turno) return;
+            pdf = doc;
+            $('boveda-progreso').classList.add('hidden');
+            await dibujar();
+        } catch {
+            if (mio === turno) fallo();
+        }
+    }
+
+    async function dibujar() {
+        if (!pdf) return;
+        const mio = turno, hoja = await pdf.getPage(pag);
+        if (mio !== turno) return;
+        dibujo?.cancel();
+        const base = hoja.getViewport({ scale: 1 });
+        const vista = hoja.getViewport({ scale: ($('boveda-lienzo').clientWidth / base.width) * escala });
+        const canvas = $('boveda-canvas');
+        const densidad = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = vista.width * densidad; canvas.height = vista.height * densidad;
+        canvas.style.width = `${vista.width}px`; canvas.style.height = `${vista.height}px`;
+        dibujo = hoja.render({ canvasContext: canvas.getContext('2d'), viewport: vista, transform: [densidad, 0, 0, densidad, 0, 0] });
+        dibujo.promise.catch(() => {});
+        document.querySelectorAll('#boveda [data-pag]').forEach((e) => { e.textContent = `Página ${pag} / ${pdf.numPages}`; });
+    }
+
+    function pagina(paso) {
+        if (!pdf) return;
+        pag = Math.min(pdf.numPages, Math.max(1, pag + paso));
+        dibujar();
+    }
+
+    function zoom(paso) {
+        escala = Math.min(4, Math.max(0.5, escala + paso * 0.25));
+        $('boveda-img').style.width = `${$('boveda-lienzo').clientWidth * escala}px`;
+        dibujar();
+    }
+
+    function invertir() {
+        invertido = !invertido;
+        for (const id of ['boveda-canvas', 'boveda-img']) $(id).style.filter = invertido ? 'invert(0.9) hue-rotate(180deg)' : '';
+    }
+
+    function expandir(valor = !completo) {
+        completo = valor;
+        const visor = $('boveda-visor');
+        for (const c of ['fixed', 'inset-0', 'z-[55]', 'h-screen', 'rounded-none']) visor.classList.toggle(c, completo);
+        visor.style.margin = completo ? '0' : '';
+        $('boveda-lienzo').classList.toggle('max-h-[75vh]', !completo);
+        $('boveda-pildora').classList.toggle('hidden', !completo);
+        $('boveda-pildora').classList.toggle('flex', completo);
+        $('boveda-expandir').textContent = completo ? 'Normal' : 'Expandir';
+        zoom(0);
+    }
+
+    function cerrar() {
+        if (!abierto) return;
+        if (completo) expandir(false);
+        turno += 1; abierto = false;
+        dibujo?.cancel(); tarea?.destroy();
+        pdf = null; tarea = null; dibujo = null;
+        const canvas = $('boveda-canvas');
+        canvas.width = 0; canvas.height = 0;
+        const img = $('boveda-img');
+        img.onload = null; img.onerror = null; img.removeAttribute('src');
+        $('boveda-visor').classList.replace('flex', 'hidden');
+        pintar();
+    }
+
+    function atras() {
+        if (!abierto || !$('boveda').offsetParent) return false;
+        if (completo) expandir(false); else cerrar();
+        return true;
+    }
+
+    return { cargar, filtrar: (q) => { consulta = q || ''; if (abierto) cerrar(); else pintar(); }, cerrar, pagina, zoom, invertir, expandir, atras };
+})();
