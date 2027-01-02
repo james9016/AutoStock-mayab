@@ -198,6 +198,7 @@ def calcular_metricas_bi(db: Session, dias: int) -> dict:
     ]
 
     return {
+        "sistema": utils.metricas_sistema(db, database.engine),
         "ok": True,
         "dias": dias,
         "online_total": len(sesiones_online),
