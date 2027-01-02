@@ -161,7 +161,7 @@ def actualizar_estado_recepcion(
     )
 
 
-@router.post("/suite/recepcion/{rec_id}/vincular-cotizacion")
+@router.post("/suite/recepcion/{rec_id}/vincular-cotizacion", dependencies=[Depends(security.exigir_csrf_json)])
 def vincular_cotizacion_a_orden(
     rec_id: int,
     payload: dict = Body(...),
@@ -416,7 +416,7 @@ def generar_pdf_recepcion(
     )
 
 
-@router.post("/cotizacion/pdf")
+@router.post("/cotizacion/pdf", dependencies=[Depends(security.exigir_csrf_json)])
 def generar_pdf_cotizacion(
     payload: dict = Body(...),
     db: Session = Depends(database.get_db),
