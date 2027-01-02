@@ -1,6 +1,7 @@
 """Catálogo técnico: vehículos, ficha de pieza con SKU, compatibilidad, inventario y reportes."""
 import json
 import re
+import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -174,11 +175,11 @@ def vehiculos(marca: str = "", modelo: str = "", anio: int | None = None, motor:
     if motor: q = q.filter(or_(V.motor_litros.ilike(f"%{motor}%"), V.motor_codigo.ilike(f"%{motor}%")))
     return [_dic(v) for v in q.order_by(V.marca, V.modelo, V.anio).limit(200)]
 
-@router.post("/vehiculos", status_code=201)
+@router.post("/vehiculos", status_code=201, dependencies=[Depends(security.exigir_csrf_json)])
 def crear_vehiculo(d: VehiculoIn, db: Session = DB, u=Depends(admin)):
     v = V(**d.model_dump()); db.add(v); db.commit(); return _dic(v)
 
-@router.put("/vehiculos/{vid}")
+@router.put("/vehiculos/{vid}", dependencies=[Depends(security.exigir_csrf_json)])
 def editar_vehiculo(vid: int, d: VehiculoIn, db: Session = DB, u=Depends(admin)):
     v = _o404(db, V, vid)
     for k, val in d.model_dump().items(): setattr(v, k, val)
@@ -186,7 +187,7 @@ def editar_vehiculo(vid: int, d: VehiculoIn, db: Session = DB, u=Depends(admin))
     for c in db.query(C).filter_by(vehiculo_id=vid): _sku(db, c.producto_id)
     db.commit(); return _dic(v)
 
-@router.delete("/vehiculos/{vid}")
+@router.delete("/vehiculos/{vid}", dependencies=[Depends(security.exigir_csrf_json)])
 def borrar_vehiculo(vid: int, db: Session = DB, u=Depends(admin)):
     v = _o404(db, V, vid)
     ids = [c.producto_id for c in db.query(C).filter_by(vehiculo_id=vid)]
@@ -204,7 +205,7 @@ def buscar(q: str = "", categoria: str = "", anio: int | None = None, pagina: in
     if anio: sel = sel.filter(V.anio == anio)
     return _visible([_pieza(db, p) for p in sel.distinct().order_by(P.id).offset((max(pagina, 1) - 1) * 50).limit(50)], u)
 
-@router.put("/piezas/{pid}/ficha")
+@router.put("/piezas/{pid}/ficha", dependencies=[Depends(security.exigir_csrf_json)])
 def guardar_ficha(pid: int, d: FichaIn, db: Session = DB, u=Depends(admin)):
     p = _o404(db, P, pid)
     f = db.get(F, pid) or F(producto_id=pid)
@@ -213,16 +214,16 @@ def guardar_ficha(pid: int, d: FichaIn, db: Session = DB, u=Depends(admin)):
     utils.registrar_auditoria(db, u.id, "FICHA", f"Pieza {pid}")
     db.commit(); return _pieza(db, p)
 
-@router.post("/compatibilidad/{pid}/{vid}")
+@router.post("/compatibilidad/{pid}/{vid}", dependencies=[Depends(security.exigir_csrf_json)])
 def ligar(pid: int, vid: int, db: Session = DB, u=Depends(admin)):
     _o404(db, P, pid); _o404(db, V, vid)
     db.merge(C(producto_id=pid, vehiculo_id=vid)); db.flush(); _sku(db, pid); db.commit(); return {"ok": True}
 
-@router.delete("/compatibilidad/{pid}/{vid}")
+@router.delete("/compatibilidad/{pid}/{vid}", dependencies=[Depends(security.exigir_csrf_json)])
 def desligar(pid: int, vid: int, db: Session = DB, u=Depends(admin)):
     db.query(C).filter_by(producto_id=pid, vehiculo_id=vid).delete(); _sku(db, pid); db.commit(); return {"ok": True}
 
-@router.post("/equivalencias/{a}/{b}")
+@router.post("/equivalencias/{a}/{b}", dependencies=[Depends(security.exigir_csrf_json)])
 def equivaler(a: int, b: int, db: Session = DB, u=Depends(admin)):
     if a == b: raise HTTPException(422, "Elige dos piezas distintas")
     _o404(db, P, a); _o404(db, P, b)
@@ -235,7 +236,7 @@ def alternativas(pid: int, db: Session = DB, u=Depends(lector)):
     ids = db.query(Equivalencia.equivalente_id).filter_by(producto_id=pid)
     return _visible([_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids), P.cantidad_disponible > 0)], u)
 
-@router.post("/inventario/{pid}/ajuste")
+@router.post("/inventario/{pid}/ajuste", dependencies=[Depends(security.exigir_csrf_json)])
 def ajustar(pid: int, d: Ajuste, db: Session = DB, u=Depends(inventario)):
     p = db.query(P).filter(P.id == pid).with_for_update().first()
     if not p: raise HTTPException(404, "No encontrado")
@@ -295,7 +296,7 @@ def garantias(db: Session = DB, u=Depends(comercial)):
                        "vence": _vence(v).isoformat(), "vigente": ahora <= _vence(v), "reclamo": g.motivo if g else None})
     return salida
 
-@router.post("/garantias/{venta_id}", status_code=201)
+@router.post("/garantias/{venta_id}", status_code=201, dependencies=[Depends(security.exigir_csrf_json)])
 def reclamar(venta_id: int, d: Reclamo, db: Session = DB, u=Depends(comercial)):
     v = db.get(models.HistorialVenta, venta_id)
     if not v or (u.rol != models.RolEnum.Administrador and v.vendedor_id != u.id): raise HTTPException(404, "Venta no encontrada")
@@ -312,7 +313,7 @@ def ver_equivalencias(pid: int, db: Session = DB, u=Depends(lector)):
     ids = db.query(Equivalencia.equivalente_id).filter_by(producto_id=pid)
     return _visible([_pieza(db, p) for p in db.query(P).filter(P.id.in_(ids))], u)
 
-@router.delete("/equivalencias/{a}/{b}")
+@router.delete("/equivalencias/{a}/{b}", dependencies=[Depends(security.exigir_csrf_json)])
 def quitar_equivalencia(a: int, b: int, db: Session = DB, u=Depends(admin)):
     for x, y in ((a, b), (b, a)): db.query(Equivalencia).filter_by(producto_id=x, equivalente_id=y).delete()
     db.commit(); return {"ok": True}
@@ -337,7 +338,7 @@ def duenos(db: Session = DB, u=Depends(admin)):
     roles = [models.RolEnum.Administrador, models.RolEnum.Vendedor]
     return [{"id": x.id, "nombre": x.nombre} for x in db.query(models.Usuario).filter(models.Usuario.rol.in_(roles))]
 
-@router.post("/piezas", status_code=201)
+@router.post("/piezas", status_code=201, dependencies=[Depends(security.exigir_csrf_json)])
 def alta(d: AltaPieza, db: Session = DB, u=Depends(admin)):
     dueno = db.get(models.Usuario, d.dueno_id)
     if not dueno or dueno.rol.value not in ("Administrador", "Vendedor"): raise HTTPException(422, "Dueño no válido")
@@ -348,7 +349,7 @@ def alta(d: AltaPieza, db: Session = DB, u=Depends(admin)):
     utils.registrar_auditoria(db, u.id, "ALTA", f"Pieza {p.id}")
     db.commit(); return {"id": p.id}
 
-@router.put("/piezas/{pid}/ubicacion")
+@router.put("/piezas/{pid}/ubicacion", dependencies=[Depends(security.exigir_csrf_json)])
 def mover(pid: int, d: Ubicacion, db: Session = DB, u=Depends(inventario)):
     p = _o404(db, P, pid)
     db.add(Movimiento(producto_id=pid, usuario_id=u.id, cantidad=0, motivo=f"Ubicación: {p.ubicacion_fisica} → {d.ubicacion}"[:200]))
@@ -378,7 +379,7 @@ def vehiculos_atendidos(db: Session = DB, u=Depends(reportes)):
     q = db.query(nombre, func.count(R.id)).group_by(nombre).order_by(func.count(R.id).desc()).limit(20)
     return [{"vehiculo": v, "recepciones": n} for v, n in q]
 
-_CACHE_VIN: dict[str, dict] = {}
+_CACHE_VIN: dict[str, tuple[float, dict]] = {}
 _ALIAS_MODELOS_MX = {"versa note": "Versa", "rogue": "X-Trail", "rabbit": "Golf", "f-150": "F-150"}
 
 
@@ -390,12 +391,16 @@ def _consultar_vpic(vin: str) -> dict:
 
 
 @router.get("/vin/{vin}", dependencies=[security.limitar("vin_decode", 30)])
-def decodificar_vin(vin: str):
+def decodificar_vin(vin: str, u=Depends(security.obtener_usuario_actual)):
+    if not u:
+        raise HTTPException(401, "Inicia sesión para decodificar un VIN")
     limpio = re.sub(r"[\s-]", "", vin).upper()
     if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", limpio):
         raise HTTPException(422, "El VIN debe tener 17 caracteres, sin las letras I, O ni Q")
-    if limpio in _CACHE_VIN:
-        return _CACHE_VIN[limpio]
+    guardado = _CACHE_VIN.get(limpio)
+    if guardado and time.monotonic() - guardado[0] < 86400:
+        return guardado[1]
+    _CACHE_VIN.pop(limpio, None)
     try:
         d = _consultar_vpic(limpio)
     except (OSError, ValueError, KeyError, IndexError):
@@ -420,5 +425,5 @@ def decodificar_vin(vin: str):
             "parcial": not (anio and motor)}
     if len(_CACHE_VIN) >= 2000:
         _CACHE_VIN.pop(next(iter(_CACHE_VIN)), None)
-    _CACHE_VIN[limpio] = info
+    _CACHE_VIN[limpio] = (time.monotonic(), info)
     return info
