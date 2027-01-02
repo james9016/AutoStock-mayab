@@ -514,6 +514,44 @@
             <input type="text" id="filtro-diagramas" oninput="filtrarDiagramasTabla(this.value)" placeholder="Filtrar marca, modelo o sistema..." class="bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-xs font-bold w-full sm:w-64">
         </div>
 
+        <div id="boveda" class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-3 text-white">
+            <div class="flex items-center justify-between gap-2">
+                <h4 class="font-black text-xs uppercase text-amber-400">Bóveda de diagramas</h4>
+                <button type="button" onclick="Boveda.cargar(true)" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">Recargar</button>
+            </div>
+            <p id="boveda-estado" class="text-xs font-bold text-slate-400" role="status"></p>
+            <div id="boveda-marcas" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+            <div id="boveda-archivos" class="hidden space-y-3"></div>
+            <div id="boveda-visor" class="hidden flex-col gap-2 bg-slate-950 rounded-xl p-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="Boveda.cerrar()" class="min-h-[40px] px-3 rounded-lg bg-red-600 text-white font-black text-xs">Cerrar</button>
+                    <button type="button" data-pdf onclick="Boveda.pagina(-1)" aria-label="Página anterior" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">◀</button>
+                    <span data-pdf data-pag class="text-xs font-bold"></span>
+                    <button type="button" data-pdf onclick="Boveda.pagina(1)" aria-label="Página siguiente" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">▶</button>
+                    <button type="button" onclick="Boveda.zoom(-1)" aria-label="Alejar" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">−</button>
+                    <button type="button" onclick="Boveda.zoom(1)" aria-label="Acercar" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">+</button>
+                    <button type="button" onclick="Boveda.invertir()" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">Invertir</button>
+                    <button type="button" id="boveda-expandir" onclick="Boveda.expandir()" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">Expandir</button>
+                </div>
+                <div id="boveda-progreso" class="hidden">
+                    <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="boveda-barra" class="h-full bg-amber-400" style="width:0"></div></div>
+                    <p id="boveda-porcentaje" class="text-[11px] font-bold text-slate-400 mt-1"></p>
+                </div>
+                <div id="boveda-lienzo" class="overflow-auto flex-1 min-h-[60vh] max-h-[75vh]">
+                    <canvas id="boveda-canvas" class="mx-auto"></canvas>
+                    <img id="boveda-img" alt="Diagrama" class="hidden mx-auto max-w-none">
+                </div>
+            </div>
+            <div id="boveda-pildora" class="hidden fixed bottom-5 right-4 z-[60] items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-full p-2 shadow-2xl">
+                <button type="button" data-pdf onclick="Boveda.pagina(-1)" aria-label="Página anterior" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">◀</button>
+                <span data-pdf data-pag class="text-xs font-bold"></span>
+                <button type="button" data-pdf onclick="Boveda.pagina(1)" aria-label="Página siguiente" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">▶</button>
+                <button type="button" onclick="Boveda.zoom(-1)" aria-label="Alejar" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">−</button>
+                <button type="button" onclick="Boveda.zoom(1)" aria-label="Acercar" class="min-h-[40px] min-w-[40px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-black text-xs">+</button>
+            </div>
+        </div>
+        <h4 class="font-black text-xs uppercase text-slate-500">Enlaces guardados</h4>
+
         {% if es_admin %}
         <form action="/suite/diagramas/crear" method="POST" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
