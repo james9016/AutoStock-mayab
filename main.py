@@ -29,6 +29,7 @@ import database
 import models
 import security
 import utils
+from utils import metricas_sistema
 from routers import analitica_caja, catalogo, taller_suite
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -1003,6 +1004,7 @@ def vista_mostrador(
                 .all()
             ],
             "tiene_licencia_suite": es_suite_activa,
+            "js_version": int(os.path.getmtime("static/js/mostrador.js")),
             "csrf_token": security.generar_token_csrf(str(usuario.id) if usuario else "anon"),
         },
     )
@@ -2000,7 +2002,7 @@ def guardar_perfil_taller(
     )
 
 
-@app.post("/taller/verificar-pin")
+@app.post("/taller/verificar-pin", dependencies=[Depends(security.exigir_csrf_json)])
 def verificar_pin_taller(
     data: dict,
     db: Session = Depends(database.get_db),
@@ -2482,7 +2484,7 @@ def obtener_hilo_mercado(
     })
 
 
-@app.post("/mercado/mensajes/enviar", dependencies=[security.limitar("mensajes", 30)])
+@app.post("/mercado/mensajes/enviar", dependencies=[Depends(security.exigir_csrf_json), security.limitar("mensajes", 30)])
 def enviar_mensaje_mercado(
     data: dict,
     db: Session = Depends(database.get_db),
@@ -2708,12 +2710,21 @@ def eliminar_diagnostico_foro(
         url="/mostrador?tab=comunidad&msg=Consulta+eliminada",
         status_code=status.HTTP_303_SEE_OTHER,
     )
+@app.get("/health/metrics")
+def metricas_salud(
+    db: Session = Depends(database.get_db),
+    admin: models.Usuario = Depends(security.PermisoRol(["Administrador"])),
+):
+    return metricas_sistema(db, database.engine)
+
+
 @app.post("/api/analytics/ping")
 def analytics_ping_actividad(
     data: dict,
     db: Session = Depends(database.get_db),
     u: models.Usuario | None = Depends(security.obtener_usuario_actual),
 ):
+    metricas_sistema(db, database.engine)
     if not isinstance(data, dict):
         return JSONResponse({"ok": False}, status_code=400)
     token = re.sub(r"[^a-zA-Z0-9_-]", "", str(data.get("token", "")))[:80]
